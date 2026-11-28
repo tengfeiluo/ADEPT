@@ -48,7 +48,7 @@ the record. The autocorrelation value is still written (`err_acf`) for compariso
 | Case | Error bar / actual scatter | Marked unreliable |
 |---|---|---|
 | One time scale, long record | 0.97 | 6 to 7% (false alarms) |
-| Short record, 10 independent samples | 0.74 | 100% |
+| Short record, 10 independent samples | 0.73 | 100% |
 | Strong slow mode, record = 7 slow times | 0.67 | 98% |
 | Strong slow mode, record = 2 slow times | 0.36 | 99% |
 | Weak slow mode, record = 7 slow times | 0.72 | 21% |
@@ -61,7 +61,7 @@ has not sampled. The ensemble error bar is the check on this.
 ### Error of a derived quantity (block jackknife)
 
 Variance of an AR(1) series (the same kind of quantity as a fluctuation formula), 500 series:
-mean / exact 1.001; error bar / actual scatter 0.95; fraction within 1 error bar 0.65 to 0.66
+mean / exact 0.999; error bar / actual scatter 0.99; fraction within 1 error bar 0.68
 (expected 0.66). For a plain mean the jackknife equals the block standard error to 1e-4.
 The reliability flag is not computed for derived quantities yet.
 
@@ -69,18 +69,18 @@ The reliability flag is not computed for derived quantities yet.
 
 | Case (200 to 500 series) | Result | Expected |
 |---|---|---|
-| Stationary data called "drifting" (tolerance 0) | 4.4% | 5% |
+| Stationary data called "drifting" (tolerance 0) | 5.0% | 5% |
 | Stationary, precise data, tolerance 1%: "converged" | 100% | 100% |
 | Mean relaxing by 5% over the record, tolerance 1%: "drifting" | 100% | 100% |
 | Fitted drift / exact drift of that relaxation | 1.002 | 1 |
-| Noisy record, tolerance 0.1%: "undetermined" | 94.5% | about 95% |
+| Noisy record, tolerance 0.1%: "undetermined" | 95.5% | about 95% |
 
 ### Equilibration detection
 
 A transient 11 standard deviations high with time constant 2,000 samples: the detected start was
-3.1 time constants in (median). The mean after the cut was still off by about 1 error bar (median),
+3.1 time constants in (median). The mean after the cut was off by 0.86 error bars (median),
 against 0.67 for an unbiased estimate, so a small residual bias remains. Without the cut the bias
-was 1.26 (exact 1.25). On stationary data the detected start was 0. `calc_series.py` uses a
+was 1.25 (exact 1.25). On stationary data the detected start was 0. `calc_series.py` uses a
 fixed 10% skip by default; `--auto-equil` turns the detection on.
 
 ### Ensemble statistics
@@ -88,10 +88,10 @@ fixed 10% skip by default; `--auto-equil` turns the detection on.
 | Check | Result | Exact |
 |---|---|---|
 | Mean, standard deviation, standard error, 95% half-width of {1, 2, 3, 4, 6} | 3.2, 1.9235, 0.8602, 2.3884 | same |
-| Coverage of the 95% interval, 5 runs, 4,000 trials | 0.947 | 0.95 |
-| Scatter called "explained" when the single-run errors are right | 0.948 | 0.95 |
-| Called "explained" when the single-run errors are 3 times too small | 0.097 | 0.0986 |
-| Called "explained" when they are 10 times too small | 0.0005 | 0.0001 |
+| Coverage of the 95% interval, 5 runs, 4,000 trials | 0.952 | 0.95 |
+| Scatter called "explained" when the single-run errors are right | 0.953 | 0.95 |
+| Called "explained" when the single-run errors are 3 times too small | 0.0965 | 0.0986 |
+| Called "explained" when they are 10 times too small | 0.00075 | 0.0001 |
 
 **Limitation.** With 5 runs the chi-square test misses a threefold underestimate of the
 single-run error one time in ten.
@@ -102,7 +102,7 @@ single-run error one time in ten.
   with another schema is rejected.
 - `make_replicas.py`: names, map and seeds as specified; seeds are reproducible; duplicate PIDs are refused.
 - `calc_series.py` on six synthetic runs with known means: each value equals the direct mean;
-  all six are within 1.6 error bars of the truth; error bars are 0.77 to 1.36 of the exact standard error.
+  all six are within 1.6 error bars of the truth; error bars are 0.77 to 1.36 times the exact standard error.
 - `collect_results.py`: ensemble mean, standard deviation, standard error and 95% half-width match a
   direct calculation to 1e-6; replicas with real sample-to-sample differences are reported as not
   explained by the single-run errors (scatter ratio 107); a folder given twice is counted once.
