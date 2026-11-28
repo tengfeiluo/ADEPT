@@ -6,7 +6,8 @@ Usage: update_structure.py PID      (run in POLYMER_DATA/STRUCTURE/<PID>)
 Reads the one-number files written by calc_Kfluct.py, calc_structure.py and calc_FFV.py in the
 current directory and upserts, keyed by PID, into ../../RESULTS/:
 
-  <PID>_KFLUCT_result.dat    -> KFLUCT_MD.csv   (KFLUCT)     bulk modulus from volume fluctuations [GPa]
+  <PID>_KFLUCT_result.dat    -> KFLUCT_MD.csv   (KFLUCT)     bulk modulus from volume fluctuations, 1.4 ns windows [GPa]
+  <PID>_KFLUCT_SHORT_result.dat -> KFLUCT_MD.csv (KFLUCT_SHORT)  the same from 0.36 ns windows [GPa]
   <PID>_QPEAK_result.dat     -> QPEAK_MD.csv    (QPEAK)      main X-ray S(q) peak [1/A]
   <PID>_REE_result.dat       -> REE_MD.csv      (REE)        rms end-to-end distance [A]
   <PID>_CN_result.dat        -> CN_MD.csv       (CN)         characteristic ratio [-]
@@ -25,7 +26,7 @@ import sys
 from pathlib import Path
 
 OUT_DIR = Path("../../RESULTS")
-JOBS = [("KFLUCT_MD.csv", [("KFLUCT", "KFLUCT")]),
+JOBS = [("KFLUCT_MD.csv", [("KFLUCT", "KFLUCT"), ("KFLUCT_SHORT", "KFLUCT_SHORT")]),
         ("QPEAK_MD.csv", [("QPEAK", "QPEAK")]),
         ("REE_MD.csv", [("REE", "REE")]),
         ("CN_MD.csv", [("CN", "CN")]),
