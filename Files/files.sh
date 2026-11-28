@@ -371,6 +371,11 @@ if is_true "${DO_STRUCT:-0}"; then
     python "../../../3.Analysis/$script" "$PID" || echo "[WARN] $script failed for $PID"
   done
   python "../../../3.Analysis/update_structure.py" "$PID" || echo "[WARN] update_structure.py failed for $PID"
+  # ADEPT2 result files (value, single-run error, convergence) from the 8 ns NPT record
+  if [[ -f "../../EMD/$PID/${PID}_npt_properties.dat" ]]; then
+    python "../../../3.Analysis/calc_series.py" "$PID" DENSITY --file "../../EMD/$PID/${PID}_npt_properties.dat" \
+        --col 5 --units g/cm3 --tol 0.005 || echo "[WARN] calc_series.py DENSITY failed for $PID"
+  fi
 
   cd "$initial_dir"
   checkpoint_barrier "struct"
