@@ -1,0 +1,168 @@
+# ADEPT2 phase 1 tests, November 29, 2026, Mac (python 3.13.12)
+
+== test_acf_and_g
+PASS  acf rho(1), phi=0.9                                            got     0.9001   expected 0.9        range [0.895, 0.905]
+PASS  acf rho(10), phi=0.9                                           got     0.3509   expected 0.3487     range [0.33, 0.37]
+PASS  statistical inefficiency g, phi=0.0                            got          1   expected 1 (ratio)  range [0.9, 1.1]
+PASS    window found inside record, phi=0.0                          got          1   expected 1          range [1, 1]
+PASS  statistical inefficiency g, phi=0.5                            got     0.9984   expected 1 (ratio)  range [0.9, 1.1]
+PASS    window found inside record, phi=0.5                          got          1   expected 1          range [1, 1]
+PASS  statistical inefficiency g, phi=0.9                            got      1.022   expected 1 (ratio)  range [0.9, 1.1]
+PASS    window found inside record, phi=0.9                          got          1   expected 1          range [1, 1]
+PASS  statistical inefficiency g, phi=0.99                           got     0.9459   expected 1 (ratio)  range [0.9, 1.1]
+PASS    window found inside record, phi=0.99                         got          1   expected 1          range [1, 1]
+
+== test_series_error_coverage
+PASS  series err / true sem, phi=0.0, N=5000                         got     0.9702   expected 0.97       range [0.93, 1.03]
+PASS    scatter of means / true sem, phi=0.0                         got     0.9259   expected 1          range [0.9, 1.1]
+PASS    coverage of +-1 err, phi=0.0                                 got     0.6917   expected 0.657      range [0.6, 0.72]
+PASS    coverage of +-2.262 err, phi=0.0                             got      0.955   expected 0.95       range [0.92, 0.975]
+PASS    marked reliable, phi=0.0                                     got     0.9267   expected 0.93       range [0.88, 1]
+PASS    autocorrelation err / true sem, phi=0.0                      got       1.01   expected 1          range [0.93, 1.05]
+PASS    blocking err / true sem, phi=0.0                             got     0.9936   expected 1          range [0.85, 1.1]
+PASS  series err / true sem, phi=0.9, N=20000                        got     0.9646   expected 0.97       range [0.93, 1.03]
+PASS    scatter of means / true sem, phi=0.9                         got      0.956   expected 1          range [0.9, 1.1]
+PASS    coverage of +-1 err, phi=0.9                                 got     0.6483   expected 0.657      range [0.6, 0.72]
+PASS    coverage of +-2.262 err, phi=0.9                             got     0.9633   expected 0.95       range [0.92, 0.975]
+PASS    marked reliable, phi=0.9                                     got     0.9417   expected 0.93       range [0.88, 1]
+PASS    autocorrelation err / true sem, phi=0.9                      got      0.996   expected 1          range [0.93, 1.05]
+PASS    blocking err / true sem, phi=0.9                             got      0.949   expected 1          range [0.85, 1.1]
+PASS  series err / true sem, phi=0.98, N=50000                       got     0.9748   expected 0.97       range [0.93, 1.03]
+PASS    scatter of means / true sem, phi=0.98                        got     0.9641   expected 1          range [0.9, 1.1]
+PASS    coverage of +-1 err, phi=0.98                                got       0.68   expected 0.657      range [0.6, 0.72]
+PASS    coverage of +-2.262 err, phi=0.98                            got     0.9625   expected 0.95       range [0.92, 0.975]
+PASS    marked reliable, phi=0.98                                    got     0.9375   expected 0.93       range [0.88, 1]
+PASS    autocorrelation err / true sem, phi=0.98                     got     0.9901   expected 1          range [0.93, 1.05]
+PASS    blocking err / true sem, phi=0.98                            got     0.9235   expected 1          range [0.85, 1.1]
+PASS  two scales: err / true sem, slow phi=0.9995, 100 slow times    got     0.9273   expected 0.9-0.95   range [0.88, 1.03]
+PASS    coverage of +-2.262 err, slow phi=0.9995, 100 slow times     got      0.955   expected 0.95       range [0.88, 0.975]
+PASS    autocorrelation err / true sem (too small), slow phi=0.9995, 100 slow times got     0.5898   expected 0.3-0.5    range [0.2, 0.6]
+PASS  two scales: err / true sem, slow phi=0.999, 50 slow times      got      0.924   expected 0.9-0.95   range [0.84, 1.03]
+PASS    coverage of +-2.262 err, slow phi=0.999, 50 slow times       got     0.9433   expected 0.95       range [0.88, 0.975]
+PASS    autocorrelation err / true sem (too small), slow phi=0.999, 50 slow times got     0.4915   expected 0.3-0.5    range [0.2, 0.6]
+PASS  unresolved: err / actual scatter (<1), strong slow mode, 7 slow times got     0.6739   expected <1         range [0.1, 0.9]
+PASS    fraction marked unreliable, strong slow mode, 7 slow times   got       0.98   expected >0.9       range [0.9, 1]
+PASS  unresolved: err / actual scatter (<1), strong slow mode, 2 slow times got     0.3586   expected <1         range [0.1, 0.9]
+PASS    fraction marked unreliable, strong slow mode, 2 slow times   got       0.99   expected >0.9       range [0.9, 1]
+PASS  unresolved: err / actual scatter (<1), weak slow mode, 7 slow times got     0.7161   expected <1         range [0.1, 0.9]
+PASS    fraction marked unreliable, weak slow mode, 7 slow times     got     0.2067   expected 0.1-0.5    range [0.1, 0.5]
+PASS  unresolved: err / actual scatter (<1), weak slow mode, 2 slow times got     0.4789   expected <1         range [0.1, 0.9]
+PASS    fraction marked unreliable, weak slow mode, 2 slow times     got       0.28   expected 0.1-0.5    range [0.1, 0.5]
+PASS  short record: err / actual scatter (expected < 1)              got     0.7284   expected <1         range [0.3, 1]
+PASS  short record: fraction marked reliable                         got   0.001667   expected 0          range [0, 0.02]
+
+== test_function_stats
+PASS  jackknife: mean of variance / true                             got     0.9993   expected 1          range [0.99, 1.01]
+PASS  jackknife: err / actual scatter                                got      0.988   expected 1          range [0.88, 1.12]
+PASS  jackknife: coverage of +-1 err                                 got      0.676   expected 0.66 (t, 9 dof) range [0.58, 0.74]
+PASS  jackknife of a mean / block standard error                     got          1   expected 1          range [0.9999, 1]
+PASS  derived flag: stationary record marked reliable                got      0.938   expected about 0.92 (two tests, each with a few % false alarms) range [0.86, 1]
+PASS  derived flag: slow variance mode, err / actual scatter (error still fair) got      0.712   expected somewhat below 1 range [0.6, 1.15]
+PASS  derived flag: slow variance mode marked unreliable             got     0.9867   expected close to 1 range [0.9, 1]
+PASS  derived flag: unresolved slow mode, err / actual scatter (error too small) got     0.1113   expected well below 1 range [0, 0.6]
+PASS  derived flag: unresolved slow mode marked unreliable           got          1   expected close to 1 range [0.9, 1]
+  [info] weak unresolved slow mode: err / actual scatter 0.18, fraction marked unreliable 0.37
+PASS  derived flag: record shorter than 160 samples marked unreliable got          0   expected 0          range [0, 0]
+
+== test_trend
+PASS  trend: false 'drifting' rate on stationary data (tol=0)        got      0.052   expected 0.05       range [0, 0.09]
+PASS  trend: stationary, tol 1% -> 'converged' rate                  got          1   expected 1          range [0.98, 1]
+PASS  trend: 5% relaxation -> 'drifting' rate                        got          1   expected 1          range [0.98, 1]
+PASS  trend: fitted drift / exact drift of the relaxation            got      1.004   expected 1          range [0.97, 1.03]
+PASS  trend: noisy record, tol 0.1% -> 'undetermined' rate           got       0.96   expected ~0.95      range [0.9, 1]
+PASS  curve: last point equals the full mean (difference)            got          0   expected 0          range [0, 1e-12]
+PASS  curve: number of points                                        got         10   expected 10         range [10, 10]
+
+== test_equilibration
+PASS  equilibration: median start / transient time constant          got      3.076   expected a few      range [2, 8]
+PASS  equilibration: |mean after cut| / err, median                  got     0.9249   expected 0.67 unbiased range [0, 1.6]
+PASS  equilibration: mean without the cut (bias present)             got       1.25   expected 1.25       range [1, 1.5]
+PASS  equilibration: stationary data, median start / N               got          0   expected 0          range [0, 0.1]
+
+== test_ensemble
+PASS  ensemble: mean                                                 got        3.2   expected 3.2        range [3.2, 3.2]
+PASS  ensemble: std                                                  got      1.924   expected 1.923538   range [1.924, 1.924]
+PASS  ensemble: sem                                                  got     0.8602   expected 0.860233   range [0.8602, 0.8602]
+PASS  ensemble: ci95 (t=2.776445)                                    got      2.388   expected 2.388389   range [2.388, 2.388]
+PASS  ensemble: coverage of ci95, n=5                                got     0.9447   expected 0.95       range [0.94, 0.96]
+PASS  ensemble: scatter explained when errors are right              got     0.9543   expected 0.95       range [0.93, 0.97]
+PASS  ensemble: scatter explained when errors are 3x too small       got     0.1065   expected 0.0986     range [0.08, 0.12]
+PASS  ensemble: scatter explained when errors are 10x too small      got      0.001   expected 0.0001     range [0, 0.003]
+PASS  ensemble: scatter ratio when errors are right                  got     0.9335   expected 0.94 (c4)  range [0.9, 1]
+PASS  ensemble: n=1 gives no error (nan)                             got          1   expected 1          range [1, 1]
+
+== test_result_file
+PASS  result file: value round trip (difference)                     got          0   expected 0          range [0, 1e-15]
+PASS  result file: err round trip (difference)                       got          0   expected 0          range [0, 1e-15]
+PASS  result file: NaN stored as null                                got          1   expected 1          range [1, 1]
+PASS  result file: status copied to 'converged'                      got          1   expected 1          range [1, 1]
+PASS  result file: name                                              got          1   expected 1          range [1, 1]
+PASS  result file: wrong schema rejected                             got          1   expected 1          range [1, 1]
+
+ALL PASS
+PASS  replicas: 2 polymers x 3 -> 6 rows  
+PASS  replicas: names and SMILES  
+PASS  replicas: map base and number  
+PASS  replicas: seeds distinct, in 1..2^31-1  
+PASS  replicas: regenerating gives the same seeds  
+PASS  replicas: duplicate PID rejected  
+PASS  series P1R1: value equals the direct mean  
+PASS  series P1R2: value equals the direct mean  
+PASS  series P1R3: value equals the direct mean  
+PASS  series P2R1: value equals the direct mean  
+PASS  series P2R2: value equals the direct mean  
+PASS  series P2R3: value equals the direct mean  
+PASS  series: error bars scatter around the exact standard error (9 dof: each within 0.4-1.7, mean within 0.75-1.25)  ratios [0.85 0.85 1.33 0.77 1.36 0.79]
+PASS  series: all six values within 4 error bars of the truth  z [-1.52  1.5  -0.02  1.44  0.46  0.41]
+PASS  series: stationary records marked converged  
+PASS  series: meta copied from ADEPT_RUN_META  
+PASS  series: details hold the autocorrelation time  tau 0.92 ps (exact 0.95)
+PASS  series: column out of range rejected  
+PASS  builder: no ADEPT_SEED leaves the builder unseeded  
+[WARN] ADEPT_SEED='abc' is not a positive integer; builder left unseeded
+PASS  builder: non-numeric ADEPT_SEED rejected  
+[INFO] builder seeded with ADEPT_SEED=254381842
+[INFO] builder seeded with ADEPT_SEED=254381842
+[INFO] builder seeded with ADEPT_SEED=547221543
+PASS  builder: same seed gives the same random and numpy.random draws  
+PASS  builder: another replica's seed gives different draws  
+[INFO] builder seeded with ADEPT_SEED=254381842
+[INFO] builder seeded with ADEPT_SEED=254381842
+[INFO] builder seeded with ADEPT_SEED=547221543
+PASS  builder: same seed gives the same RDKit monomer conformer  
+PASS  builder: another seed gives a different conformer  
+[INFO] builder seeded with ADEPT_SEED=254381842
+PASS  builder: result meta keeps the requested force field and adds the one used  {'engine': 'lammps', 'force_field': 'gaff2', 'charge_method': 'GASTEIGER', 'replica': '1', 'seed': '254381842', 'base_pid': 'P9', 'code_commit': 'x', 'force_field_used': 'dreiding', 'seed_applied': '254381842'}
+PASS  builder: result meta records the seed applied  
+PASS  builder: missing builder record gives empty fields, not an error  
+PASS  collect: Dreiding fallback run kept out of the GAFF2 ensemble  {'dreiding': ('1', '1.2'), 'gaff2': ('2', '1.01')}
+PASS  collect: run table shows requested and used force field  
+PASS  collect: 6 run rows, 2 ensemble rows  
+PASS  collect: replica and seed from the map  
+PASS  collect P1: mean, std, sem, ci95 match a direct calculation  
+PASS  collect P2: mean, std, sem, ci95 match a direct calculation  
+PASS  collect P1: scatter explained by single-run errors  p 0.10185398, ratio 1.2381528
+PASS  collect P2: scatter not explained (true sample differences)  p 0, ratio 107.43281
+PASS  collect: n_converged counted  
+PASS  collect: no map -> 6 ensembles of one, blank errors  
+PASS  collect: a folder given twice is counted once  
+PASS  collect: empty folder is an error  
+
+ALL PASS
+PASS  no file: defaults
+PASS  shipped adept2.conf loads
+PASS  spaces, case, comments, CRLF
+PASS  environment wins over the file
+PASS  openmm stops the run
+PASS  unknown engine
+PASS  planned force field
+PASS  unknown force field
+PASS  bad charge method
+PASS  unknown key
+PASS  malformed line
+PASS  missing ADEPT_CONFIG file
+PASS  run meta: replica from the map
+PASS  run meta: PID not in the map
+PASS  run meta: valid JSON read by adept_stats
+
+ALL PASS

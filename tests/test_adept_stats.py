@@ -131,6 +131,35 @@ def test_function_stats():
     bm = np.array([b.mean() for b in np.array_split(x, 10)])
     check("jackknife of a mean / block standard error", r["err"] / (bm.std(ddof=1) / math.sqrt(10)), 0.9999, 1.0001, "1")
 
+    # reliability flag for a derived quantity (the variance), same three situations as for a mean
+    rel = float(np.mean([r["err_reliable"] for r in res]))
+    check("derived flag: stationary record marked reliable", rel, 0.86, 1.0, "about 0.92 (two tests, each with a few % false alarms)")
+
+    def modulated(n, size, slow_phi, amp):
+        """White noise whose standard deviation is exp(amp * s(t)), s a unit-variance AR(1) with
+        coefficient slow_phi: the variance itself has a slow mode."""
+        s_ = ar1(n, slow_phi, size) * math.sqrt(1 - slow_phi * slow_phi)
+        return RNG.standard_normal((size, n)) * np.exp(amp * s_)
+
+    n, reps = 40000, 300
+    # slow mode in the variance with correlation time 2 blocks of the 40 used by the flag (2000 samples)
+    res = [A.function_stats(x, np.var) for x in modulated(n, reps, math.exp(-1 / 2000.0), 0.3)]
+    vals = np.array([r["value"] for r in res]); errs = np.array([r["err"] for r in res])
+    check("derived flag: slow variance mode, err / actual scatter (error still fair)", errs.mean() / vals.std(ddof=1), 0.6, 1.15, "somewhat below 1")
+    check("derived flag: slow variance mode marked unreliable", 1 - float(np.mean([r["err_reliable"] for r in res])), 0.9, 1.0, "close to 1")
+    # mode slower than the whole record: the error bar is far too small
+    res = [A.function_stats(x, np.var) for x in modulated(n, reps, math.exp(-1 / 80000.0), 0.3)]
+    vals = np.array([r["value"] for r in res]); errs = np.array([r["err"] for r in res])
+    check("derived flag: unresolved slow mode, err / actual scatter (error too small)", errs.mean() / vals.std(ddof=1), 0.0, 0.6, "well below 1")
+    check("derived flag: unresolved slow mode marked unreliable", 1 - float(np.mean([r["err_reliable"] for r in res])), 0.9, 1.0, "close to 1")
+    # weak slow mode: the known blind spot, reported not hidden
+    res = [A.function_stats(x, np.var) for x in modulated(n, reps, math.exp(-1 / 80000.0), 0.03)]
+    vals = np.array([r["value"] for r in res]); errs = np.array([r["err"] for r in res])
+    print(f"  [info] weak unresolved slow mode: err / actual scatter {errs.mean() / vals.std(ddof=1):.2f}, "
+          f"fraction marked unreliable {1 - float(np.mean([r['err_reliable'] for r in res])):.2f}")
+    r = A.function_stats(ar1(100, 0.5), np.var)
+    check("derived flag: record shorter than 160 samples marked unreliable", float(r["err_reliable"]), 0, 0, "0")
+
 
 def test_trend():
     phi, n, reps = 0.9, 40000, 500

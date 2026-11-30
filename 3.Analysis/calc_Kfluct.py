@@ -148,12 +148,14 @@ def main():
         kb_short = [k_fluct(b[:, 0], b[:, 1]) for b in np.array_split(d, a.short_blocks)]
         conv = A.trend_test(kb_short, value=k_short, tol=0.05)
         conv["curve"] = A.convergence_curve(d, lambda x: k_blocks(x, a.blocks)[0])
+        rel = A.function_reliability(d, lambda x: k_fluct(x[:, 0], x[:, 1]))
         A.write_result(pid, "KFLUCT", k_long, "GPa", err=e_long, err_method=f"standard error of {a.blocks} blocks",
-                       err_reliable=None, convergence=conv,
+                       err_reliable=rel["err_reliable"], convergence=conv,
                        method="K = kB<T><V>/var(V) from the NPT record, averaged over blocks",
                        details=dict(window_ns=w_long, K_short_GPa=k_short, K_short_err_GPa=e_short,
                                     short_window_ns=w_short, K_fit_GPa=fit["K_inf_GPa"] if fit else None,
                                     K_change_per_decade_GPa=slope, volume_drift_fraction=drift,
+                                    block_r1=rel["block_r1"], trend_p=rel["trend_p"],
                                     note="the value depends on the window length; see <PID>_kfluct_window.dat"),
                        meta=A.run_meta())
     except Exception as exc:                       # the result file is an addition; never fail the step on it

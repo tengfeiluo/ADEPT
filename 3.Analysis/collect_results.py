@@ -7,10 +7,15 @@ Finds every *.result.json under the ROOT folders and writes, in DIR (default: th
 
   ADEPT2_results.csv    one row per result file:
       pid, base_pid, replica, property, value, err_single, units, converged, err_reliable,
-      engine, force_field, charge_method, seed, file
+      engine, force_field, charge_method, seed, force_field_requested, seed_applied, file
   ADEPT2_ensemble.csv   one row per (base_pid, property, engine, force_field, charge_method):
       n, mean, std, sem, ci95, err_single_rms, scatter_ratio, chi2_red, chi2_p,
       n_converged, n_err_reliable, units
+
+force_field is the one the builder actually applied when the result file records it (the builder
+switches to Dreiding for elements GAFF2 does not cover), else the one requested; a run that fell
+back is therefore never averaged with runs that did not. seed_applied is empty when the builder
+ran unseeded.
 
 base_pid and replica come from --replicas (the map written by make_replicas.py; columns
 PID,BASE_PID,REPLICA,SEED), else from the result file's meta block, else base_pid = pid.
@@ -29,7 +34,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import adept_stats as A  # noqa: E402
 
 RUN_COLS = ["pid", "base_pid", "replica", "property", "value", "err_single", "units", "converged", "err_reliable",
-            "engine", "force_field", "charge_method", "seed", "file"]
+            "engine", "force_field", "charge_method", "seed", "force_field_requested", "seed_applied", "file"]
 ENS_COLS = ["base_pid", "property", "engine", "force_field", "charge_method", "n", "mean", "std", "sem", "ci95",
             "err_single_rms", "scatter_ratio", "chi2_red", "chi2_p", "n_converged", "n_err_reliable", "units"]
 
@@ -70,8 +75,10 @@ def collect(roots, rep_map):
             rows.append({"pid": pid, "base_pid": base, "replica": rep, "property": r["property"], "value": r["value"],
                          "err_single": r.get("err_single"), "units": r.get("units", ""), "converged": r.get("converged") or "",
                          "err_reliable": r.get("err_reliable"), "engine": meta.get("engine", ""),
-                         "force_field": meta.get("force_field", ""), "charge_method": meta.get("charge_method", ""),
-                         "seed": seed, "file": str(path)})
+                         "force_field": meta.get("force_field_used") or meta.get("force_field", ""),
+                         "force_field_requested": meta.get("force_field", ""),
+                         "seed_applied": meta.get("seed_applied", ""),
+                         "charge_method": meta.get("charge_method", ""), "seed": seed, "file": str(path)})
     return rows
 
 

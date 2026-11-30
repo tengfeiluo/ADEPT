@@ -278,6 +278,9 @@ Common tools for error bars, convergence checks and ensembles, shared by every p
   ensemble statistics, and the result-file format `<PID>_<PROPERTY>.result.json`.
 - `3.Analysis/calc_series.py`: time average of one column of a record, written as a result file.
 - `3.Analysis/make_replicas.py SMILES.csv N`: N replicas per polymer (`<PID>R<k>`) and a replica map.
+  The structure builder seeds its random numbers from the map's SEED column (`ADEPT_SEED`), and
+  records the seed and the force field it actually applied (GAFF2, or Dreiding when GAFF2 does not
+  cover an element) in `<PID>_builder_meta.json`; both are copied into every result file.
 - `3.Analysis/collect_results.py ROOT... --replicas replicas.csv`: `ADEPT2_results.csv` (one row per
   run) and `ADEPT2_ensemble.csv` (mean, scatter, standard error and 95% interval per polymer).
 - `adept2.conf` and `Files/config.sh`: engine, force field and charge scheme. Only LAMMPS with GAFF2

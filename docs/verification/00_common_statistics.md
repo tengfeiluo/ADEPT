@@ -1,8 +1,10 @@
 # Verification record 00: common statistics, result files and run configuration
 
-Date: November 28, 2026. Branch `adept2-framework`. Machine: Mac (Python 3, numpy 2.4.4, scipy 1.17.1).
-Not yet run inside the OSPool container. Raw output of every check: [test_output_2026-11-28.txt](test_output_2026-11-28.txt)
-(121 checks, all pass).
+Date: November 28, 2026; updated November 29, 2026 (builder seed, force field used, reliability flag
+for derived quantities). Branch `adept2-framework`. Machine: Mac (Python 3, numpy 2.4.4, scipy 1.17.1).
+Not yet run inside the OSPool container. Raw output of every check:
+[test_output_2026-11-29.txt](test_output_2026-11-29.txt) (138 checks, all pass); the November 28
+output (121 checks) is kept as [test_output_2026-11-28.txt](test_output_2026-11-28.txt).
 
 ## What was added
 
@@ -63,7 +65,22 @@ has not sampled. The ensemble error bar is the check on this.
 Variance of an AR(1) series (the same kind of quantity as a fluctuation formula), 500 series:
 mean / exact 0.999; error bar / actual scatter 0.99; fraction within 1 error bar 0.68
 (expected 0.66). For a plain mean the jackknife equals the block standard error to 1e-4.
-The reliability flag is not computed for derived quantities yet.
+
+**Reliability flag for a derived quantity** (`function_reliability`, added November 29). The
+quantity is evaluated on 40 consecutive blocks; the flag is raised when neighboring block values
+are correlated (lag-1 correlation above 0.3) or the 10 block values show a significant trend.
+There is no autocorrelation-time test, because a derived quantity has no single series to take it
+from. Test quantity: the variance of noise whose amplitude carries a slow mode, 300 to 500 series.
+
+| Case | Error bar / actual scatter | Marked unreliable |
+|---|---|---|
+| Stationary (AR(1) variance) | 0.99 | 6% (false alarms) |
+| Slow mode in the variance, 2 flag blocks long | 0.71 | 99% |
+| Slow mode longer than the record | 0.11 | 100% |
+| Weak slow mode longer than the record | 0.18 | 37% |
+
+**Limitation.** As for a plain mean, a weak mode slower than the record is mostly missed (63% of
+the time here) and the error bar is then far too small. Only the ensemble error bar catches it.
 
 ### Convergence check
 
@@ -119,14 +136,33 @@ single-run error one time in ten.
 The PMMA density rises through the whole record (1.0373 after the first tenth, 1.0391 at the end),
 which is what the flag reports. Fluctuation bulk modulus in the new format: PS 3.05 ± 0.05 GPa,
 PMMA 3.91 ± 0.18 GPa, both "undetermined" at a 5% tolerance (the record cannot resolve a 5% drift in K).
+With the flag for derived quantities both error bars are marked reliable: PS block correlation
+-0.11, trend p 0.49; PMMA block correlation 0.28, trend p 0.09. PMMA is just inside both limits
+(0.3 and 0.05), so its flag is borderline, consistent with the slow decline of K seen in the window test.
+
+### Builder seed and force field used (added November 29)
+
+- `1.AmorphousGeneration/apg_meta.py` seeds Python's `random` and `numpy.random` from `ADEPT_SEED`,
+  which `Files/config.sh` takes from the replica map. pysimm draws the chain walk, the cell packing
+  and its LAMMPS velocity seeds from Python's `random` (checked in the pysimm source), and the RDKit
+  embedding gets the same seed. Without `ADEPT_SEED` nothing is seeded, as before.
+- Checked on the Mac: the same seed reproduces the `random` and `numpy.random` draws and the RDKit
+  monomer conformer exactly; another replica's seed gives different ones; a missing or non-numeric
+  seed leaves the builder unseeded.
+- The builder writes `<PID>_builder_meta.json` (force field applied at each stage, seed applied).
+  Every result file now carries `force_field_used` and `seed_applied` next to the requested force
+  field, and the collector groups ensembles by the force field used. Checked: a run recorded as a
+  Dreiding fallback is kept out of the GAFF2 ensemble; a structure with no builder record gives
+  empty fields and no error.
 
 ## Not done
 
-- No run inside the OSPool container (the ap40 login had expired). The code uses only numpy and scipy.
-- The seed in the replica map is recorded but not used: the structure builder draws its own unseeded
-  random numbers, so a replica cannot be rebuilt identically. The LAMMPS inputs use fixed seeds.
+- No run inside the OSPool container (the ap40 login had expired). The analysis code uses only numpy and scipy.
+- The seeded build itself has not been run: pysimm and LAMMPS are only in the container. Whether two
+  builds with the same seed give the same cell is untested; LAMMPS relaxation steps run on several
+  threads inside the build may not repeat bit for bit.
+- The LAMMPS thermostat and velocity seeds in `2.Simulations` are the same for every replica.
+  Replicas differ through their built structures.
 - No real ensemble has been run through the collector; only synthetic replicas.
 - Only density and the fluctuation bulk modulus write result files. The other properties are Phase 2.
 - OpenMM and other force fields are named in the configuration but refused.
-- The configuration records the force field requested. The builder's automatic fallback to Dreiding
-  for elements outside GAFF2 is not yet copied into the result files.

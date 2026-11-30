@@ -195,18 +195,43 @@ def _blocks(data, n_blocks):
     return np.array_split(data, n_blocks)
 
 
+def function_reliability(data, func, n_blocks=ERR_BLOCKS, r1_blocks=R1_BLOCKS):
+    """Reliability of a block-based error bar on func(data), the counterpart of the flag in
+    series_stats for a derived quantity.
+
+    func is evaluated on r1_blocks consecutive blocks; neighboring values must be uncorrelated
+    (lag-1 correlation <= R1_LIMIT) and the n_blocks block values must show no significant
+    straight-line trend (p >= 0.05). There is no autocorrelation-time test here, because a derived
+    quantity has no single series to take it from. Records shorter than 4 * r1_blocks samples are
+    marked unreliable.
+    """
+    data = np.asarray(data, dtype=float)
+    if data.shape[0] < 4 * r1_blocks:
+        return {"block_r1": None, "trend_p": None, "err_reliable": False}
+    v = np.array([float(func(b)) for b in _blocks(data, r1_blocks)])
+    if not np.all(np.isfinite(v)):
+        return {"block_r1": None, "trend_p": None, "err_reliable": False}
+    d = v - v.mean()
+    den = float((d * d).sum())
+    r1 = float((d[1:] * d[:-1]).sum() / den) if den > 0 else 0.0
+    bv = np.array([float(func(b)) for b in _blocks(data, n_blocks)])
+    p_trend = float(_st.linregress(np.arange(n_blocks), bv).pvalue) if np.ptp(bv) > 0 else 1.0
+    return {"block_r1": r1, "trend_p": p_trend, "err_reliable": bool(r1 <= R1_LIMIT and p_trend >= 0.05)}
+
+
 def function_stats(data, func, n_blocks=10):
     """func(data) with a delete-one-block jackknife error.
 
     data: array whose first axis is time. func: maps such an array to a number.
-    Returns value, err, the per-block values and the jackknife bias estimate.
+    Returns value, err, the per-block values, the jackknife bias estimate and the reliability
+    flag of function_reliability.
     """
     data = np.asarray(data, dtype=float)
     blocks = _blocks(data, n_blocks)
     full = float(func(data))
     loo = np.array([float(func(np.concatenate(blocks[:i] + blocks[i + 1:]))) for i in range(n_blocks)])
     err = math.sqrt((n_blocks - 1) / n_blocks * float(((loo - loo.mean()) ** 2).sum()))
-    return {
+    out = {
         "value": full,
         "err": err,
         "err_method": f"jackknife over {n_blocks} blocks",
@@ -215,6 +240,8 @@ def function_stats(data, func, n_blocks=10):
         "jackknife_bias": float((n_blocks - 1) * (loo.mean() - full)),
         "n_samples": int(data.shape[0]),
     }
+    out.update(function_reliability(data, func, n_blocks))
+    return out
 
 
 # ------------------------------------------------------------------------------ convergence
@@ -301,23 +328,47 @@ def ensemble_stats(values, errors=None):
 
 # ------------------------------------------------------------------------------ result files
 META_KEYS = ("engine", "force_field", "charge_method", "replica", "seed", "base_pid", "code_commit")
+BUILDER_KEYS = ("force_field_used", "seed_applied")
+
+
+def builder_meta(pid, run_meta_path):
+    """What the structure builder actually did, from POLYMER_DATA/MODEL/<PID>/<PID>_builder_meta.json
+    (written by 1.AmorphousGeneration/apg_meta.py). Empty strings when the record is missing,
+    for example for structures built before the record existed."""
+    out = {k: "" for k in BUILDER_KEYS}
+    if pid and run_meta_path:
+        f = Path(run_meta_path).resolve().parent.parent / "MODEL" / pid / f"{pid}_builder_meta.json"
+        if f.is_file():
+            try:
+                d = json.loads(f.read_text())
+                out.update({k: str(d.get(k, "")) for k in BUILDER_KEYS})
+            except (ValueError, OSError):
+                pass
+    return out
 
 
 def run_meta():
     """Run settings for the result files: $ADEPT_RUN_META (a JSON file written by Files/config.sh)
-    when it exists, else the ADEPT_* environment variables, else empty strings."""
+    when it exists, else the ADEPT_* environment variables, else empty strings.
+
+    force_field is the one requested; force_field_used and seed_applied come from the builder's
+    own record (see builder_meta) and are empty when that record is missing."""
     import os
     path = os.environ.get("ADEPT_RUN_META", "")
     if path and Path(path).is_file():
         try:
             d = json.loads(Path(path).read_text())
-            return {k: d.get(k, "") for k in META_KEYS}
+            out = {k: d.get(k, "") for k in META_KEYS}
+            out.update(builder_meta(d.get("pid", ""), path))
+            return out
         except (ValueError, OSError):
             pass
     env = {"engine": "ADEPT_ENGINE", "force_field": "ADEPT_FORCE_FIELD", "charge_method": "CHARGE_METHOD",
            "replica": "ADEPT_REPLICA", "seed": "ADEPT_SEED", "base_pid": "ADEPT_BASE_PID",
            "code_commit": "ADEPT_CODE_COMMIT"}
-    return {k: os.environ.get(v, "") for k, v in env.items()}
+    out = {k: os.environ.get(v, "") for k, v in env.items()}
+    out.update({k: "" for k in BUILDER_KEYS})
+    return out
 
 
 def result_path(pid, prop, directory="."):

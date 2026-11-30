@@ -95,6 +95,76 @@ def main():
         check("series: column out of range rejected", run(AN / "calc_series.py", "P1R1", "X", "--file", "rec.dat", "--col", 9,
                                                          "--units", "u", cwd=tmp / "runs" / "P1R1", ok=False).returncode != 0)
 
+        # --- builder record: seed and force field actually used
+        sys.path.insert(0, str(ROOT / "1.AmorphousGeneration"))
+        import random
+        import apg_meta
+        check("builder: no ADEPT_SEED leaves the builder unseeded", apg_meta.apply_seed({}) is None)
+        check("builder: non-numeric ADEPT_SEED rejected", apg_meta.apply_seed({"ADEPT_SEED": "abc"}) is None)
+        apg_meta.apply_seed({"ADEPT_SEED": mp[0]["SEED"]})
+        d1 = [random.random() for _ in range(5)] + [random.randint(10000, 99999)] + list(np.random.random(3))
+        apg_meta.apply_seed({"ADEPT_SEED": mp[0]["SEED"]})
+        d2 = [random.random() for _ in range(5)] + [random.randint(10000, 99999)] + list(np.random.random(3))
+        apg_meta.apply_seed({"ADEPT_SEED": mp[1]["SEED"]})
+        d3 = [random.random() for _ in range(5)] + [random.randint(10000, 99999)] + list(np.random.random(3))
+        check("builder: same seed gives the same random and numpy.random draws", d1 == d2)
+        check("builder: another replica's seed gives different draws", d1 != d3)
+        try:
+            from rdkit import Chem
+            from rdkit.Chem import AllChem
+
+            def embed(seed):
+                apg_meta.apply_seed({"ADEPT_SEED": seed} if seed else {})
+                m = Chem.AddHs(Chem.MolFromSmiles("[3H]CC([3H])c1ccccc1"))
+                AllChem.EmbedMolecule(m, apg_meta.seed_etkdg(AllChem.ETKDGv2()))
+                return m.GetConformer().GetPositions()
+            c1, c2, c3 = embed(mp[0]["SEED"]), embed(mp[0]["SEED"]), embed(mp[1]["SEED"])
+            check("builder: same seed gives the same RDKit monomer conformer", np.array_equal(c1, c2))
+            check("builder: another seed gives a different conformer", not np.allclose(c1, c3, atol=1e-3))
+        except ImportError:
+            print("[SKIP] RDKit not installed; conformer seeding not tested here")
+        apg_meta.apply_seed({"ADEPT_SEED": mp[0]["SEED"]})
+        apg_meta._FF.clear()
+        apg_meta.note_forcefield("monomer", "Dreiding")
+        pd_ = tmp / "proj" / "POLYMER_DATA"
+        (pd_ / "MODEL" / "P9R1").mkdir(parents=True)
+        (pd_ / "RESULTS").mkdir()
+        apg_meta.write_builder_meta("P9R1", pd_ / "MODEL" / "P9R1")
+        rm = pd_ / "RESULTS" / "run_meta.P9R1.json"
+        rm.write_text(json.dumps({"pid": "P9R1", "base_pid": "P9", "replica": "1", "seed": mp[0]["SEED"], "engine": "lammps",
+                                  "force_field": "gaff2", "charge_method": "GASTEIGER", "code_commit": "x"}))
+        import os
+        old = os.environ.get("ADEPT_RUN_META")
+        os.environ["ADEPT_RUN_META"] = str(rm)
+        m9 = A.run_meta()
+        check("builder: result meta keeps the requested force field and adds the one used",
+              m9["force_field"] == "gaff2" and m9["force_field_used"] == "dreiding", str(m9))
+        check("builder: result meta records the seed applied", m9["seed_applied"] == mp[0]["SEED"])
+        rm2 = pd_ / "RESULTS" / "run_meta.P8.json"
+        rm2.write_text(json.dumps({"pid": "P8", "engine": "lammps", "force_field": "gaff2", "charge_method": "GASTEIGER"}))
+        os.environ["ADEPT_RUN_META"] = str(rm2)
+        m8 = A.run_meta()
+        check("builder: missing builder record gives empty fields, not an error", m8["force_field_used"] == "" and m8["seed_applied"] == "")
+        if old is None:
+            del os.environ["ADEPT_RUN_META"]
+        else:
+            os.environ["ADEPT_RUN_META"] = old
+        # a run that fell back to Dreiding must not be averaged with GAFF2 runs
+        fb = tmp / "fallback"
+        for k, used, val in ((1, "gaff2", 1.00), (2, "gaff2", 1.02), (3, "dreiding", 1.20)):
+            dd = fb / f"P9R{k}"
+            dd.mkdir(parents=True)
+            A.write_result(f"P9R{k}", "DENSITY", val, "g/cm3", err=0.01, meta={"engine": "lammps", "force_field": "gaff2",
+                           "force_field_used": used, "charge_method": "GASTEIGER", "base_pid": "P9", "replica": str(k)}, directory=dd)
+        run(AN / "collect_results.py", fb, "--out", fb / "out")
+        e9 = {x["force_field"]: x for x in csv.DictReader(open(fb / "out" / "ADEPT2_ensemble.csv"))}
+        r9 = list(csv.DictReader(open(fb / "out" / "ADEPT2_results.csv")))
+        check("collect: Dreiding fallback run kept out of the GAFF2 ensemble",
+              set(e9) == {"gaff2", "dreiding"} and e9["gaff2"]["n"] == "2" and abs(float(e9["gaff2"]["mean"]) - 1.01) < 1e-9 and e9["dreiding"]["n"] == "1",
+              str({k: (v["n"], v["mean"]) for k, v in e9.items()}))
+        check("collect: run table shows requested and used force field",
+              any(x["force_field"] == "dreiding" and x["force_field_requested"] == "gaff2" for x in r9))
+
         # --- collect_results
         r = run(AN / "collect_results.py", tmp / "runs", "--replicas", tmp / "map.csv", "--out", tmp / "out")
         runs = list(csv.DictReader(open(tmp / "out" / "ADEPT2_results.csv")))

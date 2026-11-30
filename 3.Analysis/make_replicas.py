@@ -7,9 +7,10 @@ Writes --out   PID,SMILES with N rows per input polymer; replica k of <PID> is n
        --map   PID,BASE_PID,REPLICA,SEED; read by collect_results.py to group replicas
 
 Run the pipeline on --out as on any SMILES file; each row is built and simulated separately.
-SEED is fixed by (BASE_PID, k), so the list can be regenerated. It is recorded with the results;
-the structure builder does not read it yet, so replicas differ through the builder's own unseeded
-random numbers and a replica cannot be rebuilt identically.
+SEED is fixed by (BASE_PID, k), so the list can be regenerated. Files/config.sh exports it as
+ADEPT_SEED and the structure builder seeds its random numbers with it (1.AmorphousGeneration/
+apg_meta.py), so every replica is a different, repeatable build. The LAMMPS thermostat seeds in
+2.Simulations are the same for every replica.
 """
 import argparse
 import csv
