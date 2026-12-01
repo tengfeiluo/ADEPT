@@ -157,12 +157,33 @@ With the flag for derived quantities both error bars are marked reliable: PS blo
 
 ## Not done
 
-- No run inside the OSPool container (the ap40 login had expired). The analysis code uses only numpy and scipy.
-- The seeded build itself has not been run: pysimm and LAMMPS are only in the container. Whether two
-  builds with the same seed give the same cell is untested; LAMMPS relaxation steps run on several
-  threads inside the build may not repeat bit for bit.
+- The same-seed rebuild check has been run for PMMA only (see "OSPool container runs" below); the PS pair
+  and the five-replica ensemble were still running on December 1, 2026.
 - The LAMMPS thermostat and velocity seeds in `2.Simulations` are the same for every replica.
   Replicas differ through their built structures.
-- No real ensemble has been run through the collector; only synthetic replicas.
+- No real ensemble has been run through the collector yet; only synthetic replicas (10 jobs submitted November 29, 1 finished by December 1).
 - Only density and the fluctuation bulk modulus write result files. The other properties are Phase 2.
 - OpenMM and other force fields are named in the configuration but refused.
+
+## OSPool container runs (November 29 to December 1, 2026)
+
+Commit b94e99c, image `adept-v4.sqsh`.
+
+- **Tests in the container:** all 138 checks pass (Python 3.10.20, numpy 2.2.6, scipy 1.15.2,
+  RDKit 2026.03.5), the same as on the Mac.
+- **Builder record:** every build wrote `<PID>_builder_meta.json` with `force_field_used` gaff2 and the
+  seed from `replicas.csv`; the log prints `builder seeded with ADEPT_SEED=...`.
+- **Same seed, two builds (PMMA, P040048R1, seed 1189086079), on two different machines:** the cells
+  are NOT identical. The monomer conformer and the first four chain-growth steps agree to every printed
+  digit, and the LAMMPS input is the same. The builds part at the fourth relaxation: the two runs start
+  it from the same temperature and volume but report starting energies of 2.9e26 and 2.9e27 kcal/mol
+  (two atoms nearly on top of each other), so a last-digit difference between the two processors is
+  amplified and the chains differ from there on.
+- **What this means:** `ADEPT_SEED` fixes the random draws but does not make a build repeat exactly on
+  another machine. Replicas are still independent builds, which is what the ensemble error needs. Exact
+  repetition on the same machine has not been tested.
+- **First real replica (PMMA R1, Gasteiger charges):** density 1.0118 ± 0.0012 g/cm3, flagged
+  drifting and error bar unreliable (block correlation 0.90); fluctuation K 2.94 ± 0.04 GPa,
+  reliable, undetermined at 5%. Result files carry the force field and seed.
+- **Open:** the PS same-seed pair and the ensemble table wait on the 9 jobs still running
+  (60 evictions across the 10 jobs in the first 40 hours).
