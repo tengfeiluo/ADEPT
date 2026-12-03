@@ -157,11 +157,9 @@ With the flag for derived quantities both error bars are marked reliable: PS blo
 
 ## Not done
 
-- The same-seed rebuild check has been run for PMMA only (see "OSPool container runs" below); the PS pair
-  and the five-replica ensemble were still running on December 1, 2026.
 - The LAMMPS thermostat and velocity seeds in `2.Simulations` are the same for every replica.
   Replicas differ through their built structures.
-- No real ensemble has been run through the collector yet; only synthetic replicas (10 jobs submitted November 29, 1 finished by December 1).
+- Two builds with the same seed on the same machine have not been compared.
 - Only density and the fluctuation bulk modulus write result files. The other properties are Phase 2.
 - OpenMM and other force fields are named in the configuration but refused.
 
@@ -185,5 +183,40 @@ Commit b94e99c, image `adept-v4.sqsh`.
 - **First real replica (PMMA R1, Gasteiger charges):** density 1.0118 ± 0.0012 g/cm3, flagged
   drifting and error bar unreliable (block correlation 0.90); fluctuation K 2.94 ± 0.04 GPa,
   reliable, undetermined at 5%. Result files carry the force field and seed.
-- **Open:** the PS same-seed pair and the ensemble table wait on the 9 jobs still running
-  (60 evictions across the 10 jobs in the first 40 hours).
+
+## Real ensemble (December 2, 2026)
+
+PS (P020001) and PMMA (P040048), five independently built replicas each, GAFF2 with Gasteiger charges,
+commit b94e99c. All 10 jobs finished (60 evictions in total, 2 to 16 starts per job; the stage
+checkpoints carried them through). `collect_results.py` was run on the returned result files on the Mac
+(ap40 has no numpy outside the container). Tables: `ensemble_PS_PMMA_2026-12-02/`.
+
+- **PS same-seed pair, two machines:** not identical, as for PMMA. The monomer conformer matches; the
+  chains differ from the first growth step. Two different seeds differ already in the conformer.
+- **Builder record:** all 12 builds recorded gaff2 and the seed from `replicas.csv`; the collector
+  grouped the runs into four ensembles of five.
+
+| Polymer | Property | Mean | Scatter (std) | 95% half-width | rms single-run error | Scatter / single-run | Error bars flagged reliable |
+|---|---|---|---|---|---|---|---|
+| PS | density, g/cm3 | 1.0088 | 0.0045 | 0.0056 | 0.00065 | 6.9 | 0 of 5 |
+| PS | fluctuation K, GPa | 3.15 | 0.10 | 0.12 | 0.074 | 1.3 | 4 of 5 |
+| PMMA | density, g/cm3 | 1.0351 | 0.0154 | 0.0191 | 0.00081 | 19 | 0 of 5 |
+| PMMA | fluctuation K, GPa | 3.58 | 0.40 | 0.49 | 0.097 | 4.1 | 2 of 5 |
+
+What the real ensemble shows:
+
+- **Density:** replicas differ by 7 times (PS) and 19 times (PMMA) more than the single-run error bars
+  allow. The reliability flag marked all 10 density error bars unreliable, which is the correct call.
+- **Convergence status does not catch this.** Six of the 10 density runs are labeled converged at the
+  0.5% tolerance, yet the PMMA replicas span 1.012 to 1.053 g/cm3 (4%). Each run is steady within itself
+  around a different density. "Converged" means no drift inside one run, not agreement between builds.
+- **PS fluctuation K:** scatter matches the single-run errors (ratio 1.3, chi-square p = 0.12).
+- **PMMA fluctuation K:** scatter is 4 times the single-run errors. The flag caught 3 of 5; the two runs
+  it passed (2.94 ± 0.04 and 3.66 ± 0.06 GPa) disagree by far more than their error bars. K follows the
+  density of the replica (lowest density, lowest K).
+- **Conclusion:** for these glasses the single-run error bar measures noise within one trapped
+  structure. The ensemble error bar is the only one that reflects structure-to-structure differences,
+  and it should be the reported uncertainty.
+
+Not judged here: agreement with experiment (Gasteiger charges give low densities; that belongs to the
+density record).
