@@ -27,7 +27,8 @@
 #                                (fraction of the cell a probe CENTRE can occupy)
 #   {PID}_CAVR_result.dat        equivalent-sphere radius (A) of the mean cavity at --cavity-probe
 #   {PID}_ffv.json               all of the above with standard errors over frames,
-#                                plus Vw_bondi, Vw_grid, volume, density, the topology counts
+#                                plus Vw_bondi (whole cell), Vw_bondi_per_repeat (one repeat unit
+#                                from the SMILES, no end caps), Vw_grid, volume, density, the topology counts
 #                                and the full cavity statistics
 
 import os, sys, csv, json, argparse
@@ -78,13 +79,18 @@ def read_data(data_file):
     return masses, ids, types, bonds
 
 
+def bondi_radius(m):
+    """Bondi vdW radius (A) for an atomic mass, or None if no element is within 0.5 amu"""
+    key = min(RVDW, key=lambda k: abs(k - m))
+    return RVDW[key] if abs(key - m) <= 0.5 else None
+
+
 def radii_from_masses(masses):
     """atom type -> Bondi vdW radius, matched by mass"""
     rad = {}
     for t, m in masses.items():
-        key = min(RVDW, key=lambda k: abs(k - m))
-        if abs(key - m) > 0.5: sys.exit(f"[ffv] unmapped mass {m} for type {t}")
-        rad[t] = RVDW[key]
+        rad[t] = bondi_radius(m)
+        if rad[t] is None: sys.exit(f"[ffv] unmapped mass {m} for type {t}")
     return rad
 
 
@@ -127,6 +133,33 @@ def repeat_unit_rings(smiles):
     natoms = sum(1 for a in mh.GetAtoms() if a.GetAtomicNum() > 0)
     return (natoms, rdMolDescriptors.CalcNumAromaticRings(mol),
             rdMolDescriptors.CalcNumAliphaticRings(mol))
+
+
+def bondi_vw_repeat_unit(smiles):
+    """
+    Zhao/Bondi Vw (A^3) of ONE repeat unit, from its SMILES, with no end caps:
+        atoms incl. H; bonds among them plus half a bond per '*' (each '*' bond is shared
+        with the neighbouring unit, so a 2-'*' unit gets one linking bond);
+        aromatic / non-aromatic rings of the unit.
+    Rings closed across the repeat-unit junction are not visible in the SMILES and are not counted.
+    """
+    from rdkit import Chem
+    from rdkit.Chem import rdMolDescriptors
+    mol = Chem.MolFromSmiles(smiles)
+    if mol is None:
+        raise ValueError(f"RDKit cannot parse SMILES {smiles}")
+    mh = Chem.AddHs(mol)
+    real = [a for a in mh.GetAtoms() if a.GetAtomicNum() > 0]
+    r = [bondi_radius(a.GetMass()) for a in real]
+    if None in r:
+        raise ValueError(f"no Bondi radius for an element in {smiles}")
+    nstar = mh.GetNumAtoms() - len(real)
+    nb = sum(1 for b in mh.GetBonds()
+             if b.GetBeginAtom().GetAtomicNum() > 0 and b.GetEndAtom().GetAtomicNum() > 0) + 0.5*nstar
+    vsum = sum(4.0/3.0*np.pi*ri**3 for ri in r)
+    r_arom = rdMolDescriptors.CalcNumAromaticRings(mol)
+    r_aliph = rdMolDescriptors.CalcNumAliphaticRings(mol)
+    return float(vsum - ZHAO_BOND*nb - ZHAO_AROM*r_arom - ZHAO_NONAROM*r_aliph)
 
 
 def bondi_vw(pid, masses, ids, types, bonds, rad):
@@ -287,6 +320,16 @@ def main():
           f"rings {topo['rings_total']} ({topo.get('rings_aromatic', '?')} aromatic)", flush=True)
     if vw_bondi is not None:
         print(f"[ffv] Vw (Bondi/Zhao, no grid) = {vw_bondi:.1f} A^3", flush=True)
+    vw_ru = None
+    smiles = smiles_for_pid(pid)
+    if smiles is None:
+        print("[ffv] WARNING: no SMILES for this PID in $SMILES_FILE; Vw per repeat unit skipped", flush=True)
+    else:
+        try:
+            vw_ru = bondi_vw_repeat_unit(smiles)
+            print(f"[ffv] Vw per repeat unit (Bondi/Zhao, no caps) = {vw_ru:.2f} A^3", flush=True)
+        except Exception as e:
+            print(f"[ffv] WARNING: Vw per repeat unit failed ({e})", flush=True)
     nfr = count_frames(traj)
     idx = list(range(nfr))[nfr//2:]
     step = max(1, len(idx)//a.frames)
@@ -309,7 +352,7 @@ def main():
         sys.exit(1)
 
     res = dict(pid=pid, file=str(traj), nframes=len(acc), grid_h=a.h, cavity_probe=a.cavity_probe,
-               topology=topo, Vw_bondi=vw_bondi,
+               topology=topo, Vw_bondi=vw_bondi, Vw_bondi_per_repeat=vw_ru,
                Vw_grid=mean_sem([x["Vw_grid"] for x in acc]),
                volume=mean_sem([x["volume"] for x in acc]),
                density=mean_sem([x["density"] for x in acc]),
