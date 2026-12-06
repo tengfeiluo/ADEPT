@@ -41,11 +41,15 @@ correlation requires. The status is
     converged     the drift and its 95% uncertainty both fit inside the tolerance
     undetermined  neither; the returned "reason" says why
 When that correlation is above 0.4 the record holds a mode as slow as the blocks or slower and the
-long-run uncertainty of the drift cannot be estimated from it. Then "converged" is not issued,
-and "drifting" only when the fitted change with its plain least-squares 95% interval lies wholly
-outside a nonzero tolerance: a change that large inside the record means the value has not
-settled, whatever its cause. A mode slower than the record that happens to look like a straight
-line cannot be told from a drift.
+long-run uncertainty of the drift cannot be estimated from it, only bounded. Then "converged" is
+issued only when the drift fits inside the tolerance with the uncertainty enlarged by the largest
+factor the test ever uses (correlation 0.95; 2.8 times for 10 blocks), and "drifting" only when
+the fitted change with its plain least-squares 95% interval lies wholly outside a nonzero
+tolerance: a change that large inside the record means the value has not settled, whatever its
+cause. So for such a record "drifting" can also be a slow fluctuation: on stationary series with
+block correlation 0.5 to 0.8 and scatter above the tolerance it is issued for 15 to 35% of the
+records (slow_mode true marks these cases). A mode slower than the record that happens to look
+like a straight line cannot be told from a drift.
 The tolerance is a fraction of the value (default 1%) and is set per property.
 
 Ensemble. For n independent runs: mean, sample standard deviation, standard error, and the 95%
@@ -388,7 +392,8 @@ def trend_test(block_values, value=None, tol=0.01, alpha=0.05, fine_values=None)
 
     drift_err includes the correlation factor (see _trend_inflation); drift_err_independent is the
     plain least-squares value. slow_mode is True when the measured correlation is above
-    TREND_R1_LIMIT. reason says why the status is "undetermined" (empty otherwise, except for a
+    TREND_R1_LIMIT; corr_factor_max is the factor for the largest correlation used (TREND_R1_MAX),
+    which a slow-mode record must pass to be called converged. reason says why the status is "undetermined" (empty otherwise, except for a
     record of identical values).
     """
     y = np.asarray(block_values, dtype=float)
@@ -410,6 +415,7 @@ def trend_test(block_values, value=None, tol=0.01, alpha=0.05, fine_values=None)
         "block_corr": None,
         "block_corr_values": 0,
         "corr_factor": None,
+        "corr_factor_max": None,
         "slow_mode": False,
         "reason": "",
     }
@@ -446,6 +452,7 @@ def trend_test(block_values, value=None, tol=0.01, alpha=0.05, fine_values=None)
     phi = (r + 2.0 / m) / (1.0 - 4.0 / m) if k > 1 else r
     phi = min(max(phi, 0.0), TREND_R1_MAX)
     factor = _trend_inflation(phi, n, k)
+    factor_max = _trend_inflation(TREND_R1_MAX, n, k)
     drift_err = err_ols * factor
     slow = r > TREND_R1_LIMIT
 
@@ -463,8 +470,12 @@ def trend_test(block_values, value=None, tol=0.01, alpha=0.05, fine_values=None)
         # known. What is known is the change inside this record; the plain least-squares error
         # bounds its uncertainty (slow mode and curvature both enlarge the residuals). A change
         # whose whole plain interval lies outside a nonzero tolerance is reported as drifting.
+        # The uncertainty is bounded, though: the factor for the largest correlation the test uses.
+        # A drift that fits inside the tolerance even with that factor is converged.
         if limit > 0 and abs(drift) - tcrit * err_ols > limit:
             status = "drifting"
+        elif abs(drift) + tcrit * err_ols * factor_max <= limit:
+            status = "converged"
         else:
             status = "undetermined"
             reason = (f"neighboring block values are correlated (lag-1 correlation {r:.2f} over {m} values): "
@@ -492,6 +503,7 @@ def trend_test(block_values, value=None, tol=0.01, alpha=0.05, fine_values=None)
         block_corr=r,
         block_corr_values=int(m),
         corr_factor=float(factor),
+        corr_factor_max=float(factor_max),
         slow_mode=bool(slow),
         reason=reason,
     )

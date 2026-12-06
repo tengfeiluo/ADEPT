@@ -496,8 +496,23 @@ def trend_pins():
     check_ratio("trend, correlated values: corr_factor = AR(1) factor at that correlation", r.get("corr_factor") or 0.0, INFLATION(r_want, 10, 1), 1e-9)
     check_ratio("trend, correlated values: drift_err = plain error x corr_factor", r["drift_err"], r.get("drift_err_independent", 0.0) * (r.get("corr_factor") or 0.0), 1e-9)
     check_true("trend, slow mode: tol 0 -> undetermined, reason names the correlation", r["status"] == "undetermined" and "correlated" in r.get("reason", ""))
-    r = A.trend_test(y, value=100.0, tol=0.5)
-    check_true("trend, slow mode: never 'converged', however wide the tolerance", r["status"] == "undetermined")
+    # slow mode: 'converged' only when the drift fits inside the tolerance with the largest factor
+    # the test uses (correlation TREND_R1_MAX), not with the factor of the measured correlation
+    fmax = INFLATION(A.TREND_R1_MAX, 10, 1)
+    check_ratio("trend, slow mode: corr_factor_max = AR(1) factor at the largest correlation used", r.get("corr_factor_max") or 0.0, fmax, 1e-9)
+    check_true("trend, slow mode: the largest factor is above the measured one", fmax > (r.get("corr_factor") or 9e9))
+    reach_meas = (abs(r["drift"]) + T8 * r["drift_err"]) / 100.0
+    reach_max = (abs(r["drift"]) + T8 * r["drift_err_independent"] * fmax) / 100.0
+    r2 = A.trend_test(y, value=100.0, tol=0.5 * (reach_meas + reach_max))
+    check_true("trend, slow mode: inside the tolerance by the measured factor only -> undetermined",
+               r2["status"] == "undetermined" and "correlated" in r2.get("reason", ""))
+    r2 = A.trend_test(y, value=100.0, tol=0.98 * reach_max)
+    check_true("trend, slow mode: just outside the tolerance by the largest factor -> undetermined", r2["status"] == "undetermined")
+    r2 = A.trend_test(y, value=100.0, tol=1.02 * reach_max)
+    check_true("trend, slow mode: inside the tolerance by the largest factor -> converged, no reason given",
+               r2["status"] == "converged" and r2.get("reason") == "" and r2.get("slow_mode") is True)
+    r2 = A.trend_test(y, value=100.0, tol=0.5)
+    check_true("trend, slow mode: a 1% bump against a 50% tolerance -> converged", r2["status"] == "converged")
     # the same bump on a rise of 10: fitted change 10, plain 95% interval about +-0.85
     y = 100.0 + bump + 10.0 * j / 9.0
     r = A.trend_test(y, value=100.0, tol=0.01)
