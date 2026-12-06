@@ -49,8 +49,24 @@ def assign_rdkit_gasteiger_charges(s, stage):
 def assign_resp_charges(pysimm_obj=None, **kwargs):
     if os.environ.get("FAKE_QM_FAIL"):
         return None
-    for p in pysimm_obj.particles:
-        p.charge = 0.0
+    # Like a real fit: neutral, and not the same from one run to the next. The values come from a
+    # generator of their own (seeded with ADEPT_SEED when it is set, else from the system), so two
+    # builds with different seeds get different charges and the global `random` stream, which the
+    # packing draws from, is left alone. FAKE_QM_LOG names a file that gets one line per fit, so a
+    # test can count the QM runs.
+    import random
+    seed = os.environ.get("ADEPT_SEED", "")
+    rng = random.Random(int(seed)) if seed.isdigit() else random.Random()
+    ps = list(pysimm_obj.particles)
+    q = [round(rng.uniform(-0.5, 0.5), 6) for _ in ps]
+    q[-1] = -sum(q[:-1])
+    if os.environ.get("FAKE_QM_BAD_SUM"):
+        q[0] += 0.5
+    for p, v in zip(ps, q):
+        p.charge = v
+    if os.environ.get("FAKE_QM_LOG"):
+        with open(os.environ["FAKE_QM_LOG"], "a") as fh:
+            fh.write("fit\n")
     return pysimm_obj
 
 
@@ -71,7 +87,7 @@ def main():
             body.append(ast.parse(f'{node.name} = __apg_overrides__["{node.name}"]').body[0])
     tree.body = body
     ast.fix_missing_locations(tree)
-    sys.path.insert(0, os.path.dirname(os.path.abspath(script)))   # the real apg_meta.py
+    sys.path.insert(0, os.path.dirname(os.path.abspath(script)))   # the real apg_meta.py, apg_charges.py
     sys.path.insert(0, HERE)                                       # fake pysimm and rdkit
     sys.argv = sys.argv[1:]
     glob = {"__name__": "__main__", "__file__": os.path.abspath(script), "__apg_overrides__": OVERRIDES}
