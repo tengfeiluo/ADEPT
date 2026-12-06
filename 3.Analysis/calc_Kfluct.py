@@ -36,6 +36,25 @@ KFLUCT_FIT is reliable when that change is within a few percent of K.
 
 None of these values depends on the hold time of the strain-step method behind K_MD.csv, which reads
 about 1.5 times higher.
+
+ADEPT2 result file <PID>_KFLUCT.result.json (written last; the files above are unchanged by it):
+  value, err_single   the long-window value and its block standard error, the same numbers as
+                      <PID>_KFLUCT_result.dat and block_sem_GPa in <PID>_kfluct.json. The error has
+                      blocks - 1 degrees of freedom (err_dof; 4 by default: +-1 err covers 63%,
+                      +-2.78 err covers 95%). It is the error of the K of that window length. With
+                      slow volume relaxation the K of a 1.4 ns window lies above the long-time K by
+                      more than this error bar; details.K_whole_GPa (K of the whole record with a
+                      jackknife error) and details.window_dependence_sigma show by how much.
+  convergence         straight-line trend through K in the short windows, in time order, with a
+                      tolerance of 5% of their mean; the block correlation is measured on four
+                      times finer windows. convergence.curve is the mean of K over the short
+                      windows inside the first fraction f of the record: the window length is the
+                      same at every f, so on a stationary record the curve is flat within its noise.
+  err_reliable        false when the status is "drifting", or when adept_stats.function_reliability
+                      says so (fewer than 50 independent samples, neighboring block values
+                      correlated, or a trend through 10 block values).
+An older result file is removed at the start. Exit status 1, after the files above are written and
+with a "[kfluct] FAIL" line, when the result file could not be written or holds no finite value.
 """
 import argparse
 import json
@@ -57,6 +76,100 @@ def k_fluct(temp, vol):
 def k_blocks(d, n):
     kb = np.array([k_fluct(b[:, 0], b[:, 1]) for b in np.array_split(d, n)])
     return float(kb.mean()), float(kb.std(ddof=1) / np.sqrt(n))
+
+
+CONV_TOL = 0.05            # convergence tolerance for K, as a fraction of the short-window K
+FINE_MIN_ROWS = 200        # K in a window shorter than this many rows is too noisy to be used
+CURVE_FRACTIONS = (0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 1.0)
+
+
+def window_mean_curve(block_values, fractions=CURVE_FRACTIONS):
+    """Convergence curve at a fixed window length. Rows [f, K]: the mean of the block values that
+    lie inside the first fraction f of the record (f is rounded to whole blocks, at least one).
+
+    K from volume fluctuations depends on the window it is computed in. A curve that recomputes K
+    on the first f of the record changes the window together with f and falls on stationary data.
+    Here every point averages windows of one length, so only the elapsed time changes along it."""
+    v = np.asarray(block_values, dtype=float)
+    out, seen = [], set()
+    for f in fractions:
+        m = min(v.size, max(1, int(round(f * v.size))))
+        if m not in seen:
+            seen.add(m)
+            out.append([m / v.size, float(v[:m].mean())])
+    return out
+
+
+def reliable_flag(criteria_ok, status, err):
+    """The error bar is called reliable only when the block criteria pass, the convergence status
+    is not "drifting" (a value that is still moving has no meaningful error bar), and the error
+    itself is a finite number."""
+    return bool(criteria_ok) and status != "drifting" and err is not None and bool(np.isfinite(err))
+
+
+def _stats():
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
+    import adept_stats
+    return adept_stats
+
+
+def adept2_fields(d, a, source, k_long, e_long, k_short, e_short, w_long, w_short, fit, slope, drift):
+    """Everything that goes into <PID>_KFLUCT.result.json except the PID and the run labels, as the
+    keyword arguments of adept_stats.write_result. d: the kept (T, V) rows; a: the settings
+    (blocks, short_blocks, row_ps, skip); the other arguments are the numbers main() computed."""
+    A = _stats()
+
+    def kf(x):
+        return k_fluct(x[:, 0], x[:, 1])
+
+    # Convergence: trend of K through the short windows in time order. The correlation between
+    # neighboring windows is measured on TREND_FINE times finer windows when those are long enough.
+    if a.short_blocks >= 4:
+        kb_short = [kf(b) for b in np.array_split(d, a.short_blocks)]
+        m = A.TREND_FINE * a.short_blocks
+        fine = [kf(b) for b in np.array_split(d, m)] if len(d) >= FINE_MIN_ROWS * m else None
+        conv = A.trend_test(kb_short, value=k_short, tol=CONV_TOL, fine_values=fine)
+        conv["curve"] = window_mean_curve(kb_short)
+        conv["curve_window_ns"] = w_short
+        conv["basis"] = (f"K in {a.short_blocks} consecutive windows of {w_short:.3g} ns; tolerance {100 * CONV_TOL:g}% of "
+                         "their mean; curve = mean of the windows inside the first fraction f of the record")
+    else:
+        conv = {"status": "undetermined", "n_blocks": int(a.short_blocks),
+                "reason": f"--short-blocks {a.short_blocks}: a trend needs at least 4 windows"}
+    # Whole-record K with the jackknife error of adept_stats (10 blocks, 9 degrees of freedom), and
+    # the reliability criteria of the same function.
+    fs = A.function_stats(d, kf)
+    dof = a.blocks - 1 if a.blocks >= 2 else None
+    sigma = (k_long - fs["value"]) / e_long if np.isfinite(e_long) and e_long > 0 else None
+    record_ps = len(d) * a.row_ps
+    details = dict(
+        window_ns=w_long, blocks=a.blocks, K_short_GPa=k_short, K_short_err_GPa=e_short, short_window_ns=w_short,
+        short_blocks=a.short_blocks, K_fit_GPa=fit["K_inf_GPa"] if fit else None, K_change_per_decade_GPa=slope,
+        K_whole_GPa=fs["value"], K_whole_err_GPa=fs["err"], K_whole_err_dof=fs["err_dof"],
+        K_whole_err_method=fs["err_method"] + f" on the whole record ({record_ps / 1000.0:.3g} ns)",
+        window_dependence_sigma=sigma, volume_drift_fraction=drift,
+        block_r1=fs["block_r1"], trend_p=fs["trend_p"], n_eff_min=fs.get("n_eff_min"),
+        n_samples=int(len(d)), skip=a.skip, row_ps=a.row_ps, record_ps=record_ps, source=str(source),
+        note=("the value is the K of a window of window_ns and depends on the window length (see "
+              "<PID>_kfluct_window.dat): slow volume relaxation makes it lie above the long-time K. "
+              "K_whole_GPa is the K of the whole record with a jackknife error; it is closer to the long-time K "
+              "on a stationary record but a volume drift lowers it. window_dependence_sigma = (value - K_whole_GPa) "
+              "/ err_single. The reliability criteria (block_r1, trend_p, n_eff_min) use 40 and 10 blocks of the "
+              "whole record, whatever --blocks is."))
+    return dict(
+        value=k_long, units="GPa", err=e_long, err_dof=dof, err_method=f"standard error of {a.blocks} blocks",
+        err_reliable=reliable_flag(fs["err_reliable"], conv["status"], e_long), convergence=conv,
+        method=(f"K = kB<T><V>/var(V) in each of {a.blocks} consecutive windows of {w_long:.3g} ns, averaged; NPT record "
+                f"{Path(source).name}, {len(d)} rows ({record_ps / 1000.0:.3g} ns) after dropping the first {a.skip:g} of it. "
+                "The same number as <PID>_KFLUCT_result.dat"),
+        details=details)
+
+
+def write_adept2_result(pid, fields):
+    """Write <PID>_KFLUCT.result.json in the current folder. Returns (path, record read back)."""
+    A = _stats()
+    path = A.write_result(pid, "KFLUCT", **fields)
+    return path, A.read_result(path)
 
 
 def window_curve(d, row_ps, min_rows=200):
@@ -103,6 +216,10 @@ def main():
     ap.add_argument("--file", default=None, help="record to read (default ../../EMD/PID/PID_npt_properties.dat)")
     a = ap.parse_args()
     pid = a.pid
+    # an older ADEPT2 result file must not survive a run that fails further down
+    Path(f"{pid}_KFLUCT.result.json").unlink(missing_ok=True)
+    if not (a.skip == a.skip and 0.0 <= a.skip < 1.0):
+        sys.exit(f"[kfluct] --skip must be at least 0 and below 1 (the fraction of the record dropped at the start), got {a.skip}")
     path = Path(a.file or f"../../EMD/{pid}/{pid}_npt_properties.dat")
     if not path.exists():
         sys.exit(f"[kfluct] {path} not found")
@@ -141,25 +258,17 @@ def main():
                        rows=len(d), skip=a.skip, row_ps=a.row_ps, temperature_K=float(d[:, 0].mean()),
                        volume_A3=float(d[:, 1].mean()), volume_drift_fraction=drift), fh, indent=1)
     # ADEPT2 result file: the long-window value with its block standard error; the convergence
-    # check is the trend of K through the short windows in time order
+    # check is the trend of K through the short windows in time order. The older files above are
+    # complete at this point; a failure here is reported at the end with exit status 1.
+    result_problem = None
     try:
-        sys.path.insert(0, str(Path(__file__).resolve().parent))
-        import adept_stats as A
-        kb_short = [k_fluct(b[:, 0], b[:, 1]) for b in np.array_split(d, a.short_blocks)]
-        conv = A.trend_test(kb_short, value=k_short, tol=0.05)
-        conv["curve"] = A.convergence_curve(d, lambda x: k_blocks(x, a.blocks)[0])
-        rel = A.function_reliability(d, lambda x: k_fluct(x[:, 0], x[:, 1]))
-        A.write_result(pid, "KFLUCT", k_long, "GPa", err=e_long, err_method=f"standard error of {a.blocks} blocks",
-                       err_reliable=rel["err_reliable"], convergence=conv,
-                       method="K = kB<T><V>/var(V) from the NPT record, averaged over blocks",
-                       details=dict(window_ns=w_long, K_short_GPa=k_short, K_short_err_GPa=e_short,
-                                    short_window_ns=w_short, K_fit_GPa=fit["K_inf_GPa"] if fit else None,
-                                    K_change_per_decade_GPa=slope, volume_drift_fraction=drift,
-                                    block_r1=rel["block_r1"], trend_p=rel["trend_p"],
-                                    note="the value depends on the window length; see <PID>_kfluct_window.dat"),
-                       meta=A.run_meta())
-    except Exception as exc:                       # the result file is an addition; never fail the step on it
-        print(f"[kfluct] WARNING: ADEPT2 result file not written ({exc})")
+        res_path, res = write_adept2_result(pid, adept2_fields(d, a, path, k_long, e_long, k_short, e_short, w_long,
+                                                               w_short, fit, slope, drift))
+        if not res["valid"]:
+            result_problem = f"{res_path.name} holds no finite value (\"valid\": false)"
+    except Exception as exc:                       # reported below, after the summary of the older files
+        result_problem = f"ADEPT2 result file not written ({exc.__class__.__name__}: {exc})"
+        Path(f"{pid}_KFLUCT.result.json").unlink(missing_ok=True)
     print(f"[kfluct] K = {k_long:.3f} +/- {e_long:.3f} GPa from {w_long:.2f} ns windows; "
           f"{k_short:.3f} +/- {e_short:.3f} GPa from {w_short:.2f} ns windows ({100 * diff:+.1f}%); "
           f"whole record {k:.3f}; {len(d)} rows; volume drift first to last fifth {100 * drift:+.2f}%")
@@ -174,6 +283,12 @@ def main():
               "long-window value is an upper bound on the relaxed bulk modulus")
     if abs(drift) > 0.005:
         print("[kfluct] WARNING: the volume is still drifting; a drift adds to the variance and lowers K")
+    if result_problem:
+        print(f"[kfluct] FAIL: {result_problem}")
+        sys.exit(1)
+    flag = "reliable" if res["err_reliable"] else "NOT marked reliable"
+    print(f"[kfluct] {res_path.name}: {res['value']:.6g} +- {res['err_single']:.2g} GPa "
+          f"({res['err_dof']} degrees of freedom), {res['converged']}, error bar {flag}")
 
 
 if __name__ == "__main__":

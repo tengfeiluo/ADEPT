@@ -91,8 +91,12 @@ TASK_PID="$(
     sed -n "${line}p" "$SMILES_FILE" | cut -d',' -f1 | tr -d '\r'
 )"
 init_checkpoint_artifacts "$TASK_INDEX" "$TASK_PID"
-adept_write_run_meta "$TASK_PID"
+# The task store is restored BEFORE the run record is written: the store carries the record of the
+# start that built the structure (POLYMER_DATA/RESULTS/run_meta.<PID>.json), and this start must be
+# compared with it, not overwrite it. A mismatch stops the job here with exit status 3
+# (see "Frozen identity" in Files/config.sh; ADEPT_META_MISMATCH=keep continues with the as-built values).
 seed_polymer_data_from_task_store "$TASK_INDEX"
+adept_write_run_meta "$TASK_PID" || exit $?
 write_checkpoint_status "$TASK_INDEX" "$TASK_PID"
 
 # #region agent log
@@ -117,6 +121,9 @@ export DO_TG="${DO_TG:-1}"
 export DO_VISC="${DO_VISC:-1}"
 export DO_EMD="${DO_EMD:-1}"
 export DO_STRUCT="${DO_STRUCT:-$DO_EMD}"   # structure analysis of the EMD output; follows DO_EMD unless set
+# 1 = rewrite the ADEPT2 result files of the structure step from the saved NPT record even when they
+# exist (the structure analysis itself is not redone). Missing or invalid ones are always rewritten.
+export DO_RESULT_BACKFILL="${DO_RESULT_BACKFILL:-0}"
 export CHARGE_METHOD="${CHARGE_METHOD:-GASTEIGER}"
 
 echo "[INFO] ADEPT HTCondor run: SGE_TASK_ID=${SGE_TASK_ID} NSLOTS=${NSLOTS} CHARGE_METHOD=${CHARGE_METHOD}"

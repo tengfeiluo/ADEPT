@@ -33,7 +33,21 @@ when_to_transfer_output = ON_EXIT
 checkpoint_exit_code      = 85
 transfer_checkpoint_files = POLYMER_DATA, checkpoint_status.$(task).txt
 
-transfer_input_files = run_adept.sh, setup_env.sh, SMILES.csv, Files, 1.AmorphousGeneration, 2.Simulations, 3.Analysis, container/fix_libint.sh, POLYMER_DATA_full/$(task)
+# Before every condor_submit run, on the access point:   bash Files/prepare_submit.sh submit_full.sub
+# It writes VERSION (the git commit of this checkout; the job sandbox has no .git, and without
+# VERSION the result files cannot say which code wrote them), checks adept2.conf, the replica map
+# and every file listed below, and prints what will be transferred.
+#   adept2.conf    engine, force field, charge scheme (the environment line below wins over it)
+#   replicas.csv   replica labels and builder seeds; shipped with only its header line (no
+#                  replicas), replaced by 3.Analysis/make_replicas.py. A job whose PID is not in
+#                  it gets no replica label and an unseeded build.
+#   VERSION        written by Files/prepare_submit.sh
+# Every listed file has to exist. The job reads its polymer list from SMILES.csv only; to run
+# replicas, write the replica list under that name (make_replicas.py SMILES_base.csv N --out SMILES.csv).
+# The input files are read again when a job restarts. If adept2.conf, replicas.csv or the environment
+# line change after a structure is built, the job stops with exit code 3 and says what differs
+# (see "Frozen identity" in Files/config.sh).
+transfer_input_files = run_adept.sh, setup_env.sh, SMILES.csv, adept2.conf, replicas.csv, VERSION, Files, 1.AmorphousGeneration, 2.Simulations, 3.Analysis, container/fix_libint.sh, POLYMER_DATA_full/$(task)
 
 transfer_output_files = POLYMER_DATA, job_manifest.$(task).txt, checkpoint_status.$(task).txt, Log_Files/debug-agent.log
 

@@ -18,7 +18,25 @@ From: condaforge/miniforge3:latest
 
     mamba install -y git wget
 
-    git clone --depth 1 https://github.com/polysimtools/pysimm.git /opt/pysimm
+    # ---- pysimm version: NOT PINNED (open question for the owner) -------------------------
+    # The structure builder is pysimm. With PYSIMM_COMMIT empty, the clone below takes whatever
+    # the default branch holds on the day the image is built, so two images built on different
+    # days can contain different builders. To pin it, put the full commit hash here. It is left
+    # empty on purpose: the commit inside the image used for the published runs has to be read
+    # from that image (cat /opt/pysimm/ADEPT_PYSIMM_COMMIT, or git -C /opt/pysimm rev-parse HEAD),
+    # not guessed. Note that container/build_sif.sh does not use this file at all: it packs the
+    # local conda environment (adept-packed.def), so there the pysimm version is whatever that
+    # environment holds.
+    PYSIMM_COMMIT=""
+    if [ -n "$PYSIMM_COMMIT" ]; then
+        git clone https://github.com/polysimtools/pysimm.git /opt/pysimm
+        git -C /opt/pysimm checkout "$PYSIMM_COMMIT"
+    else
+        git clone --depth 1 https://github.com/polysimtools/pysimm.git /opt/pysimm
+    fi
+    # keep the commit that was really installed, so a later build can pin it
+    git -C /opt/pysimm rev-parse HEAD > /opt/pysimm/ADEPT_PYSIMM_COMMIT
+    # ----------------------------------------------------------------------------------------
 
     cat > /opt/polymer-workflow.yml <<'EOF'
 name: polymer-workflow

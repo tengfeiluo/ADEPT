@@ -20,6 +20,9 @@ g = rep(g, "    p_head.linker = 'head'\n    p_tail.linker = 'tail'\n\n    for b 
     s = assign_resp_charges(pysimm_obj=s, output_xyz="monomer_capped.xyz", nproc=nproc, opt=True, total_multiplicity=1)
     if s is None:
         raise RuntimeError(f"{CHARGE_SCHEME} charge fit failed on the capped monomer")
+    # ADEPT2: the fitted monomer charges are carried through the whole build (the CH3 caps use fixed
+    # RESP-fitted charges in both schemes), so this is what the written structure carries
+    apg_meta.note_charges('monomer_fit', CHARGE_SCHEME)
     for pp in s.particles:
         pp._qfit = pp.charge
     p_head = s.particles[head]; p_tail = s.particles[tail]
