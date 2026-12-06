@@ -438,6 +438,18 @@ structure_restraint_vars() {
     fi
 }
 
+# ADEPT2 standing structure check (3.Analysis/structure_step.py): the built cell, and the cell after eq1 and
+# after eq2, against the SMILES and against the built cell. A failed check stops the run (exit code 3) unless
+# ADEPT_STRUCTURE_STRICT=0; ADEPT_STRUCTURE_CHECK=0 skips the step. A stage already checked returns its
+# stored outcome. See docs/verification/structure_control.md.
+structure_gate() {
+    local pid="$1" stage="$2"
+    case "$(echo "${ADEPT_STRUCTURE_CHECK:-1}" | tr '[:upper:]' '[:lower:]')" in
+        0|n|no|false|off) echo "[SKIP] structure check disabled (ADEPT_STRUCTURE_CHECK=${ADEPT_STRUCTURE_CHECK})"; return 0 ;;
+    esac
+    python "${initial_dir}/3.Analysis/structure_step.py" "$pid" "$stage" --root "$initial_dir"
+}
+
 run_lammps_opt_for_pid() {
     local pid="$1"
     local opt_dir="${initial_dir}/POLYMER_DATA/OPTIMIZATION/${pid}"
@@ -450,6 +462,7 @@ run_lammps_opt_for_pid() {
     if [[ -f "${pid}_eq2.data" ]]; then
         echo "[SKIP] OPT LAMMPS already complete (${pid}_eq2.data)"
     else
+        structure_gate "$pid" build      # no equilibration of a cell that fails the check
         if [[ -f "${pid}_eq1.data" ]]; then
             echo "[SKIP] eq1 already complete (${pid}_eq1.data)"
         else
@@ -463,6 +476,7 @@ run_lammps_opt_for_pid() {
         fi
 
         if [[ -f "${pid}_eq1.data" ]]; then
+            structure_gate "$pid" eq1
             if is_true "${ADEPT_EQ2_RESUMABLE:-${ADEPT_STAGE_RESUMABLE:-1}}"; then
                 echo "[RUN ] eq2 (resumable chunks) for ${pid}"
                 run_eq2_resumable "$pid"
@@ -476,6 +490,7 @@ run_lammps_opt_for_pid() {
     fi
 
     if [[ -f "${pid}_eq2.data" ]]; then
+        structure_gate "$pid" eq2
         if ! csv_has_pid "${initial_dir}/POLYMER_DATA/RESULTS/RG_MD.csv" "$pid"; then
             python "${initial_dir}/3.Analysis/calc_Rg.py" "$pid"
             python "${initial_dir}/3.Analysis/calc_density.py" "$pid"

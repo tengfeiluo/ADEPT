@@ -182,6 +182,7 @@ if is_true "$DO_APG"; then
   cd 1.AmorphousGeneration
   python "$apg_script" "$PID" "$NSLOTS"
   cd "$initial_dir"
+  structure_gate "$PID" build          # ADEPT2: the built cell against its SMILES; a failure stops the run
   checkpoint_barrier "apg"
   fi
 else
@@ -193,6 +194,7 @@ if is_true "$DO_OPT"; then
   if step_done_opt "$PID"; then
     echo "[SKIP] Optimization already complete for $PID"
     agent_checkpoint_log "H2" "files.sh:opt" "skipped completed step" "{\"pid\":\"${PID}\"}"
+    structure_gate "$PID" eq2          # ADEPT2: stored outcome; no properties from a cell that failed the check
   else
   echo "[RUN ] Optimization for $PID"
   run_lammps_opt_for_pid "$PID"
