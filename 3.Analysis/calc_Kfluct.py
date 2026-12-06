@@ -107,10 +107,17 @@ def reliable_flag(criteria_ok, status, err):
     return bool(criteria_ok) and status != "drifting" and err is not None and bool(np.isfinite(err))
 
 
-def write_adept2_result(pid, d, a, source, k_whole, k_long, e_long, k_short, e_short, w_long, w_short, fit, slope, drift):
-    """Write <PID>_KFLUCT.result.json. Returns (path, record read back)."""
+def _stats():
     sys.path.insert(0, str(Path(__file__).resolve().parent))
-    import adept_stats as A
+    import adept_stats
+    return adept_stats
+
+
+def adept2_fields(d, a, source, k_long, e_long, k_short, e_short, w_long, w_short, fit, slope, drift):
+    """Everything that goes into <PID>_KFLUCT.result.json except the PID and the run labels, as the
+    keyword arguments of adept_stats.write_result. d: the kept (T, V) rows; a: the settings
+    (blocks, short_blocks, row_ps, skip); the other arguments are the numbers main() computed."""
+    A = _stats()
 
     def kf(x):
         return k_fluct(x[:, 0], x[:, 1])
@@ -149,13 +156,19 @@ def write_adept2_result(pid, d, a, source, k_whole, k_long, e_long, k_short, e_s
               "on a stationary record but a volume drift lowers it. window_dependence_sigma = (value - K_whole_GPa) "
               "/ err_single. The reliability criteria (block_r1, trend_p, n_eff_min) use 40 and 10 blocks of the "
               "whole record, whatever --blocks is."))
-    path = A.write_result(
-        pid, "KFLUCT", k_long, "GPa", err=e_long, err_dof=dof, err_method=f"standard error of {a.blocks} blocks",
+    return dict(
+        value=k_long, units="GPa", err=e_long, err_dof=dof, err_method=f"standard error of {a.blocks} blocks",
         err_reliable=reliable_flag(fs["err_reliable"], conv["status"], e_long), convergence=conv,
         method=(f"K = kB<T><V>/var(V) in each of {a.blocks} consecutive windows of {w_long:.3g} ns, averaged; NPT record "
                 f"{Path(source).name}, {len(d)} rows ({record_ps / 1000.0:.3g} ns) after dropping the first {a.skip:g} of it. "
                 "The same number as <PID>_KFLUCT_result.dat"),
         details=details)
+
+
+def write_adept2_result(pid, fields):
+    """Write <PID>_KFLUCT.result.json in the current folder. Returns (path, record read back)."""
+    A = _stats()
+    path = A.write_result(pid, "KFLUCT", **fields)
     return path, A.read_result(path)
 
 
@@ -249,8 +262,8 @@ def main():
     # complete at this point; a failure here is reported at the end with exit status 1.
     result_problem = None
     try:
-        res_path, res = write_adept2_result(pid, d, a, path, k, k_long, e_long, k_short, e_short, w_long, w_short,
-                                            fit, slope, drift)
+        res_path, res = write_adept2_result(pid, adept2_fields(d, a, path, k_long, e_long, k_short, e_short, w_long,
+                                                               w_short, fit, slope, drift))
         if not res["valid"]:
             result_problem = f"{res_path.name} holds no finite value (\"valid\": false)"
     except Exception as exc:                       # reported below, after the summary of the older files
