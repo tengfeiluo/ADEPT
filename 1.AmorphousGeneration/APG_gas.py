@@ -20,6 +20,7 @@ charge_fallback = os.environ.get('APG_CHARGE_FALLBACK', 'fail').strip().lower()
 gen_pid = sys.argv[1]  # Command-line argument to capture single gen_pid
 
 import apg_meta  # ADEPT2: replica seed and force-field bookkeeping
+import apg_stereo  # ADEPT2: chain growth, CH3 ends and packing under structure control
 apg_meta.apply_seed()
 
 script_dir = os.path.dirname(os.path.abspath(__file__))
@@ -505,11 +506,11 @@ def PolymerGen(mol_file, head, tail, length=20, natoms=None, density=0.1, nproc=
     print('Building polymer chain by random walk')
     rw_reassign = forcefield_name(f) != 'gaff2'
     try:
-        polymer = random_walk(s, nmon=length, forcefield=f, reassign=rw_reassign)
+        polymer = apg_stereo.grow(random_walk, s, mol_file, smiles_csv, nmon=length, forcefield=f, reassign=rw_reassign)
     except Exception as exc:
         if not rw_reassign:
             log_forcefield_event('random_walk', f'Initial random_walk failed: {exc}. Retrying with reassign=True.')
-            polymer = random_walk(s, nmon=length, forcefield=f, reassign=True)
+            polymer = apg_stereo.grow(random_walk, s, mol_file, smiles_csv, nmon=length, forcefield=f, reassign=True)
         else:
             raise
 
@@ -541,7 +542,7 @@ def PolymerGen(mol_file, head, tail, length=20, natoms=None, density=0.1, nproc=
 
     # Termination process 1
     print('Terminating polymer chain, process 1')
-    c1_polymer = copolymer([polymer, ter], nmon=1, forcefield=f, traj=False)
+    c1_polymer = apg_stereo.end_cap(copolymer, polymer, ter, f)
 
     # Getting the terminal atoms in the generated polymer
     p_count = c1_polymer.particles.count
@@ -560,7 +561,7 @@ def PolymerGen(mol_file, head, tail, length=20, natoms=None, density=0.1, nproc=
 
     # Termination process 2
     print('Terminating polymer chain, process 2')
-    c2_polymer = copolymer([c1_polymer, ter], nmon=1, forcefield=f, traj=False)
+    c2_polymer = apg_stereo.end_cap(copolymer, c1_polymer, ter, f)
     if debug:
         for p in c2_polymer.particles:
             print(p.type.name)
@@ -583,6 +584,7 @@ def PolymerGen(mol_file, head, tail, length=20, natoms=None, density=0.1, nproc=
     lmps.quick_min(c2_polymer, min_style='sd')
     lmps.quick_min(c2_polymer, min_style='fire')
     c2_polymer.write_lammps('polymer.lmps')
+    apg_stereo.check_chain('polymer.lmps')   # compares the finished chain with the SMILES
     c2_polymer.write_xyz('polymer.xyz')
 
     return c2_polymer
@@ -649,7 +651,7 @@ def AmorphousGen(polymer, pid, replica=10, density=0.1, nproc=1, debug=False):
     os.environ['OMP_NUM_THREADS'] = str(nproc)
 
     print('Building amorphous cell of polymer')
-    amo_polymer = system.replicate(polymer, replica, density=density, rand=True)
+    amo_polymer = apg_stereo.pack(system.replicate, polymer, replica, density)   # no chains in contact, no bond through a ring
     print('amo gen done')
     amo_polymer.set_mm_dist()
     amo_polymer.write_lammps('amorphous_polymer_{}.lmps'.format(pid))

@@ -80,6 +80,8 @@ CHARGE_TOL = 0.01          # |net charge| above this fails, e
 BOND_DEV_FAIL = 0.30       # a bond this far from its force-field length fails, Angstrom
 BOND_DEV_WARN = 0.20       # counted and reported
 CONTACT_FAIL = 0.90        # two atoms that are not bonded neighbors closer than this fail, Angstrom
+RESTRAIN_K = 15.0          # kcal/mol: a restrained torsion costs 2K in the opposite form
+RESTRAIN_KINDS = ("double bond", "secondary amide", "ester")
 CONTACT_SCAN = 1.50        # contacts are searched up to this distance
 MAX_RING = 12              # rings up to this size are tested for spearing
 AMIDE_CIS_MAX = 0.02       # allowed fraction of cis secondary amides
@@ -687,7 +689,7 @@ def measure(st, tg, ch, maps, cls):
                     continue
                 A, B, RA, RB = mp[a], mp[b], mp[ra], mp[rb]
                 phi = dihedral_deg(st.d(RA, A), st.d(A, B), st.d(B, RB))
-                inst.append({"chain": c, "unit": u, "atoms": [A, B], "angle": phi,
+                inst.append({"chain": c, "unit": u, "atoms": [A, B], "torsion": [RA, A, B, RB], "angle": phi,
                              "state": "cis" if abs(phi) < 90 else "trans",
                              "twisted": 45 < abs(phi) < 135})
         out["double_bonds"].append({"index": k, "where": e["where"], "atoms": e["atoms"], "target": e["target"],
@@ -720,12 +722,11 @@ ACYL_KIND = {(0, 0): "ketone", (1, 0): "amide", (0, 1): "ester", (0, 2): "carbon
              (2, 0): "urea"}
 
 
-def acyl_torsions(st, ch, maps):
-    """O=C-X-R dihedrals for X = N or O outside small rings, on every mapped chain."""
-    try:
-        m = real_mol(ch)
-    except Exception as exc:                          # unusual valence: skip this part, say so
-        return {"error": f"target chain could not be sanitized: {exc}", "groups": []}
+def acyl_sites(ch):
+    """O=C-X-R sites (X = N or O) of a target chain: a list of (label, O, C, X, R, target, (normal,
+    other)) in chain indices. Sites in rings smaller than eight atoms carry None for the atoms.
+    Raises when the chain cannot be sanitized."""
+    m = real_mol(ch)
     ri = m.GetRingInfo()
     sites = []
     for c in m.GetAtoms():
@@ -766,6 +767,15 @@ def acyl_torsions(st, ch, maps):
             for r in heavy:
                 sites.append((label, oxo[0].GetIdx(), c.GetIdx(), x.GetIdx(), r.GetIdx(), label_target,
                               (normal, other)))
+    return sites
+
+
+def acyl_torsions(st, ch, maps):
+    """O=C-X-R dihedrals for X = N or O outside small rings, on every mapped chain."""
+    try:
+        sites = acyl_sites(ch)
+    except Exception as exc:                          # unusual valence: skip this part, say so
+        return {"error": f"target chain could not be sanitized: {exc}", "groups": []}
     groups = defaultdict(lambda: {"target": None, "instances": [], "n_ring_skipped": 0})
     for label, o, c, x, r, tgt, names in sites:
         g = groups[label]
@@ -998,8 +1008,52 @@ def verdict(rep):
     return fails, warns
 
 
-def check(smiles, data, reference=None, tacticity="atactic", cap="auto", periodic="auto", name=""):
-    """Run the whole check on one data file. Returns the report (a JSON-ready dict)."""
+def restraint_terms(keep, kinds=None):
+    """Dihedrals that hold the elements with a high barrier in the form the SMILES gives them:
+    a list of (kind, (i, j, k, l), phi0) with atom ids of the data file. Double bonds with a cis or
+    trans mark, secondary amides (trans) and esters (Z) by default. Carbonates, carbamates and
+    ureas are left free: both forms of them are populated at room temperature."""
+    kinds = RESTRAIN_KINDS if kinds is None else kinds
+    out = []
+    if "double bond" in kinds:
+        for e in keep.get("meas", {}).get("double_bonds", []):
+            if e["target"] is None:
+                continue
+            for i in e["instances"]:
+                out.append(("double bond", tuple(i["torsion"]), 0.0 if e["target"] == "cis" else 180.0))
+    for g in keep.get("acyl", {}).get("groups", []):
+        base = g["label"].replace(" (chain end)", "")
+        if g["target"] is None or base not in kinds:
+            continue
+        for i in g["instances"]:
+            out.append((base, tuple(i["atoms"]), 0.0))      # O=C-X-R near 0 degrees: trans amide, Z ester
+    return out
+
+
+def write_restraints(terms, path, k=None, fix_id="STRUCT"):
+    """LAMMPS include file with one fix restrain for all terms; a comment only when there are none,
+    so that the include line can always stay in the input. Energy of one term: K[1 + cos(phi - phi0 - 180)],
+    zero in the target form and 2K in the opposite one."""
+    k = RESTRAIN_K if k is None else k
+    by = Counter(t[0] for t in terms)
+    lines = ["# Written by 3.Analysis/check_structure.py. Dihedral restraints that hold double bonds, amides and",
+             "# esters in the form given by the SMILES while the cell is hot. Remove with: unfix " + fix_id,
+             f"# {len(terms)} dihedrals ({', '.join(f'{v} {n}' for n, v in sorted(by.items())) or 'none'}); "
+             f"K = {k:g} kcal/mol"]
+    if terms:
+        lines.append(f"fix {fix_id} all restrain &")
+        for n, (_kind, (a, b, c, d), phi0) in enumerate(terms):
+            lines.append(f"  dihedral {a} {b} {c} {d} {k:g} {k:g} {phi0:g}" + (" &" if n < len(terms) - 1 else ""))
+        lines.append(f"fix_modify {fix_id} energy yes")
+    with open(path, "w") as fh:
+        fh.write("\n".join(lines) + "\n")
+    return {"file": str(path), "n": len(terms), "by_kind": dict(by), "k": k, "fix_id": fix_id}
+
+
+def check(smiles, data, reference=None, tacticity="atactic", cap="auto", periodic="auto", name="",
+          restraints=None):
+    """Run the whole check on one data file. Returns the report (a JSON-ready dict).
+    restraints: path of a LAMMPS include file to write (see write_restraints)."""
     st = Structure(data, periodic)
     rep = {"schema": SCHEMA, "name": name, "data": str(data), "smiles": smiles or "",
            "rdkit": Chem is not None, "tacticity_rule": tacticity}
@@ -1020,6 +1074,8 @@ def check(smiles, data, reference=None, tacticity="atactic", cap="auto", periodi
     fails, warns = verdict(rep)
     rep["failures"], rep["warnings"] = fails, warns
     rep["status"] = "FAIL" if fails else ("PASS" if (smiles and Chem is not None) else "PARTIAL")
+    if restraints:
+        rep["restraints"] = write_restraints(restraint_terms(keep), restraints)
     return rep
 
 
@@ -1099,7 +1155,7 @@ def text_report(rep):
 
 
 def main(argv=None):
-    global AMIDE_CIS_MAX, ESTER_E_MAX, TACTICITY_P
+    global AMIDE_CIS_MAX, ESTER_E_MAX, TACTICITY_P, RESTRAIN_K
     ap = argparse.ArgumentParser(description="Check a built or equilibrated polymer cell against its SMILES.")
     ap.add_argument("--smiles", default="", help="repeat unit with two '*' ends")
     ap.add_argument("--data", required=True, help="LAMMPS data file (atom_style full)")
@@ -1114,10 +1170,15 @@ def main(argv=None):
     ap.add_argument("--ester-e-max", type=float, default=ESTER_E_MAX)
     ap.add_argument("--tacticity-p", type=float, default=TACTICITY_P)
     ap.add_argument("--json", default="", help="write the full report here")
+    ap.add_argument("--restraints", default="", help="write a LAMMPS include file with dihedral restraints that "
+                    "hold double bonds, secondary amides and esters in their target form")
+    ap.add_argument("--restrain-k", type=float, default=RESTRAIN_K, help="restraint constant, kcal/mol")
     ap.add_argument("--quiet", action="store_true")
     a = ap.parse_args(argv)
     AMIDE_CIS_MAX, ESTER_E_MAX, TACTICITY_P = a.amide_cis_max, a.ester_e_max, a.tacticity_p
-    rep = check(a.smiles, a.data, a.reference or None, a.tacticity, a.cap, a.periodic, a.name)
+    RESTRAIN_K = a.restrain_k
+    rep = check(a.smiles, a.data, a.reference or None, a.tacticity, a.cap, a.periodic, a.name,
+                restraints=a.restraints or None)
     if a.json:
         with open(a.json, "w") as fh:
             json.dump(rep, fh, indent=1)
