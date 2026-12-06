@@ -9,6 +9,7 @@ apply_seed()            seed Python's and NumPy's generators from $ADEPT_SEED (s
 seed_etkdg(params)      give the RDKit conformer embedding the same seed.
 note_forcefield(...)    remember which force field was actually applied at a build stage.
 note_charges(...)       remember which charge scheme was actually applied at a build stage.
+note_charge_source(...) remember whether QM charges were fitted in this build or read from a file.
 write_builder_meta(...) write <PID>_builder_meta.json next to the built structure. The analysis
                         scripts copy force_field_used, charge_method_applied and seed_applied into
                         every result file.
@@ -21,6 +22,11 @@ Builder record, keys:
                           charges), "resp", "esp"; "" when the builder did not say
   charge_by_stage         stage -> scheme applied there
   seed_applied            the seed as text, "" when the build was not seeded
+  charge_source           "fit" (this build ran the QM charge fit), "file" (it read shared charges,
+                          see apg_charges.py), "" for builders without a QM fit
+  charge_file, charge_file_sha256, charge_fit_pid
+                          only with charge_source "file": the file read, its SHA-256, and the PID
+                          of the build that fitted the charges
 
 No pysimm import here, so the module can be tested without the container.
 """
@@ -31,6 +37,7 @@ import random
 SEED = None
 _FF = {}
 _CHARGES = []   # (stage, scheme) in the order the stages ran
+_CHARGE_SOURCE = {}
 
 
 def apply_seed(env=None):
@@ -80,10 +87,20 @@ def charge_method_applied():
     return _CHARGES[-1][1] if _CHARGES else ""
 
 
+def note_charge_source(source, path="", sha256="", fit_pid=""):
+    """Remember where QM charges came from: source "fit" or "file" (then with the file, its hash
+    and the PID of the build that fitted them)."""
+    _CHARGE_SOURCE.clear()
+    _CHARGE_SOURCE["charge_source"] = str(source)
+    if source == "file":
+        _CHARGE_SOURCE.update(charge_file=str(path), charge_file_sha256=str(sha256), charge_fit_pid=str(fit_pid))
+
+
 def write_builder_meta(pid, directory="."):
     rec = {"pid": pid, "force_field_used": forcefield_used(), "force_field_by_stage": dict(_FF),
            "charge_method_applied": charge_method_applied(), "charge_by_stage": dict(_CHARGES),
-           "seed_applied": "" if SEED is None else str(SEED)}
+           "seed_applied": "" if SEED is None else str(SEED), "charge_source": ""}
+    rec.update(_CHARGE_SOURCE)
     path = os.path.join(directory, f"{pid}_builder_meta.json")
     with open(path + ".tmp", "w") as fh:
         json.dump(rec, fh)

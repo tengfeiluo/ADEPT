@@ -21,7 +21,9 @@ charge_fallback = os.environ.get('APG_CHARGE_FALLBACK', 'fail').strip().lower()
 gen_pid = sys.argv[1]  # Command-line argument to capture single gen_pid
 
 import apg_meta  # ADEPT2: replica seed, force-field and charge bookkeeping
+import apg_charges  # ADEPT2: charges fitted once per polymer and shared by its replicas
 apg_meta.apply_seed()
+SMILES_OF = {}  # PID -> SMILES text of SMILES.csv, filled where the MOL file is generated
 
 script_dir = os.path.dirname(os.path.abspath(__file__))
 ch3_mol_path = os.path.join(script_dir, 'CH3.mol')
@@ -620,7 +622,7 @@ def assign_resp_charges(
         return None
 
 
-def PolymerGen(mol_file, head, tail, length=20, natoms=None, density=0.1, nproc=1, debug=False):
+def PolymerGen(mol_file, head, tail, length=20, natoms=None, density=0.1, nproc=1, debug=False, pid=None):
 
     os.environ['OMP_NUM_THREADS'] = str(nproc)
 
@@ -635,12 +637,47 @@ def PolymerGen(mol_file, head, tail, length=20, natoms=None, density=0.1, nproc=
     p_tail.linker = 'tail'
 
     # fit charges on the closed-shell, H-capped monomer; fold each removed cap-H charge onto its head/tail atom
-    s = assign_resp_charges(pysimm_obj=s, output_xyz="monomer_capped.xyz", nproc=nproc, opt=True, total_multiplicity=1)
-    if s is None:
-        raise RuntimeError(f"{CHARGE_SCHEME} charge fit failed on the capped monomer")
-    # ADEPT2: the fitted monomer charges are carried through the whole build (the CH3 caps use fixed
-    # RESP-fitted charges in both schemes), so this is what the written structure carries
-    apg_meta.note_charges('monomer_fit', CHARGE_SCHEME)
+    # ADEPT2: with ADEPT_CHARGES_FROM the charges of an earlier fit of this polymer are read instead
+    # (one fit per polymer, shared by its replicas; see apg_charges.py). No QM runs then, and the
+    # repeat unit keeps this build's own RDKit conformer. A file that was asked for and cannot be
+    # used stops the build (ChargeFileError); it never falls back to a new fit.
+    smiles_text = SMILES_OF.get(pid, "")
+    elements = [pp.elem for pp in s.particles]
+    charge_file = apg_charges.resolve(os.environ.get(apg_charges.ENV_FROM, ""), root=os.path.dirname(script_dir),
+                                      pid=pid or "", base_pid=os.environ.get("ADEPT_BASE_PID", ""))
+    own_record = apg_charges.file_name(pid or "monomer")
+    if charge_file:
+        shared = apg_charges.load(charge_file, smiles=smiles_text, scheme=CHARGE_SCHEME, elements=elements)
+        for pp, q in zip(s.particles, shared["charges"]):
+            pp.charge = q
+        file_hash = apg_charges.sha256_of(charge_file)
+        print(f"[{CHARGE_SCHEME}] charges read from {charge_file} (fitted by build {shared.get('fit_pid', '')!r}); no QM fit in this build", flush=True)
+        apg_meta.note_charges('monomer_from_file', CHARGE_SCHEME)
+        apg_meta.note_charge_source('file', path=charge_file, sha256=file_hash, fit_pid=shared.get('fit_pid', ''))
+        if os.path.abspath(own_record) != charge_file:
+            apg_charges.save(own_record, smiles_text, CHARGE_SCHEME, elements, [pp.charge for pp in s.particles], 'file',
+                             fit_pid=shared.get('fit_pid', ''), fit_seed=shared.get('fit_seed', ''), qm=shared.get('qm'),
+                             geometry=shared.get('geometry_xyz'), source_file=charge_file, source_sha256=file_hash,
+                             code_commit=shared.get('code_commit', ''))
+    else:
+        s = assign_resp_charges(pysimm_obj=s, output_xyz="monomer_capped.xyz", nproc=nproc, opt=True, total_multiplicity=1)
+        if s is None:
+            raise RuntimeError(f"{CHARGE_SCHEME} charge fit failed on the capped monomer")
+        # ADEPT2: the fitted monomer charges are carried through the whole build (the CH3 caps use fixed
+        # RESP-fitted charges in both schemes), so this is what the written structure carries
+        apg_meta.note_charges('monomer_fit', CHARGE_SCHEME)
+        apg_meta.note_charge_source('fit')
+        # the fit of this build, for the replicas of this polymer to read (ADEPT_CHARGES_FROM)
+        # (a fit that cannot be written as a charge file does not stop this build, which then
+        # proceeds as it did before this file existed; the replicas cannot read such a fit)
+        try:
+            apg_charges.save(own_record, smiles_text, CHARGE_SCHEME, elements, [pp.charge for pp in s.particles], 'fit',
+                             fit_pid=pid or "", fit_seed="" if apg_meta.SEED is None else apg_meta.SEED,
+                             qm=dict(SCHEME_QM, opt_method='wb97m-d3bj', opt_basis='6-31G(d,p)'),
+                             geometry=[(pp.x, pp.y, pp.z) for pp in s.particles])
+            print(f"[{CHARGE_SCHEME}] fitted charges written to {own_record}", flush=True)
+        except apg_charges.ChargeFileError as exc:
+            print(f"[WARNING] fitted charges not written as a charge file: {exc}", flush=True)
     for pp in s.particles:
         pp._qfit = pp.charge
     p_head = s.particles[head]; p_tail = s.particles[tail]
@@ -832,6 +869,7 @@ if mol_file_gen:
             if row[0] == gen_pid:
                 file_name = mol_file_dir + row[0] + '.mol'
                 smiles = row[1]
+                SMILES_OF[row[0]] = smiles.strip()
                 GenMolFile(file_name, smiles)
                 data_found = True
                 break  # Stop after processing the matching PID
@@ -890,7 +928,7 @@ for pid in pid_list:
         if pid not in head_tail:
             raise KeyError(f'No head/tail labels found for {pid}')
         polymer = PolymerGen(mol_file_path, head_tail[pid]["head"], head_tail[pid]["tail"],
-                             natoms=natoms, density=density, nproc=nproc, debug=True)
+                             natoms=natoms, density=density, nproc=nproc, debug=True, pid=pid)
         calculate_polymer_properties(mol_file_path, pid)
         AmorphousGen(polymer, pid, replica=replica, density=density, nproc=nproc, debug=True)
         apg_meta.write_builder_meta(pid)
