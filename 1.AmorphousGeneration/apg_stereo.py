@@ -31,6 +31,11 @@ Settings (environment variables):
                            SMILES.csv (PID,tacticity) overrides it for single polymers.
   ADEPT_STRUCTURE_STRICT   1 (default): a finished chain or cell that fails the check stops the
                            build. 0: the failure is written to the log and the build goes on.
+  ADEPT_STRUCTURE_RESTRAIN double_bonds (default), all, or off: which elements are held by dihedral
+                           restraints while the cell is hot (eq1, and eq2 up to the end of the ramp).
+                           double_bonds = C=C bonds with a cis or trans mark in the SMILES; all = also
+                           secondary amides (trans) and esters (Z). The file <PID>_structure_restraints.inc
+                           is written next to the cell; Files/checkpoint.sh hands it to LAMMPS.
   ADEPT_BUILD_ATTEMPTS     chains grown before giving up (default 5)
   ADEPT_PACK_ATTEMPTS      placements tried per density before halving the density (default 100)
   ADEPT_PACK_MIN_DIST      smallest distance allowed between atoms of different chains, A (default 2.0)
@@ -1042,9 +1047,33 @@ def end_cap(copolymer, polymer, ter, f):
     return polymer
 
 
+def restraint_kinds():
+    """Which elements get a dihedral restraint for the hot stages (ADEPT_STRUCTURE_RESTRAIN)."""
+    v = _env("ADEPT_STRUCTURE_RESTRAIN", "double_bonds").lower()
+    if v in ("off", "0", "no", "none", "false"):
+        return ()
+    if v in ("all", "1", "yes", "true"):
+        return CS.RESTRAIN_KINDS
+    if v in ("double_bonds", "double_bond", "db"):
+        return ("double bond",)
+    raise ValueError(f"ADEPT_STRUCTURE_RESTRAIN={v!r}: use double_bonds, all or off")
+
+
 def _check(path, stage):
     ctl = CURRENT
     rep = CS.check(ctl.smiles, path, tacticity=tacticity_name(ctl.p_meso), name=f"{ctl.pid} {stage}")
+    if stage == "cell" and ctl.smiles:
+        # dihedral restraints for the hot stages, with the atom numbers of the cell
+        try:
+            st = CS.Structure(path)
+            _part, keep = CS.analyze(ctl.smiles, st, tacticity_name(ctl.p_meso))
+            ctl.record["restraints"] = CS.write_restraints(CS.restraint_terms(keep, restraint_kinds()),
+                                                           f"{ctl.pid}_structure_restraints.inc")
+            ctl.record["restraints"]["setting"] = _env("ADEPT_STRUCTURE_RESTRAIN", "double_bonds")
+        except Exception as exc:
+            log(f"{ctl.pid}: no restraint file written ({exc})")
+            if _env("ADEPT_STRUCTURE_STRICT", "1") != "0":   # the hot stages would run without them
+                raise
     out = f"{ctl.pid}_structure_check_{stage}.json"
     with open(out, "w") as fh:
         json.dump(rep, fh, indent=1)

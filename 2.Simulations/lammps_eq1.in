@@ -24,6 +24,8 @@ neigh_modify	delay 0
 kspace_style	none
 
 read_data       ../../MODEL/${name}/amorphous_polymer_${name}.lmps
+variable        restrain index 0
+if "${restrain} == 1" then "include ${restr}"   # ADEPT2: hold double bonds (and amides, esters) while hot
 
 #dump            1 all xtc 1000 ${name}_lmp_eq1.xtc
 #dump_modify     1 unwrap yes

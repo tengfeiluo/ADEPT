@@ -4,9 +4,13 @@
 #   phase 2: 20000 .. 1020000      NVT 100 -> 1000 K, 1 fs, SHAKE
 #   phase 3: 1020000 .. 1070000    NPT 1000 K, 0.1 atm
 #   phase 4: 1070000 .. 2070000    NPT 1000 K, 0.1 -> 500 atm
-# Vars (set by run_eq1_resumable): name phase rstfile run_upto incdir rstprefix
+# Vars (set by run_eq1_resumable): name phase rstfile run_upto incdir rstprefix restrain restr
+# restrain = 1: the dihedral restraints in file ${restr} (written by the builder, see docs/verification/
+# structure_control.md) are on for all of eq1. They are not stored in restart files, so every chunk reads them.
+variable        restrain index 0
 log             ${name}_eq1.log append
 if "${phase} == 0" then "include ${incdir}/eq1_fresh.inc" else "read_restart ${rstfile}"
+if "${restrain} == 1 && ${phase} > 0" then "include ${restr}"
 neighbor        3.0 bin
 neigh_modify    delay 0
 thermo          1000

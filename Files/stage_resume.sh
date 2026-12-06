@@ -129,7 +129,8 @@ run_eq1_resumable() {
         fi
         upto=$(( step + chunk )); if (( upto > end )); then upto=$end; fi
         echo "[EQ1] chunk phase=${phase} step=${step} -> ${upto}"
-        stage_run_chunk "$prefix" "$upto" -in "$in" -var name "$pid" -var phase "$phase" -var rstfile "$rst" -var run_upto "$upto"
+        stage_run_chunk "$prefix" "$upto" -in "$in" -var name "$pid" -var phase "$phase" -var rstfile "$rst" -var run_upto "$upto" \
+            $(structure_restraint_vars "$pid")
         if [[ -f "${pid}_eq1.data" ]]; then echo "[EQ1] complete for ${pid}"; return 0; fi
         stage_barrier "eq1_chunk"
     done

@@ -13,6 +13,7 @@ neighbor        3.0 bin
 neigh_modify    delay 0
 kspace_style    none
 read_data       ../../MODEL/${name}/amorphous_polymer_${name}.lmps
+if "${restrain} == 1" then "include ${restr}"   # ADEPT2: hold double bonds (and amides, esters) while hot
 thermo          1000
 thermo_style    custom step temp press etotal ke pe ebond eangle edihed eimp evdwl ecoul elong vol density lx ly lz
 thermo_modify   flush yes

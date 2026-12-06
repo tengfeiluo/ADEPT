@@ -423,6 +423,21 @@ step_done_struct() {
     csv_has_pid "POLYMER_DATA/RESULTS/QPEAK_MD.csv" "$pid"
 }
 
+# ADEPT2 structure control: "-var restrain 1 -var restr <file>" when the builder wrote dihedral restraints for
+# this polymer (POLYMER_DATA/MODEL/<pid>/<pid>_structure_restraints.inc) and ADEPT_STRUCTURE_RESTRAIN is not off;
+# "-var restrain 0 -var restr none" otherwise. The eq1 and eq2 inputs read the file while the cell is hot.
+structure_restraint_vars() {
+    local f="${initial_dir}/POLYMER_DATA/MODEL/$1/$1_structure_restraints.inc"
+    case "$(echo "${ADEPT_STRUCTURE_RESTRAIN:-double_bonds}" | tr '[:upper:]' '[:lower:]')" in
+        off|0|no|none|false) echo "-var restrain 0 -var restr none"; return 0 ;;
+    esac
+    if [[ -f "$f" ]] && grep -q '^fix ' "$f"; then
+        echo "-var restrain 1 -var restr $f"
+    else
+        echo "-var restrain 0 -var restr none"
+    fi
+}
+
 run_lammps_opt_for_pid() {
     local pid="$1"
     local opt_dir="${initial_dir}/POLYMER_DATA/OPTIMIZATION/${pid}"
@@ -443,7 +458,7 @@ run_lammps_opt_for_pid() {
                 run_eq1_resumable "$pid"
             else
                 echo "[RUN ] eq1 for ${pid}"
-                run_lmp_mpi lmp -in "$eq1_in" -var name "$pid"
+                run_lmp_mpi lmp -in "$eq1_in" -var name "$pid" $(structure_restraint_vars "$pid")
             fi
         fi
 
@@ -453,7 +468,7 @@ run_lammps_opt_for_pid() {
                 run_eq2_resumable "$pid"
             else
                 echo "[RUN ] eq2 for ${pid}"
-                run_lmp_mpi lmp -in "$eq2_in" -var name "$pid"
+                run_lmp_mpi lmp -in "$eq2_in" -var name "$pid" $(structure_restraint_vars "$pid")
             fi
         else
             echo "[WARN] eq1 did not produce ${pid}_eq1.data; skipping eq2"
@@ -710,7 +725,7 @@ run_eq2_resumable() {
         if [[ -f "${pid}_Rg.data" ]]; then nr=$(wc -l < "${pid}_Rg.data"); fi
         until NSLOTS="$np_try" run_lmp_mpi lmp -in "$eq2_in" -var name "$pid" -var resume "$resume" -var rstfile "$rst" \
                 -var phase "$phase" -var run_upto "$upto" -var ramp_steps "$ramp" -var total_steps "$total" \
-                -var incdir "${initial_dir}/2.Simulations" -var seg "$seg"; do
+                -var incdir "${initial_dir}/2.Simulations" -var seg "$seg" $(structure_restraint_vars "$pid"); do
             try=$(( try + 1 ))
             if (( try > 2 )); then echo "[EQ2][ERROR] chunk failed 3 times for ${pid}"; return 1; fi
             np_try=$(( NSLOTS - try ))
