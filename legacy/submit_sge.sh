@@ -104,4 +104,7 @@ export initial_dir
 #==============================================================
 # --- Run (files.sh handles dispatch vs per-PID workflow) ---
 #==============================================================
+# files.sh reads the ADEPT2 settings itself (Files/config.sh: adept2.conf, replica map) and writes
+# the run record POLYMER_DATA/RESULTS/run_meta.<PID>.json. The CHARGE_METHOD exported above wins
+# over adept2.conf. Set DO_STRUCT=1 to get the structure step and its ADEPT2 result files.
 source Files/files.sh

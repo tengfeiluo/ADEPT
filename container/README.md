@@ -31,6 +31,19 @@ Then set in `submit_full.sub` / `submit_TC.sub`:
 container_image = osdf:///ospool/ap40/data/<USER>/containers/adept-v2.sqsh
 ```
 
+## pysimm version (not pinned)
+
+The structure builder is pysimm, and its version is not fixed anywhere yet:
+
+- `adept.def` clones the default branch of pysimm on the day of the build unless `PYSIMM_COMMIT`
+  in that file is set to a commit hash. The commit that was installed is saved in the image as
+  `/opt/pysimm/ADEPT_PYSIMM_COMMIT`.
+- `build_sif.sh` (the path described above) packs the local conda environment, so the image holds
+  whatever pysimm that environment has.
+
+Which pysimm commit the published images (`adept-v2.sqsh`, `adept-v4.sqsh`) contain has not been
+recorded and has to be read from the images themselves.
+
 ## Sharing with collaborators
 
 1. Prefer **copying the same `.sqsh`** to their OSDF path (bit‑identical stack).

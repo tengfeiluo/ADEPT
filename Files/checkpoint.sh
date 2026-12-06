@@ -23,7 +23,8 @@ csv_has_pid() {
         {
             gsub(/\r/, "", $1)
             gsub(/^ +| +$/, "", $1)
-            if ($1 == p) { found = 1; exit }
+            # joined with "" so that awk compares text: "0012" and "12" are different PIDs
+            if (($1 "") == (p "")) { found = 1; exit }
         }
         END { exit !found }
     ' "$csv"
@@ -417,10 +418,104 @@ step_done_emd() {
         csv_has_pid "POLYMER_DATA/RESULTS/K_MD.csv" "$pid"
 }
 
-# Structure analysis (no simulation). QPEAK comes from calc_structure.py, the core script.
-step_done_struct() {
+# Structure analysis (no simulation). It has two parts:
+#   core     calc_Kfluct.py, calc_structure.py, calc_FFV.py and update_structure.py; done when
+#            calc_structure.py's QPEAK row is in the table (as before ADEPT2)
+#   results  the ADEPT2 result files <PID>_<PROP>.result.json made from the EMD NPT record
+# The step is done when both are. A result file that is missing or not valid therefore leaves the
+# step open: the next start writes the result files again, without redoing the core part. This is
+# also how a data set finished before the result files existed gets them (run with DO_STRUCT=1), and
+# DO_RESULT_BACKFILL=1 rewrites them even when they are usable (see Files/files.sh, step 9).
+ADEPT_RESULT_PROPS="KFLUCT DENSITY"
+
+step_done_struct_core() {
     local pid="$1"
     csv_has_pid "POLYMER_DATA/RESULTS/QPEAK_MD.csv" "$pid"
+}
+
+step_done_struct() {
+    local pid="$1"
+    step_done_struct_core "$pid" || return 1
+    adept_results_ok "$pid"
+}
+
+_adept_python() {
+    if [[ -n "${ADEPT_PYTHON:-}" ]]; then echo "$ADEPT_PYTHON"
+    elif command -v python > /dev/null 2>&1; then echo python
+    else echo python3; fi
+}
+
+# Data folder of this run and folder of the code (overridden by Files/backfill_results.sh, which
+# works on a finished data set such as POLYMER_DATA_full/3/POLYMER_DATA).
+_adept_data() { echo "${ADEPT_DATA_DIR:-${initial_dir}/POLYMER_DATA}"; }
+_adept_code() { echo "${ADEPT_CODE_DIR:-${initial_dir}}"; }
+
+# adept_result_usable PID PROP: true when the result file exists, is a result file for this PID and
+# property, and carries a finite value. Prints the reason when it is not.
+adept_result_usable() {
+    local pid="$1" prop="$2"
+    "$(_adept_python)" "$(_adept_code)/Files/check_result.py" \
+        "$(_adept_data)/STRUCTURE/${pid}/${pid}_${prop}.result.json" "$pid" "$prop"
+}
+
+# The result files are made from the NPT record; without it none can be expected.
+adept_results_expected() {
+    [[ -f "$(_adept_data)/EMD/$1/$1_npt_properties.dat" ]]
+}
+
+adept_results_ok() {
+    local pid="$1" prop
+    adept_results_expected "$pid" || return 0
+    for prop in $ADEPT_RESULT_PROPS; do
+        adept_result_usable "$pid" "$prop" > /dev/null 2>&1 || return 1
+    done
+    return 0
+}
+
+# adept_write_result PID PROP: (re)write one result file from the NPT record. Run in
+# POLYMER_DATA/STRUCTURE/<PID>. The old file is removed first, so a producer that fails cannot
+# leave the value of an earlier attempt in place looking current.
+adept_write_result() {
+    local pid="$1" prop="$2" code rec py tmp rc=0
+    code="$(_adept_code)"; py="$(_adept_python)"
+    rec="$(_adept_data)/EMD/${pid}/${pid}_npt_properties.dat"
+    rm -f "${pid}_${prop}.result.json"
+    if [[ ! -f "$rec" ]]; then
+        echo "[WARN] no NPT record for $pid ($rec); ${prop} result file not written"; return 1
+    fi
+    case "$prop" in
+        DENSITY)
+            "$py" "$code/3.Analysis/calc_series.py" "$pid" DENSITY --file "../../EMD/$pid/${pid}_npt_properties.dat" \
+                --col 5 --units g/cm3 --tol 0.005 || rc=$?
+            ;;
+        KFLUCT)
+            # calc_Kfluct.py also writes the pre-ADEPT2 KFLUCT files. It runs in a scratch folder and
+            # only the result file is kept, so <PID>_KFLUCT_result.dat, <PID>_kfluct.json and the
+            # RESULTS tables are never rewritten here.
+            tmp=".adept_result_tmp.$$"
+            rm -rf "$tmp"; mkdir -p "$tmp"
+            ( cd "$tmp" && "$py" "$code/3.Analysis/calc_Kfluct.py" "$pid" --file "$rec" ) || rc=$?
+            if [[ -f "$tmp/${pid}_KFLUCT.result.json" ]]; then mv -f "$tmp/${pid}_KFLUCT.result.json" .; fi
+            rm -rf "$tmp"
+            ;;
+        *)
+            echo "[WARN] adept_write_result: unknown property $prop"; return 1 ;;
+    esac
+    if (( rc != 0 )); then echo "[WARN] producer of ${pid}_${prop}.result.json failed (exit $rc)"; fi
+    return $rc
+}
+
+# Say which result files are not usable (and why); true when all are.
+adept_report_results() {
+    local pid="$1" prop why bad=0
+    adept_results_expected "$pid" || return 0
+    for prop in $ADEPT_RESULT_PROPS; do
+        if ! why="$(adept_result_usable "$pid" "$prop" 2>&1)"; then
+            echo "[WARN] ${pid}_${prop}.result.json is not usable (${why}); the structure step stays open and the result files are written again at the next start"
+            bad=1
+        fi
+    done
+    return $bad
 }
 
 run_lammps_opt_for_pid() {
