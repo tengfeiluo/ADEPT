@@ -269,6 +269,29 @@ The `RESULTS/` CSVs are keyed by `PID`, so results from many array tasks collect
   - *How it compares with the strain step.* With the default 0.25 ps hold the strain step reads about 1.5 times higher than `KFLUCT`. With holds of 1 to 2 ns it comes down to `KFLUCT` (tested on polystyrene and PMMA). Treat `KFLUCT` as a cross-check on `K_MD`, good to about 10%, and do not use it to rank polymers whose K differ by less than that.
 - **Viscosity and diffusion** are computed at T = Tg + 50 K, using MD Tg when available and the ML-predicted Tg otherwise; the temperature is recorded in the `TEMP` column.
 
+## ADEPT2 framework (in progress)
+
+Common tools for error bars, convergence checks and ensembles, shared by every property:
+
+- `3.Analysis/adept_stats.py`: single-run error bar (standard error of 10 block means, with a flag
+  for slow modes), convergence status (converged, drifting or undetermined against a tolerance),
+  ensemble statistics, and the result-file format `<PID>_<PROPERTY>.result.json`.
+- `3.Analysis/calc_series.py`: time average of one column of a record, written as a result file.
+- `3.Analysis/make_replicas.py SMILES.csv N`: N replicas per polymer (`<PID>R<k>`) and a replica map.
+  The structure builder seeds its random numbers from the map's SEED column (`ADEPT_SEED`), and
+  records the seed and the force field it actually applied (GAFF2, or Dreiding when GAFF2 does not
+  cover an element) in `<PID>_builder_meta.json`; both are copied into every result file.
+- `3.Analysis/collect_results.py ROOT... --replicas replicas.csv`: `ADEPT2_results.csv` (one row per
+  run) and `ADEPT2_ensemble.csv` (mean, scatter, standard error and 95% interval per polymer).
+- `adept2.conf` and `Files/config.sh`: engine, force field and charge scheme. Only LAMMPS with GAFF2
+  is connected; other choices stop the run at the start. On OSPool the submit file's `environment`
+  line still sets `CHARGE_METHOD`; add `adept2.conf` and `replicas.csv` to `transfer_input_files` to use them.
+
+The structure step writes result files for density and the fluctuation bulk modulus; the other
+properties still write only their CSV columns. Tests: `python tests/test_adept_stats.py`,
+`python tests/test_adept2_tools.py`, `bash tests/test_config.sh`. How each part was checked, and
+what it cannot do, is in [docs/verification](docs/verification/README.md).
+
 ## Legacy / local HPC
 
 `legacy/submit_sge.sh` is an older Grid Engine–style driver (`module load` LAMMPS). Prefer the OSPool container path above for portability.

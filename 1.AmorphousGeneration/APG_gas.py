@@ -19,6 +19,9 @@ charge_fallback = os.environ.get('APG_CHARGE_FALLBACK', 'fail').strip().lower()
 # Use this variable to take a single gen_pid from the command line
 gen_pid = sys.argv[1]  # Command-line argument to capture single gen_pid
 
+import apg_meta  # ADEPT2: replica seed and force-field bookkeeping
+apg_meta.apply_seed()
+
 script_dir = os.path.dirname(os.path.abspath(__file__))
 ch3_mol_path = os.path.join(script_dir, 'CH3.mol')
 ter = system.read_mol(ch3_mol_path)
@@ -380,6 +383,7 @@ def choose_forcefield(s, stage):
         ff = instantiate_forcefield(name)
         try:
             apply_existing_forcefield(s, ff, stage)
+            apg_meta.note_forcefield(stage, name)
             return ff
         except Exception as exc:
             last_error = exc
@@ -439,6 +443,7 @@ def ETKDG(mol, version=1):
         print('invalid input')
 
     try:
+        apg_meta.seed_etkdg(p)
         AllChem.EmbedMolecule(mh, p)
     except Exception as e:
         return [mh, e]
@@ -723,6 +728,7 @@ for pid in pid_list:
                              natoms=natoms, density=density, nproc=nproc, debug=True)
         calculate_polymer_properties(mol_file_path, pid)
         AmorphousGen(polymer, pid, replica=replica, density=density, nproc=nproc, debug=True)
+        apg_meta.write_builder_meta(pid)
         missing_outputs = validate_run_outputs(polymer_data_dir, pid)
         if missing_outputs:
             write_status_marker(

@@ -81,11 +81,17 @@ export initial_dir
 # shellcheck source=Files/checkpoint.sh
 source "${initial_dir}/Files/checkpoint.sh"
 
+# ADEPT2 run configuration (engine, force field, charges); stops here on an unsupported choice
+# shellcheck source=Files/config.sh
+source "${initial_dir}/Files/config.sh"
+adept_load_config
+
 TASK_PID="$(
     line=$((CSV_START_LINE + TASK_INDEX - 1))
     sed -n "${line}p" "$SMILES_FILE" | cut -d',' -f1 | tr -d '\r'
 )"
 init_checkpoint_artifacts "$TASK_INDEX" "$TASK_PID"
+adept_write_run_meta "$TASK_PID"
 seed_polymer_data_from_task_store "$TASK_INDEX"
 write_checkpoint_status "$TASK_INDEX" "$TASK_PID"
 

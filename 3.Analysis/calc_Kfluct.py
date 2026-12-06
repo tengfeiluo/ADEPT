@@ -140,6 +140,26 @@ def main():
                        fit=fit, K_change_per_decade_GPa=slope,
                        rows=len(d), skip=a.skip, row_ps=a.row_ps, temperature_K=float(d[:, 0].mean()),
                        volume_A3=float(d[:, 1].mean()), volume_drift_fraction=drift), fh, indent=1)
+    # ADEPT2 result file: the long-window value with its block standard error; the convergence
+    # check is the trend of K through the short windows in time order
+    try:
+        sys.path.insert(0, str(Path(__file__).resolve().parent))
+        import adept_stats as A
+        kb_short = [k_fluct(b[:, 0], b[:, 1]) for b in np.array_split(d, a.short_blocks)]
+        conv = A.trend_test(kb_short, value=k_short, tol=0.05)
+        conv["curve"] = A.convergence_curve(d, lambda x: k_blocks(x, a.blocks)[0])
+        rel = A.function_reliability(d, lambda x: k_fluct(x[:, 0], x[:, 1]))
+        A.write_result(pid, "KFLUCT", k_long, "GPa", err=e_long, err_method=f"standard error of {a.blocks} blocks",
+                       err_reliable=rel["err_reliable"], convergence=conv,
+                       method="K = kB<T><V>/var(V) from the NPT record, averaged over blocks",
+                       details=dict(window_ns=w_long, K_short_GPa=k_short, K_short_err_GPa=e_short,
+                                    short_window_ns=w_short, K_fit_GPa=fit["K_inf_GPa"] if fit else None,
+                                    K_change_per_decade_GPa=slope, volume_drift_fraction=drift,
+                                    block_r1=rel["block_r1"], trend_p=rel["trend_p"],
+                                    note="the value depends on the window length; see <PID>_kfluct_window.dat"),
+                       meta=A.run_meta())
+    except Exception as exc:                       # the result file is an addition; never fail the step on it
+        print(f"[kfluct] WARNING: ADEPT2 result file not written ({exc})")
     print(f"[kfluct] K = {k_long:.3f} +/- {e_long:.3f} GPa from {w_long:.2f} ns windows; "
           f"{k_short:.3f} +/- {e_short:.3f} GPa from {w_short:.2f} ns windows ({100 * diff:+.1f}%); "
           f"whole record {k:.3f}; {len(d)} rows; volume drift first to last fifth {100 * drift:+.2f}%")
