@@ -36,7 +36,15 @@ Settings (environment variables):
                            double_bonds = C=C bonds with a cis or trans mark in the SMILES; all = also
                            secondary amides (trans) and esters (Z). The file <PID>_structure_restraints.inc
                            is written next to the cell; Files/checkpoint.sh hands it to LAMMPS.
-  ADEPT_BUILD_ATTEMPTS     chains grown before giving up (default 5)
+  ADEPT_GROWTH_RELAX       min (default): the chain is energy-minimized after every added unit. md: pysimm's
+                           own relaxation, 2000 steps of displacement-limited dynamics and then the
+                           minimization. The dynamics turns the open end of the chain (the linking atom
+                           that still misses its next neighbor) inside out about half of the time, after
+                           which the next unit often has no free place; see docs/verification/
+                           structure_control.md.
+  ADEPT_BUILD_ATTEMPTS     chains grown before giving up (default 8). A chain is given up when a unit has no
+                           place without a hard contact, when it differs from the plan, or when the
+                           relaxed chain has a bond through a ring, a stretched bond or a close contact.
   ADEPT_PACK_ATTEMPTS      placements tried per density before halving the density (default 100)
   ADEPT_PACK_MIN_DIST      smallest distance allowed between atoms of different chains, A (default 2.0)
 
@@ -69,6 +77,7 @@ FAR_OK = 3.0               # ... and no closer than this to units three or more 
 LOOK_OK = 2.1              # ... and the place of the unit after it is at least this far from the chain (A)
 PLANAR_TOL = 30.0          # double bonds, amides and esters are placed within this of planar (degrees)
 HARD_CLASH = 0.8           # a unit that cannot be placed without a contact below this ends the attempt (A)
+HEAVY_CLASH = 1.4          # ... or without two non-hydrogen atoms closer than this (rings get threaded that way) (A)
 LOOK_AHEAD = 8             # placements per unit for which the room for the unit after it is tested
 LOOK_SLACK = 0.4           # the unit after may come this much closer than the limits above (A)
 ROTATIONS = (0, 120, -120, 60, -60, 180, 30, -30, 90, -90, 150, -150)   # turns about the new bond tried in this order (deg)
@@ -659,7 +668,7 @@ class Control:
         in which they are tried: dimer structures in random order, then the same turned about the
         new bond. prev: coordinates of units 0 .. k-1 (a is its last block). Yields
         (valid, score, x, dimer structure, closest contact, turn, place of the unit after,
-        new positions of the hydrogens on the head atom of unit k-1 or None)."""
+        new positions of the hydrogens on the head atom of unit k-1 or None, the terms of the score)."""
         sp = self.spec
         cands = self.lib.by_key.get((self.lib.key1(self.signs(k - 1)), self.lib.key2(self.signs(k))), [])
         if not cands:
@@ -706,15 +715,16 @@ class Control:
                 d[np.ix_(near_new, near_prev)] = np.inf
                 dmin = float(d.min())
                 pts = np.vstack([x, look])
-                score = min(dmin - CLASH_OK,
-                            float(np.linalg.norm(pv - look, axis=1).min()) - LOOK_OK,
-                            float(np.linalg.norm(pts - keep, axis=1).min()) - LOOK_OK)
+                terms = {"contact": dmin - CLASH_OK,
+                         "next_bond": float(np.linalg.norm(pv - look, axis=1).min()) - LOOK_OK,
+                         "first_end": float(np.linalg.norm(pts - keep, axis=1).min()) - LOOK_OK}
                 if hfix and n0:
-                    score = min(score, extra)
+                    terms["moved_h"] = extra
                 if n_far:
-                    score = min(score, float(d[:, :n_far].min()) - FAR_OK,
-                                float(np.linalg.norm(prev[:n_far] - look, axis=1).min()) - FAR_OK)
-                yield (not self._diff(get, (k - 1, k), PLANAR_TOL), score, x, cands[j], dmin, rot, look, hfix)
+                    terms["far"] = float(d[:, :n_far].min()) - FAR_OK
+                    terms["far_next_bond"] = float(np.linalg.norm(prev[:n_far] - look, axis=1).min()) - FAR_OK
+                score = min(terms.values())
+                yield (not self._diff(get, (k - 1, k), PLANAR_TOL), score, x, cands[j], dmin, rot, look, hfix, terms)
 
     def _room_after(self, k, x, prev, keep):
         """Best score of any placement of unit k + 1 on unit k at x (stops at the first good one)."""
@@ -757,7 +767,12 @@ class Control:
         tried = []                                         # [score, x, dimer structure, closest, turn, room after]
         looked = 0
         more = k + 1 < len(self.f)                         # another unit follows this one
-        for valid, score, x, cand, dmin, rot, look, hfix in self._placements(k, a, vac, prev, keep):
+        dbg = _env("ADEPT_STRUCTURE_DEBUG", "0")
+        seen = []
+        for valid, score, x, cand, dmin, rot, look, hfix, terms in self._placements(k, a, vac, prev, keep):
+            if dbg == "2":
+                seen.append({"valid": bool(valid), "score": score, "turn": rot, "terms": terms, "x": x.tolist(),
+                             "look": look.tolist()})
             if not valid:
                 if fallback is None or score > fallback[0]:
                     fallback = [score, x, cand, dmin, rot, None, hfix]
@@ -781,7 +796,7 @@ class Control:
             best = max(tried, key=lambda t: t[0] if t[5] is None else min(t[0], t[5] + LOOK_SLACK))
         if best is None:
             best = fallback
-        if _env("ADEPT_STRUCTURE_DEBUG", "0") == "1":
+        if dbg in ("1", "2"):
             d = np.linalg.norm(best[1][:, None, :] - prev[None, :, :], axis=2)
             near_prev = [(k - 1) * sp.n + s_ for s_ in [sp.a2] + sp.nbr[sp.a2]]
             near_new = [sp.a1] + sp.nbr[sp.a1]
@@ -793,9 +808,23 @@ class Control:
                 f"turn {best[4]}, room after {best[5]}, open valence {'from neighbors' if vac is not None else 'from dimer'}, "
                 f"chain extent {ext.round(1).tolist()}, last unit bond check "
                 f"{max(float(np.linalg.norm(a[x_] - a[y_])) for x_, nb in sp.nbr.items() for y_ in nb):.2f} A")
-        if best[3] < HARD_CLASH and not self.final:
-            raise DeadEnd(f"unit {k + 1} of {len(self.f)} cannot be placed without a contact below "
-                          f"{HARD_CLASH} A (best {best[3]:.2f} A)")
+        heavy_new = np.array([e != "H" for e in sp.elem])
+        dh = np.linalg.norm(best[1][heavy_new][:, None, :] - prev[np.tile(heavy_new, k)][None, :, :], axis=2)
+        hn = [i for i, s_ in enumerate(np.flatnonzero(heavy_new)) if s_ in [sp.a1] + sp.nbr[sp.a1]]
+        hp = [i for i, s_ in enumerate(np.flatnonzero(np.tile(heavy_new, k)))
+              if s_ // sp.n == k - 1 and s_ % sp.n in [sp.a2] + sp.nbr[sp.a2]]
+        dh[np.ix_(hn, hp)] = np.inf                         # atoms next to the new bond
+        heavy_min = float(dh.min()) if dh.size else 9.9
+        hard = best[3] < HARD_CLASH or heavy_min < HEAVY_CLASH
+        if dbg == "2" and hard:                            # everything that was tried, for a look afterwards
+            with open(f"{self.pid}_deadend_unit{k + 1}_{len(self.closest)}.json", "w") as fh:
+                json.dump({"unit": k + 1, "elem": sp.elem, "a1": sp.a1, "a2": sp.a2, "prev": prev.tolist(),
+                           "vacancy": None if vac is None else vac.tolist(), "keep": keep.tolist(),
+                           "plan": self.f, "placements": seen}, fh)
+        if hard and not self.final:
+            raise DeadEnd(f"unit {k + 1} of {len(self.f)} cannot be placed without a hard contact "
+                          f"(closest {best[3]:.2f} A, limit {HARD_CLASH} A; closest two non-hydrogen atoms "
+                          f"{heavy_min:.2f} A, limit {HEAVY_CLASH} A)")
         self.closest.append(best[3])
         self.turned += best[4] != 0
         for p, s in zip(m.particles, self.order):
@@ -941,7 +970,7 @@ def start(mol_file, smiles_csv="../SMILES.csv", particles=None):
             break
     p_meso = parse_tacticity(tac)
     try:
-        ctl = Control(pid, smiles, p_meso, attempts=int(_env("ADEPT_BUILD_ATTEMPTS", "5")))
+        ctl = Control(pid, smiles, p_meso, attempts=int(_env("ADEPT_BUILD_ATTEMPTS", "8")))
         if particles is not None:
             ctl.bind(particles)
         log(f"{pid}: growth under control; tacticity {tacticity_name(p_meso)}; "
@@ -963,12 +992,17 @@ def grow(random_walk, s, mol_file, smiles_csv="../SMILES.csv", **kw):
     from pysimm import lmps
     nmon = kw.get("nmon")
     kw.setdefault("density", GROWTH_DENSITY)
+    relax = _env("ADEPT_GROWTH_RELAX", "min").lower()
+    if relax not in ("min", "md"):
+        raise ValueError(f"ADEPT_GROWTH_RELAX={relax!r}: use min or md")
+    ctl.record["growth_relaxation"] = relax
     why = []
     for attempt in range(1, ctl.attempts + 1):
         ctl.new_attempt(nmon, final=attempt == ctl.attempts)
         ctl.first_unit(s.particles)
-        sim = lmps.Simulation(s, name="relax", log="relax.log")     # the relaxation random_walk does by default
-        sim.add_md(ensemble="nve", limit=kw.get("limit", 0.1))
+        sim = lmps.Simulation(s, name="relax", log="relax.log")     # relaxation after every unit
+        if relax == "md":                                  # what random_walk does by default
+            sim.add_md(ensemble="nve", limit=kw.get("limit", 0.1))
         sim.add_min()
         sim.system = None                                  # set by random_walk once the chain has two units
         ctl.sim = sim
@@ -992,10 +1026,37 @@ def grow(random_walk, s, mol_file, smiles_csv="../SMILES.csv", **kw):
             f"closest contact at placement {min(ctl.closest) if ctl.closest else float('nan'):.2f} A, "
             f"{len(why)} difference(s) from the plan")
         if not why:
+            why = _relaxed_chain_problems(polymer, ctl.pid)
+        if not why:
             return polymer
         for line in why[:5]:
             log(f"    {line}")
-    raise StructureMismatch(f"{ctl.pid}: chain differs from the plan after {ctl.attempts} attempts: " + "; ".join(why[:3]))
+    raise StructureMismatch(f"{ctl.pid}: no acceptable chain in {ctl.attempts} attempts: " + "; ".join(why[:3]))
+
+
+def _relaxed_chain_problems(polymer, pid):
+    """What is physically wrong with the grown and relaxed chain (text lines, empty when nothing is):
+    a bond through a ring, a bond far from its force-field length, or two atoms on top of each other.
+    Such a chain is grown again instead of being handed on."""
+    tmp = f"{pid}_grown_check.lmps"
+    try:
+        polymer.write_lammps(tmp)
+        st = CS.Structure(tmp)
+        sp, sa = CS.ring_spearing(st), CS.sanity(st)
+    except Exception as exc:                               # the check of the finished chain still follows
+        log(f"{pid}: the grown chain could not be read for the check ({exc})")
+        return []
+    finally:
+        if os.path.exists(tmp):
+            os.remove(tmp)
+    out = []
+    if sp["n_speared"]:
+        out.append(f"{sp['n_speared']} bond(s) pass through a ring")
+    if sa["bonds"]["n_dev_gt_fail"]:
+        out.append(f"{sa['bonds']['n_dev_gt_fail']} bond(s) more than {CS.BOND_DEV_FAIL} A from the force-field length")
+    if sa["contacts"]["n_below_fail"]:
+        out.append(f"{sa['contacts']['n_below_fail']} close contact(s) below {CS.CONTACT_FAIL} A")
+    return out
 
 
 def end_cap(copolymer, polymer, ter, f):
