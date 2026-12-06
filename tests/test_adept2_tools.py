@@ -557,15 +557,19 @@ def test_builder(tmp, mp):
     sys.path.insert(0, str(ROOT / "1.AmorphousGeneration"))
     import random
     import apg_meta
+    # apply_seed prints an [INFO] or [WARN] line; that output is caught here. The checks themselves
+    # are made after the block, so that their PASS/FAIL lines are printed like all the others.
     with contextlib.redirect_stdout(io.StringIO()):
-        check("builder: no ADEPT_SEED leaves the builder unseeded", apg_meta.apply_seed({}) is None)
-        check("builder: non-numeric ADEPT_SEED rejected", apg_meta.apply_seed({"ADEPT_SEED": "abc"}) is None)
+        unseeded = apg_meta.apply_seed({}) is None
+        rejected = apg_meta.apply_seed({"ADEPT_SEED": "abc"}) is None
         apg_meta.apply_seed({"ADEPT_SEED": mp[0]["SEED"]})
         d1 = [random.random() for _ in range(5)] + [random.randint(10000, 99999)] + list(np.random.random(3))
         apg_meta.apply_seed({"ADEPT_SEED": mp[0]["SEED"]})
         d2 = [random.random() for _ in range(5)] + [random.randint(10000, 99999)] + list(np.random.random(3))
         apg_meta.apply_seed({"ADEPT_SEED": mp[1]["SEED"]})
         d3 = [random.random() for _ in range(5)] + [random.randint(10000, 99999)] + list(np.random.random(3))
+    check("builder: no ADEPT_SEED leaves the builder unseeded", unseeded)
+    check("builder: non-numeric ADEPT_SEED rejected", rejected)
     check("builder: same seed gives the same random and numpy.random draws", d1 == d2)
     check("builder: another replica's seed gives different draws", d1 != d3)
     try:
