@@ -49,6 +49,11 @@ timer.dat
 /retest.log
 /smoke_test.log
 
+# Written by Files/prepare_submit.sh before every condor_submit (the commit of this checkout, for
+# the job sandbox). Never commit it: Files/config.sh reads VERSION before it asks git, so a
+# committed copy would label later runs with an old commit.
+/VERSION
+
 # Local-only
 SMILES.full.local.csv
 .env
