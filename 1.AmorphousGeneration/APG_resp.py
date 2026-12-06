@@ -15,6 +15,9 @@ mol_file_gen = True
 gen_pid = sys.argv[1]  
 nproc = int(sys.argv[2])
 
+import apg_meta  # ADEPT2: replica seed, force-field and charge bookkeeping (as in APG_gas.py, APG_qm.py)
+apg_meta.apply_seed()
+
 
 all_gen = False
 natoms = 600
@@ -67,6 +70,7 @@ def ETKDG(mol, version=1):
         print('invalid input')
 
     try:
+        apg_meta.seed_etkdg(p)
         AllChem.EmbedMolecule(mh, p)
     except Exception as e:
         return [mh, e]
@@ -219,6 +223,7 @@ def PolymerGen(mol_file, head, tail, length=20, natoms=None, density=0.1, nproc=
         f0 = forcefield.Gaff2(); s.apply_forcefield(f0)
         s = assign_resp_charges(pysimm_obj=s, output_xyz="monomer_capped.xyz", nproc=nproc, opt=True, total_multiplicity=1)
         if s is None: raise RuntimeError("RESP/ESP charge fit failed on the capped monomer")
+        apg_meta.note_charges('monomer_fit', CHARGE_SCHEME)   # ADEPT2: carried through the whole build
         qmap = True
         for pp in s.particles: pp._qfit = pp.charge   # keyed on the object; tags get renumbered after H removal
         p_head = s.particles[head]; p_tail = s.particles[tail]; p_head.linker = 'head'; p_tail.linker = 'tail'
@@ -241,6 +246,7 @@ def PolymerGen(mol_file, head, tail, length=20, natoms=None, density=0.1, nproc=
 
     f = forcefield.Gaff2()
     s.apply_forcefield(f)
+    apg_meta.note_forcefield('monomer', 'gaff2')   # this script has no Dreiding fallback
     if debug:
         for p in s.particles:
             print(p.type.name)
@@ -254,6 +260,7 @@ def PolymerGen(mol_file, head, tail, length=20, natoms=None, density=0.1, nproc=
     else:
         # Use Gasteiger charge assignment
         s.apply_charges(f, charges='gasteiger')
+        apg_meta.note_charges('monomer', 'gasteiger')
     
     
     
@@ -348,6 +355,7 @@ def PolymerGen(mol_file, head, tail, length=20, natoms=None, density=0.1, nproc=
     else:
         # Use Gasteiger charge assignment
         c2_polymer.apply_charges(f, charges='gasteiger')
+        apg_meta.note_charges('terminated_polymer', 'gasteiger')
        
     c2_polymer.set_mm_dist()
     lmps.quick_min(c2_polymer, min_style='sd')
@@ -487,6 +495,7 @@ for pid in pid_list:
                              natoms=natoms, density=density, nproc=nproc, debug=True)
         calculate_polymer_properties(mol_file_path, pid)
         AmorphousGen(polymer, pid, replica=replica, density=density, nproc=nproc, debug=True)
+        apg_meta.write_builder_meta(pid)
         end_time = time.time()
         elapsed_time = end_time - start_time
         print(f"Total script execution time: {elapsed_time:.2f} seconds")

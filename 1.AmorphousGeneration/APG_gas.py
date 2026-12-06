@@ -19,7 +19,7 @@ charge_fallback = os.environ.get('APG_CHARGE_FALLBACK', 'fail').strip().lower()
 # Use this variable to take a single gen_pid from the command line
 gen_pid = sys.argv[1]  # Command-line argument to capture single gen_pid
 
-import apg_meta  # ADEPT2: replica seed and force-field bookkeeping
+import apg_meta  # ADEPT2: replica seed, force-field and charge bookkeeping
 apg_meta.apply_seed()
 
 script_dir = os.path.dirname(os.path.abspath(__file__))
@@ -279,6 +279,13 @@ def assign_rdkit_gasteiger_charges(s, stage):
 
 
 def apply_charges_safe(s, ff, stage):
+    applied = _apply_charges(s, ff, stage)
+    # ADEPT2: keep what was really applied; a fallback to zero charges is recorded as 'zero'
+    apg_meta.note_charges(stage, applied)
+    return applied
+
+
+def _apply_charges(s, ff, stage):
     method = charge_method or 'gasteiger'
     if method == 'zero':
         assign_zero_charges(s, stage)

@@ -38,4 +38,7 @@ export SMILES_FILE="${SMILES_FILE:-SMILES.csv}"
 export CSV_START_LINE="${CSV_START_LINE:-2}"
 export initial_dir="$ADEPT_ROOT"
 
+# files.sh reads the ADEPT2 settings itself (Files/config.sh: adept2.conf, replica map) and writes
+# the run record POLYMER_DATA/RESULTS/run_meta.<PID>.json. The CHARGE_METHOD exported above wins
+# over adept2.conf. Set DO_STRUCT=1 to get the structure step and its ADEPT2 result files.
 source Files/files.sh

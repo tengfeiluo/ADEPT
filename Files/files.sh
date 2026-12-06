@@ -112,7 +112,7 @@ get_tg_md_for_pid() {
         gsub(/\r/,"",$i);
         gsub(/^ +| +$/,"",$i);
       }
-      if (pid_col>0 && tg_col>0 && $pid_col==pid) {
+      if (pid_col>0 && tg_col>0 && ($pid_col "") == (pid "")) {   # text, never numbers
         print $tg_col;
         exit
       }
@@ -155,6 +155,22 @@ fi
 if [[ -z "$PID" ]]; then
   echo "[ERROR] No PID resolved! Exiting."
   exit 1
+fi
+
+# ADEPT2 run settings and run record. run_adept.sh has done this already; an entry script that
+# sources this file directly (legacy/submit_sge.sh, container/run_adept_container.sh) gets it here,
+# so that every result file carries the run labels whichever way the workflow was started.
+if [[ "${ADEPT_RUN_META_PID:-}" != "$PID" || ! -f "${ADEPT_RUN_META:-}" ]]; then
+  # shellcheck source=Files/config.sh
+  source "${initial_dir}/Files/config.sh"
+  adept_load_config || exit $?
+  adept_write_run_meta "$PID" || exit $?
+fi
+
+# The structure builder, the Tg predictor and the update_*.py tables read SMILES.csv in the
+# repository root, whatever SMILES_FILE names. Say so early when the PID is not in it.
+if [[ "${CSV_START_LINE:-2}" == "2" && -f "${initial_dir}/SMILES.csv" ]] && ! csv_has_pid "${initial_dir}/SMILES.csv" "$PID"; then
+  echo "[WARNING] $PID is not listed in ${initial_dir}/SMILES.csv, which the structure builder, the Tg predictor and the result tables read (SMILES_FILE=${SMILES_FILE:-unset} is only used to find the PID). For replicas, write the replica list as SMILES.csv."
 fi
 
 #==============================================================
@@ -358,24 +374,46 @@ fi
 # Step 9: Structure analysis. No simulation: reads the snapshots and the NPT record that the EMD
 # step saved. Gives the bulk modulus from volume fluctuations, RDF and X-ray structure factor,
 # chain statistics and free volume. A failed script is reported and the others still run.
+#
+# The step also writes the ADEPT2 result files (<PID>_KFLUCT.result.json, <PID>_DENSITY.result.json;
+# value, single-run error, convergence) from the 8 ns NPT record. It counts as done only when these
+# are usable (step_done_struct in Files/checkpoint.sh):
+#   - a result file is removed before its producer runs, so a producer that fails leaves no file
+#     from an earlier attempt behind, and the step is tried again at the next start;
+#   - when the structure analysis itself is already complete (QPEAK row present), only the result
+#     files that are missing or not valid are written. This is how a data set finished before the
+#     result files existed gets them: run it again with DO_STRUCT=1 and the other toggles at 0.
+#     The structure analysis, the older KFLUCT files and the RESULTS tables are not touched;
+#   - DO_RESULT_BACKFILL=1 rewrites the result files even when they are usable (for example after
+#     a change of the statistics code). Files/backfill_results.sh does the same on the access
+#     point, without a job.
 if is_true "${DO_STRUCT:-0}"; then
-  if step_done_struct "$PID"; then
+  struct_core_done=0
+  if step_done_struct_core "$PID"; then struct_core_done=1; fi
+  if (( struct_core_done )) && adept_results_ok "$PID" && ! is_true "${DO_RESULT_BACKFILL:-0}"; then
     echo "[SKIP] Structure analysis already complete for $PID"
-  elif ! compgen -G "POLYMER_DATA/EMD/$PID/eq2_*.data" > /dev/null; then
+  elif (( ! struct_core_done )) && ! compgen -G "POLYMER_DATA/EMD/$PID/eq2_*.data" > /dev/null; then
     echo "[SKIP] Structure analysis: no EMD snapshots for $PID (run the EMD step first)"
   else
-  echo "[RUN ] Structure analysis for $PID"
   mkdir -p "POLYMER_DATA/STRUCTURE/$PID"
   cd "POLYMER_DATA/STRUCTURE/$PID"
-  for script in calc_Kfluct.py calc_structure.py calc_FFV.py; do
-    python "../../../3.Analysis/$script" "$PID" || echo "[WARN] $script failed for $PID"
-  done
-  python "../../../3.Analysis/update_structure.py" "$PID" || echo "[WARN] update_structure.py failed for $PID"
-  # ADEPT2 result files (value, single-run error, convergence) from the 8 ns NPT record
-  if [[ -f "../../EMD/$PID/${PID}_npt_properties.dat" ]]; then
-    python "../../../3.Analysis/calc_series.py" "$PID" DENSITY --file "../../EMD/$PID/${PID}_npt_properties.dat" \
-        --col 5 --units g/cm3 --tol 0.005 || echo "[WARN] calc_series.py DENSITY failed for $PID"
+  if (( struct_core_done )); then
+    echo "[RUN ] ADEPT2 result files for $PID (structure analysis already complete, not redone)"
+    for prop in $ADEPT_RESULT_PROPS; do
+      if is_true "${DO_RESULT_BACKFILL:-0}" || ! adept_result_usable "$PID" "$prop" > /dev/null 2>&1; then
+        adept_write_result "$PID" "$prop" || true
+      fi
+    done
+  else
+    echo "[RUN ] Structure analysis for $PID"
+    rm -f "${PID}_KFLUCT.result.json"   # written again by calc_Kfluct.py below; never keep an old one
+    for script in calc_Kfluct.py calc_structure.py calc_FFV.py; do
+      python "../../../3.Analysis/$script" "$PID" || echo "[WARN] $script failed for $PID"
+    done
+    python "../../../3.Analysis/update_structure.py" "$PID" || echo "[WARN] update_structure.py failed for $PID"
+    adept_write_result "$PID" DENSITY || true
   fi
+  adept_report_results "$PID" || true
 
   cd "$initial_dir"
   checkpoint_barrier "struct"

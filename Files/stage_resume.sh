@@ -227,6 +227,12 @@ run_emd_resumable() {
         stage_barrier "emd_chunk"
     done
     stage_merge_parts "${pid}_npt_properties.dat" 1
+    # ADEPT2: the length of the NPT record goes into the run record (key emd_total_steps), because
+    # values such as the fluctuation bulk modulus depend on it. Written here, when the record is
+    # complete, so it is the length that was really run and not what a later start asks for.
+    if declare -F adept_run_meta_set > /dev/null; then
+        adept_run_meta_set emd_total_steps "$total" || echo "[EMD][WARN] could not record emd_total_steps in the run record"
+    fi
     # part 2: strain-step moduli, one log per snapshot
     cp "${initial_dir}/2.Simulations/modulus_files/displace.mod" "${initial_dir}/2.Simulations/modulus_files/post_vrh.mod" .
     while true; do
