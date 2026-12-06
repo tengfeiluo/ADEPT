@@ -575,7 +575,8 @@ def _chi2_stream(dof):
 
 def _chi2_p_estimated(chi2, e, dof):
     """P(chi-square at least as large | one true value) when the single-run errors e are estimates
-    with dof degrees of freedom. Returns (p, mean of the simulated chi-square).
+    with dof degrees of freedom. Returns (p, mean of the simulated chi-square, number of draws
+    that reached the observed chi-square). With 0 such draws p is only an upper bound.
 
     Parametric bootstrap (Krishnamoorthy, Lu and Mathew 2007): runs are drawn as N(0, e_i^2) and
     their reported errors as e_i * sqrt(chi2_d / d), and the same statistic is computed for each
@@ -587,8 +588,9 @@ def _chi2_p_estimated(chi2, e, dof):
     v = z * e
     sw = w.sum(axis=1)
     sim = (w * v * v).sum(axis=1) - (w * v).sum(axis=1) ** 2 / sw
-    p = (float(np.count_nonzero(sim >= chi2)) + 1.0) / (CHI2_DRAWS + 1.0)
-    return p, float(sim.mean())
+    hits = int(np.count_nonzero(sim >= chi2))
+    p = (hits + 1.0) / (CHI2_DRAWS + 1.0)
+    return p, float(sim.mean()), hits
 
 
 def _dof_list(err_dof, n):
@@ -624,7 +626,9 @@ def ensemble_stats(values, errors=None, err_dof=None):
                    errors, about d / (d - 2) for errors with d degrees of freedom
       chi2_p       probability of a chi-square at least this large if they do
       chi2_p_method  how chi2_p was obtained: errors taken as exact (err_dof None), or
-                   allowing for errors estimated with the given degrees of freedom
+                   allowing for errors estimated with the given degrees of freedom. In the
+                   second case chi2_p cannot be smaller than 1 / (CHI2_DRAWS + 1); when it is
+                   at that floor the method text says that chi2_p is an upper bound
     A run whose err_dof entry is None is treated as having an exact error.
     """
     v = np.asarray(values, dtype=float)
@@ -648,12 +652,14 @@ def ensemble_stats(values, errors=None, err_dof=None):
                 p, expected = float(_st.chi2.sf(chi2, n - 1)), 1.0
                 method = "chi-square with n-1 degrees of freedom; single-run errors taken as exact"
             else:
-                p, sim_mean = _chi2_p_estimated(chi2, e, dof)
+                p, sim_mean, hits = _chi2_p_estimated(chi2, e, dof)
                 expected = sim_mean / (n - 1)
                 known = sorted({d for d in dof if d is not None})
                 method = (f"parametric bootstrap, {CHI2_DRAWS} fixed-seed draws; single-run errors estimated with "
                           f"{'/'.join(str(d) for d in known)} degrees of freedom"
-                          + ("; runs without err_dof taken as exact" if any(d is None for d in dof) else ""))
+                          + ("; runs without err_dof taken as exact" if any(d is None for d in dof) else "")
+                          + (f"; no draw reached the observed chi-square, so chi2_p is an upper bound (p < {p:.0e})"
+                             if hits == 0 else ""))
             out.update(err_single_rms=rms, scatter_ratio=sd / rms, weighted_mean=wmean, chi2_red=chi2 / (n - 1),
                        chi2_red_expected=expected, chi2_p=p, chi2_p_method=method,
                        scatter_explained_by_single_run_error=bool(p >= 0.05))

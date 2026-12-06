@@ -820,6 +820,11 @@ def test_ensemble():
     check("ensemble, err_dof: p for one fixed input (20000 fixed draws)", a["chi2_p"], 0.0937, 0.0941, "0.09390")
     check_true("ensemble, err_dof: method names the bootstrap and the degrees of freedom",
                "bootstrap" in a.get("chi2_p_method", "") and "4/9 degrees of freedom" in a.get("chi2_p_method", ""))
+    check_true("ensemble, err_dof: an ordinary p is not called an upper bound", "upper bound" not in a.get("chi2_p_method", ""))
+    far = A.ensemble_stats([1.0, 2.0, 3.0, 4.0, 60.0], args[1], err_dof=9)
+    check_true("ensemble, err_dof: p at the floor of the draws is 1/(draws+1) and the method calls it an upper bound",
+               far["chi2_p"] == 1.0 / (A.CHI2_DRAWS + 1) and "upper bound (p < 5e-05)" in far.get("chi2_p_method", ""),
+               f"p {far['chi2_p']}, method {far.get('chi2_p_method', '')}")
     wv, we = np.array(args[0]), np.array(args[1])
     wm = float((wv / we ** 2).sum() / (1 / we ** 2).sum())
     check_ratio("ensemble, err_dof: chi2_red is the same statistic", a["chi2_red"], float((((wv - wm) / we) ** 2).sum()) / 4, 1e-9)
