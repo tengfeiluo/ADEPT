@@ -211,6 +211,13 @@ def test_replicas(tmp):
     r = run(AN / "make_replicas.py", "SMILES.csv", 2, cwd=d, ok=False)
     check("replicas: expanding the replica list itself is refused, files unchanged",
           r.returncode == 1 and first == {n: (d / n).read_text() for n in ("SMILES.csv", "replicas.csv")})
+    r = run(AN / "make_replicas.py", "SMILES_base.csv", 2, "--force", cwd=tmp / "rep_base")
+    check("replicas: --force overwrites an existing SMILES.csv that is not a replica list",
+          r.returncode == 0 and [x["PID"] for x in table(tmp / "rep_base" / "SMILES.csv")] == ["P1R1", "P1R2"])
+    r, same, _ = refused("collide", "PID,SMILES\nP1,*CC*\nP1R1,*CC*\n", "--allow-replica-names", "--out", "o.csv")
+    check("replicas: a replica name that equals a PID of the list is refused", r.returncode == 1 and "collides" in r.stderr and same)
+    r = run(AN / "make_replicas.py", tmp / "S.csv", 0, "--out", tmp / "n0.csv", "--map", tmp / "n0map.csv", ok=False)
+    check("replicas: N = 0 is refused, nothing written", r.returncode == 1 and "at least 1" in r.stderr and not (tmp / "n0.csv").exists())
     doc = (AN / "make_replicas.py").read_text()
     check("replicas: the text no longer promises a repeatable build", "repeatable build" not in doc and "not a promise of the same structure" in doc)
     return mp
@@ -247,7 +254,7 @@ def test_series(tmp, mp):
             direct = col5[int(0.1 * n):].mean()
             check(f"series {pid}: value equals the direct mean", abs(res["value"] - direct) < 1e-12 and r.stdout.startswith("[OK]"))
     errs = np.array([v["err_single"] for v in vals.values()])
-    # 9 degrees of freedom: err / exact = sqrt(chi2_9 / 9); 0.25 and 2.1 are its 5e-5 and 1 - 7e-6 quantiles,
+    # 9 degrees of freedom: err / exact = sqrt(chi2_9 / 9); 0.25 and 2.1 are its 5e-5 and 1 - 9e-6 quantiles,
     # the mean of six has sd 0.1 around 0.97
     check("series: error bars scatter around the exact standard error (9 dof: each within 0.25-2.1, mean within 0.58-1.37)",
           np.all((errs / sem_true > 0.25) & (errs / sem_true < 2.1)) and 0.58 < (errs / sem_true).mean() < 1.37,
@@ -288,6 +295,19 @@ def test_series(tmp, mp):
     check("series: --tol reaches the convergence check", o["convergence"]["tol_rel"] == 1e-7 and o["converged"] != "converged")
     check("series: --dt-ps sets the time scale", abs(o["details"]["record_ps"] - 0.2 * (n // 2)) < 1e-6 and o["property"] == "RHOSI")
     check("series: a property without a note gets none", "note" not in o["details"])
+    check("series: --dt-ps reaches the autocorrelation time (twice the value at the default 0.1 ps)",
+          near(o["details"]["tau_acf_ps"], A.series_stats(1000 * half, dt=0.2)["tau_acf"])
+          and near(o["details"]["tau_acf_ps"], 2 * A.series_stats(1000 * half, dt=0.1)["tau_acf"]))
+    # a column that is still rising: value written, status drifting, error bar not marked reliable
+    ramp = np.loadtxt(d1 / "rec.dat")
+    ramp[:, 4] += np.linspace(0.0, 0.05, n)
+    np.savetxt(d1 / "ramp.dat", ramp, header="T E P V rho")
+    r = run(AN / "calc_series.py", "P1R1", "RAMP", "--file", "ramp.dat", "--col", 5, "--units", "g/cm3", cwd=d1)
+    o = A.read_result(d1 / "P1R1_RAMP.result.json")
+    sr = A.series_stats(ramp[int(0.1 * n):, 4], dt=0.1)
+    check("series: a rising column: exit status 0, status drifting, error bar not marked reliable (as adept_stats says), note in the [OK] line",
+          r.returncode == 0 and o["valid"] is True and o["converged"] == "drifting" and o["err_reliable"] is False
+          and sr["err_reliable"] is False and "error bar unreliable" in r.stdout, r.stdout.strip()[:150])
     for bad, word in (("-0.1", "--skip"), ("1.0", "--skip"), ("nan", "--skip"), ("0.999", "at least 200")):
         (d1 / "P1R1_SK.result.json").write_text("{}")
         r = run(AN / "calc_series.py", "P1R1", "SK", "--file", "rec.dat", "--col", 5, "--units", "g/cm3", f"--skip={bad}", cwd=d1, ok=False)
@@ -439,7 +459,7 @@ def test_kfluct_cli(tmp):
     # (result-io-cli/F1): K rises by 20% over the record, the trend of the 20 short-window values
     # is significant (p 0.03) and the criteria of the reliability flag all pass (its own trend test
     # has p 0.09). Pinned, not moved by ADEPT_TEST_SEED: about 1 record in 12 is of this kind, and
-    # seed 149 was the one with the widest margins among the first 300. Should a numpy version
+    # seed 149 is one of those with the widest margins among seeds 1 to 300. Should a numpy version
     # draw other numbers for this seed, the next seed whose record is of this kind is used.
     seed, dd, keptd, reld, status = PINNED_DRIFT_SEED, None, None, None, ""
     for seed in range(PINNED_DRIFT_SEED, PINNED_DRIFT_SEED + 200):
@@ -494,8 +514,22 @@ def test_kfluct_statistics():
     check("kfluct value, slow mode: the 5-window K lies above the true K (window dependence, 3 to 12%)", 1.03 < bias < 1.12, f"mean K / true K {bias:.4f}")
     print(f"[info] slow mode: coverage of the TRUE K by the 5-window error bar: 68% interval {np.mean(np.abs(v[:, 0] - K0) < t68 * v[:, 1]):.3f}, "
           f"95% interval {np.mean(np.abs(v[:, 0] - K0) < t95 * v[:, 1]):.3f} (lower than nominal because of the window dependence)")
+    # The flag of the result file when the block criteria of adept_stats fail but the status is not
+    # "drifting": half of var(V) in a 300 ps mode. Measured on 200 such records: 80 to 85% fail the
+    # criteria without being called drifting (33 of 40 expected, binomial sd 2.4).
+    n_crit, same = 0, True
+    for _ in range(40):
+        d = tv(rng, n, slow_frac=0.5, tau_slow=3000.0)
+        f = kfluct_fields(d)
+        rel = A.function_reliability(d, lambda x: k_direct(x[:, 0], x[:, 1]))
+        status = f["convergence"]["status"]
+        same = same and f["err_reliable"] == (bool(rel["err_reliable"]) and status != "drifting")
+        n_crit += (not rel["err_reliable"]) and status != "drifting" and f["err_reliable"] is False
+    check("kfluct flag, strong slow mode: not reliable when the block criteria of adept_stats fail, also without 'drifting'",
+          same and n_crit >= 15, f"{n_crit} of 40 records fail the criteria without being called drifting; none of them is marked reliable")
     # 3. convergence curve on the same stationary records: flat within its noise. The first point is
-    #    the mean of 2 short windows and scatters by about 11% of K; 4 sd of the mean over 150 records.
+    #    the mean of 2 short windows; first minus last scatters by about 10% of K per record. The
+    #    check allows 4 standard deviations of the mean over 150 records.
     kf = lambda x: KF.k_fluct(x[:, 0], x[:, 1])  # noqa: E731
     curves = np.array([[c[1] for c in KF.window_mean_curve([kf(b) for b in np.array_split(d, 20)])] for d in recs[:150]])
     step = (curves[:, 0] - curves[:, -1]) / K0
@@ -611,7 +645,8 @@ def test_collect_series(tmp, mp, series):
               and abs(float(e["ci95"]) - 4.302653 * v.std(ddof=1) / math.sqrt(3)) < 1e-6 and e["n"] == "3")
         check(f"collect {b}: mean, std, sem, ci95 match a direct calculation", ok)
     # The p value is what ensemble_stats gives when it is told that the errors have 9 degrees of
-    # freedom. (Before, the check was p > 0.05, which a correct code fails for 1 record set in 20.)
+    # freedom. (Before, the check was p > 0.05 with the errors taken as exact; the audit found it
+    # failing for 3 of 20 seeds on correct code.)
     v1 = [vals[f"P1R{k}"]["value"] for k in (1, 2, 3)]
     e1 = [vals[f"P1R{k}"]["err_single"] for k in (1, 2, 3)]
     want = A.ensemble_stats(v1, e1, err_dof=[9, 9, 9])
@@ -791,6 +826,10 @@ def test_collect_rules(tmp):
           near(e["err_single_rms"], rms) and near(e["weighted_mean"], wm)
           and near(e["chi2_red"], (w * (np.array(vv) - wm) ** 2).sum() / 3) and near(e["scatter_ratio"], np.std(vv, ddof=1) / rms),
           f"rms {e['err_single_rms']}, weighted mean {e['weighted_mean']}, chi2_red {e['chi2_red']}")
+    rc, out = collect(g / "r3", g / "r1", g / "r2", g / "r0", "--out", c / "errs_out_b")
+    eb = ens_of(c / "errs_out_b")[0]
+    check("collect: the ensemble row does not depend on the order in which the files are found (same chi2_p, same every column)",
+          rc == 0 and eb == e and [x["pid"] for x in table(c / "errs_out_b" / "ADEPT2_results.csv")] == ["E3", "E1", "E2", "E0"], f"p {eb['chi2_p']} and {e['chi2_p']}")
     wr(g / "noerr", "E9", 1.05, err=None, meta=dict(META, base_pid="PE", replica="9"))
     rc, out = collect(g, "--out", c / "errs_out2")
     e = ens_of(c / "errs_out2")[0]
@@ -829,6 +868,16 @@ def test_collect_rules(tmp):
     check("collect: a run with valid false: n 4, n_invalid 1, mean of the four valid runs, row with valid = no and a blank value",
           rc == 0 and e["n"] == "4" and e["n_invalid"] == "1" and abs(float(e["mean"]) - 1.015) < 1e-9 and rows["P1R5"]["valid"] == "no"
           and rows["P1R5"]["value"] == "" and out.count("[WARN]") == 1 and "valid = no" in out)
+    # "valid": false counts even when the file holds a number (a producer that withdrew its value)
+    j = json.loads((c / "plain" / "P1R4" / "P1R4_DENSITY.result.json").read_text())
+    j.update(value=9.9, valid=False)
+    (c / "inv" / "P1R4" / "P1R4_DENSITY.result.json").write_text(json.dumps(j))
+    rc, out = collect(c / "inv", "--out", c / "inv_out3")
+    e = ens_of(c / "inv_out3")[0]
+    rows = {x["pid"]: x for x in table(c / "inv_out3" / "ADEPT2_results.csv")}
+    check("collect: a file with a number and \"valid\": false is an invalid run too: n 3, n_invalid 2, its number is neither averaged nor listed",
+          rc == 0 and (e["n"], e["n_invalid"]) == ("3", "2") and abs(float(e["mean"]) - 1.01) < 1e-9 and rows["P1R4"]["valid"] == "no"
+          and rows["P1R4"]["value"] == "" and "9.9" not in (c / "inv_out3" / "ADEPT2_results.csv").read_text(), f"n {e['n']}, mean {e['mean']}")
     shutil.rmtree(c / "inv" / "P1R1")
     shutil.rmtree(c / "inv" / "P1R2")
     shutil.rmtree(c / "inv" / "P1R3")
@@ -913,11 +962,12 @@ def test_collect_rules(tmp):
           out.count("[WARN] seed check") == 2 and "S3 DENSITY (seed 13, applied 99)" in out and "S4 DENSITY (seed 14, applied none)" in out
           and ens_of(c / "seed_out")[0]["flags"] == "seed" and ens_of(c / "seed_out")[0]["n"] == "5")
     ms = tmp / "map_seed.csv"
-    ms.write_text("PID,BASE_PID,REPLICA,SEED\nS1,PS,1,777\nS2,PS,2,12\nS5,PS,5,\n")
+    ms.write_text("PID,BASE_PID,REPLICA,SEED\nS1,PS,1,777\nS2,PS,2,12\nS4,PS,4,\nS5,PS,5,\n")
     rc, out = collect(g, "--replicas", ms, "--out", c / "seed_out2")
     rows = table(c / "seed_out2" / "ADEPT2_results.csv")
     check("collect: the seed of the map is compared with the seed applied too (map 777, applied 11 -> differs)",
           rows[0]["seed"] == "777" and rows[0]["seed_check"] == "differs" and rows[1]["seed_check"] == "ok" and rows[4]["seed"] == "")
+    check("collect: a blank seed in the map leaves the seed of the run record in place", rows[3]["seed"] == "14" and rows[3]["seed_check"] == "not_applied")
 
     # --- record length (gaps: runs of different record length averaged together)
     g = c / "length"
@@ -943,6 +993,8 @@ def test_collect_rules(tmp):
     r0 = table(o / "ADEPT2_results.csv")[0] if rc == 0 else {}
     check("collect, map with BOM, CRLF, lower-case header and spaces: read (base PX, replica 1, seed 101)",
           rc == 0 and (r0.get("base_pid"), r0.get("replica"), r0.get("seed")) == ("PX", "1", "101"), out[:100])
+    check("collect: a map that names another base polymer than the run record: the map is used and a WARNING says so for each file",
+          out.count("the replica map says base PX") == 5 and "the run record in" in out and "says base P1, replica 1. The map is used" in out)
     rc, out, o = with_map('SEED,"REPLICA","BASE_PID",PID\n' + "".join(f'{100 + k},{k},"PX","P1R{k}"\n' for k in range(1, 6)), "map_order.csv")
     r0 = table(o / "ADEPT2_results.csv")[0] if rc == 0 else {}
     check("collect, map with the columns in another order and quoted cells: read by column name",

@@ -297,7 +297,9 @@ def ensembles(rows, rep_map, warn):
         g = groups[key]
         base, prop = key[0], key[1]
         name = f"{base} {prop}"
-        good = [r for r in g if r["valid"]]
+        # in PID order, so that no number of the row depends on the order in which the files were found
+        # (the p value with err_dof comes from a fixed-seed simulation that follows the order of the runs)
+        good = sorted((r for r in g if r["valid"]), key=lambda r: (r["pid"], r["file"]))
         flags = []
         errs = [r["err_single"] for r in good]
         dofs = [r["err_dof"] for r in good]
