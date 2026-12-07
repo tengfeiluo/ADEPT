@@ -1,0 +1,16 @@
+# Heating ramp of eq1 (100 to 1000 K, 1 ns, 16 processors) from the built cell, diag3b.in (cluster 16248836).
+# topo15 = ester restraints as dihedral terms of the topology (K = 15 kcal/mol); off = no restraints.
+# Counter: heavy-atom bonds above 40 kcal/mol. Chain temperatures from compute temp/chunk every 2000 steps.
+=== BG10_off: hot-bond events 1; DONE at step 1020000; 
+TRIGGER 1 at step 822098
+  chain temperatures at step 1020000: 817 863 838 839 842 839 K, hottest/coldest 1.06
+  largest hottest/coldest after step 200000: 1.20 at step 426000 (370 to 444 K)
+=== BG10_topo15: hot-bond events 0; DONE at step 1020000; [STRUCT] restraint energy of the built cell: 9.02060174544977 kcal/mol for 300 dihedrals (stop above 4500)
+  chain temperatures at step 1020000: 797 814 848 850 821 833 K, hottest/coldest 1.07
+  largest hottest/coldest after step 200000: 1.27 at step 380000 (315 to 399 K)
+=== BG14_off: hot-bond events 0; DONE at step 1020000; 
+  chain temperatures at step 1020000: 863 872 871 848 798 884 K, hottest/coldest 1.11
+  largest hottest/coldest after step 200000: 1.23 at step 580000 (468 to 576 K)
+=== BG14_topo15: hot-bond events 0; DONE at step 1020000; [STRUCT] restraint energy of the built cell: 61.833200161172 kcal/mol for 396 dihedrals (stop above 5940)
+  chain temperatures at step 1020000: 851 841 829 842 778 832 K, hottest/coldest 1.09
+  largest hottest/coldest after step 200000: 1.22 at step 624000 (490 to 600 K)

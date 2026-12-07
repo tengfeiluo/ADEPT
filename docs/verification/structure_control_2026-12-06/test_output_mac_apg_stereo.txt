@@ -48,16 +48,22 @@ PASS  PEO: 30 units, no atoms on top of each other, no bond through a ring  clos
 PASS  PCTFE: 30 units, no atoms on top of each other, no bond through a ring  closest at placement 1.51 A; []
 PASS  restraint file, cis-polybutadiene: 6 dihedrals, each already within 40 degrees of its target  {'double bond': 6}, largest deviation 6 degrees
 PASS  restraint check file, cis-polybutadiene: restraint energy of the built chain 0.2 kcal/mol, far below the stop limit 90    "quit 1"
+PASS  restraint guard and remove files, cis-polybutadiene: stop on a structure without the restraint types; the remove file deletes the terms  delete_bonds all dihedral ${structT0}*${structT1} remove
 PASS  restraint file, trans-polybutadiene: 6 dihedrals, each already within 40 degrees of its target  {'double bond': 6}, largest deviation 5 degrees
 PASS  restraint check file, trans-polybutadiene: restraint energy of the built chain 0.1 kcal/mol, far below the stop limit 90    "quit 1"
+PASS  restraint guard and remove files, trans-polybutadiene: stop on a structure without the restraint types; the remove file deletes the terms  delete_bonds all dihedral ${structT0}*${structT1} remove
 PASS  restraint file, nylon 6: 6 dihedrals, each already within 40 degrees of its target  {'secondary amide': 6}, largest deviation 9 degrees
 PASS  restraint check file, nylon 6: restraint energy of the built chain 0.5 kcal/mol, far below the stop limit 90    "quit 1"
+PASS  restraint guard and remove files, nylon 6: stop on a structure without the restraint types; the remove file deletes the terms  delete_bonds all dihedral ${structT0}*${structT1} remove
 PASS  restraint file, PET: 11 dihedrals, each already within 40 degrees of its target  {'ester': 11}, largest deviation 31 degrees
 PASS  restraint check file, PET: restraint energy of the built chain 2.4 kcal/mol, far below the stop limit 165    "quit 1"
+PASS  restraint guard and remove files, PET: stop on a structure without the restraint types; the remove file deletes the terms  delete_bonds all dihedral ${structT0}*${structT1} remove
 PASS  restraint file, PC (carbonates stay free): 1 dihedrals, each already within 40 degrees of its target  {'ester': 1}, largest deviation 2 degrees
 PASS  restraint check file, PC (carbonates stay free): restraint energy of the built chain 0.0 kcal/mol, far below the stop limit 15    "quit 1"
+PASS  restraint guard and remove files, PC (carbonates stay free): stop on a structure without the restraint types; the remove file deletes the terms  delete_bonds all dihedral ${structT0}*${structT1} remove
 PASS  restraint file, PE: 0 dihedrals, each already within 40 degrees of its target  {}, largest deviation 0 degrees
 PASS  restraint check file, PE: restraint energy of the built chain 0.0 kcal/mol, far below the stop limit 0  # right after the restraints: the built cell must be in the 
+PASS  restraint guard and remove files, PE: comments only  # hold of eq2: removes the restraint terms from the topology (their tw
 [STRUCT] PACKTEST: cell accepted at placement 4 (density 0.01 g/cm3, no two chains closer than 2 A, no bond through a ring)
 [STRUCT] PACKTEST: check of the cell: PARTIAL
 PASS  packing: placements with chains in contact or a bond through a ring are thrown away  4 placements tried

@@ -356,6 +356,34 @@ on four processors and the eq1 data file read back both carry the terms; the rem
 exactly the restraint dihedrals (cis-PI 8886 to 8610) and a second call none; and the guard stops
 LAMMPS (exit code 1) on a cell read without the restraint types.
 
+The heating ramp that failed with `fix restrain`, repeated from the built cell with the new terms
+(`diag3b.in`, 16 processors, K = 15 kcal/mol; the counter is over heavy-atom bonds; `diag3b_test.txt`):
+
+| | PVAc, no restraints | PVAc, 300 ester terms | PLA, no restraints | PLA, 396 ester terms |
+|---|---|---|---|---|
+| Bonds above 40 kcal/mol in the ramp | 1 (40.7 kcal/mol, step 822,098) | 0 | 0 | 0 |
+| Hottest / coldest chain at the end of the ramp | 1.06 | 1.07 | 1.11 | 1.09 |
+| Largest hottest / coldest chain after step 200,000 | 1.20 | 1.27 | 1.23 | 1.22 |
+
+(With `fix restrain` the same ramp gave 200 and 82 such bonds and one chain at 2696 K.) A first
+version of this test counted over all bonds and returned a constant or infinite bond energy from the
+first step, with and without restraints; the cause was not followed up (the bonds to hydrogen are
+switched off by SHAKE, which is my reading), and that version is not kept.
+
+Production runs with the new terms, at the checkpoint after the ramp (1000 K, step 1,070,000;
+`early4.csv`, `chainT4_1070000.csv`), from the three clusters of section 7:
+
+| Runs | Cells | Restrained elements in their target form | Hottest / coldest chain |
+|---|---|---|---|
+| default setting, polymers with marked double bonds (cis-PI and cis-PBD in two spellings each, trans-PBD) | 5 | 1632 of 1632 double bonds | 1.04 to 1.21 |
+| default setting, no restrained group (PIB, PS) | 2 | | 1.08, 1.08 |
+| `all`, the five double-bond cells | 5 | 1632 of 1632 double bonds | 1.05 to 1.13 |
+| `all`, ester cells (PMMA, PEMA, PnBA, PVAc, PLA, PMA, PMMA with meso 0.2) | 7 | 1848 of 1848 esters Z | 1.07 to 1.21 |
+| `all`, PA6 | 1 | 192 of 192 amides trans | 1.11 |
+| default setting, RESP cis-PBD | 1 | 360 of 360 double bonds | 1.10 |
+
+All 21 cells are inside the range of the 50 unrestrained cells of the earlier table (1.04 to 1.23).
+
 ## 6. Anneal at 1000 K with and without restraints
 
 Runs in progress on OSPool (December 6, 2026); this section is filled in when they finish.
@@ -379,6 +407,18 @@ Runs in progress on OSPool (December 6, 2026); this section is filled in when th
 - **Restraints act only while the cell is hot** (eq1, and eq2 to the end of the ramp). Later
   property stages run without them. A stage that heats well above the Tg scan range would need
   them again; the standing check does not run after the property stages.
+- **The restraints are part of the topology while they are on.** `<pid>_eq1.data`, the eq1 restart
+  files and the eq2 restart files up to the end of the ramp hold the restraint dihedrals, and their
+  energy is in `edihed`. After the removal the equilibrated files of a restrained polymer still
+  list two more dihedral types than the built cell (coefficients present, no dihedral uses them).
+  A tool that reads the number of dihedral types from the built cell and applies it to the
+  equilibrated one would be off by two; nothing in the pipeline does.
+- **The restraint setting has to be the same for the build, eq1 and eq2 of a run.** A cell built
+  with restraints and continued with `ADEPT_STRUCTURE_RESTRAIN=off` (or the reverse) stops at the
+  guard. A cell built with a tree up to a8fe67e has a restraint file in the `fix restrain` form;
+  LAMMPS stops with a message and the cell has to be built again.
+- **Only 0 and 180 degrees can be held** (cis or trans, Z or E). That covers every element the
+  check knows; a restraint at another angle would need a third dihedral type.
 - **Carbonates, carbamates and ureas are not restrained** and their Z/E populations are those of
   the force field (10 to 23% E in carbonates after equilibration, step 1 report). They are reported
   and do not fail a run unless a limit is set.
