@@ -1,0 +1,33 @@
+# Diagnostic: phase 2 of eq1 (NVT 100 -> 1000 K) with the structure restraints, stopping where forces blow up.
+log             diag_${name}_${copy}.log
+read_restart    ${name}_eq1_20000.rst
+include         ${name}_structure_restraints.inc
+neighbor        3.0 bin
+neigh_modify    delay 0
+compute         AL all angle/local theta
+compute         AMX all reduce max c_AL inputs local
+variable        fm equal fmax
+variable        am equal c_AMX
+thermo          200
+thermo_style    custom step temp pe eangle edihed f_STRUCT fmax c_AMX
+thermo_modify   flush yes
+timestep        1.0
+fix             SHAKE1 all shake 1e-4 1000 0 m 1.0
+fix             NVT2 all nvt temp 100 1000 100.0
+variable        n loop 300
+label           top
+fix             HALT all halt 1 v_fm > 1500 error continue
+fix             HALTA all halt 1 v_am > 172 error continue
+run             1020000 upto start 20000 stop 1020000
+unfix           HALT
+unfix           HALTA
+if              "$(step) >= 1020000" then "jump SELF done"
+print           "TRIGGER ${n} at step $(step)"
+dump            D all custom 1 win_${name}_${copy}.dump id mol type x y z fx fy fz
+dump_modify     D sort id
+run             200 start 20000 stop 1020000
+undump          D
+next            n
+jump            SELF top
+label           done
+print           "DONE at step $(step)"

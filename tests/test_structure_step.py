@@ -209,6 +209,23 @@ def test_populations(root):
     p, rec = run(root, "X8", "eq2", carbonate_max=0.2)
     check("checked again with the same limit: stored outcome reused, still exit code 3",
           p.returncode == S.EXIT_FAIL and "already checked" in p.stdout, f"exit {p.returncode}")
+    # bond lengths: the eq1 cell (1000 K) has its own, wider limit
+    e, x, b = T.butene(True)
+    place(root, "X9", "build", T.write_data("step_bond_built", e, x, b))
+    far = T.write_data("step_bond_far", e, x, b, r0={0: 1.10})             # that bond is 1.50 A long
+    place(root, "X9", "eq1", far)
+    place(root, "X9", "eq2", far)
+    run(root, "X9", "build")
+    p, rec = run(root, "X9", "eq1")
+    w = " | ".join(rec["details"]["warnings"]) if rec else ""
+    check("a bond 0.40 A from its force-field length in the eq1 cell (1000 K): pass, reported",
+          p.returncode == 0 and rec["value"] == 1.0 and "hot cell: fails above 0.6 A" in w
+          and rec["details"]["rule"]["bond_dev_fail"] == 0.6, f"exit {p.returncode}; {w}")
+    p, rec = run(root, "X9", "eq2")
+    fl = " | ".join(rec["details"]["failures"]) if rec else ""
+    check("the same bond after eq2 (300 K): fail, exit code 3",
+          p.returncode == S.EXIT_FAIL and "1 bond(s) more than 0.3 A" in fl and rec["details"]["rule"]["bond_dev_fail"] == 0.3,
+          f"exit {p.returncode}; {fl}")
 
 
 def test_no_smiles_and_rings(root):
@@ -277,7 +294,8 @@ def main():
         root = Path(tmp) / "run"
         root.mkdir()
         (root / "SMILES.csv").write_text("PID,SMILES\nX1,*C/C=C\\C*\nX2,*CC=CC*\nX3,*CC(*)Cl\nX4,*CC(*)Cl\n"
-                                         "X7,*CCCCCC(=O)N*\nX8,*Oc1ccc(cc1)C(C)(C)c1ccc(cc1)OC(*)=O\n")
+                                         "X7,*CCCCCC(=O)N*\nX8,*Oc1ccc(cc1)C(C)(C)c1ccc(cc1)OC(*)=O\n"
+                                         "X9,*C/C=C\\C*\n")
         test_double_bonds(root, rng)
         test_stereocenters(root)
         test_populations(root)

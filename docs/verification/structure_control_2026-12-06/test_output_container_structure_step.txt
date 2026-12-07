@@ -17,6 +17,8 @@ PASS  the same cell after eq2 (300 K): fail, exit code 3  exit 3; secondary amid
 PASS  polycarbonate with one of two carbonate torsions E after eq2: pass, reported  exit 0; carbonate: 1 of 2 not Z (50.0%)
 PASS  with ADEPT_CARBONATE_E_MAX=0.2 the stored outcome is not reused and the stage fails  exit 3; carbonate: 1 of 2 not Z (50.0%)
 PASS  checked again with the same limit: stored outcome reused, still exit code 3  exit 3
+PASS  a bond 0.40 A from its force-field length in the eq1 cell (1000 K): pass, reported  exit 0; 1 bond(s) more than 0.3 A from the force-field length (hot cell: fails above 0.6 A)
+PASS  the same bond after eq2 (300 K): fail, exit code 3  exit 3; 1 bond(s) more than 0.3 A from the force-field length
 PASS  PID without a SMILES: rings and sanity only, status PARTIAL, value empty, exit code 0  exit 0
 PASS  a bond through a ring after equilibration: fail, exit code 3  exit 3; ring spearing: 1 bond(s) pass through a ring
 PASS  structure file missing: exit code 3, no result file  exit 3

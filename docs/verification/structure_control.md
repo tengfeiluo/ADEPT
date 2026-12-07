@@ -112,12 +112,15 @@ What fails at which stage:
 |---|---|---|---|
 | Topology, marked double bonds, marked stereocenters, tacticity | fail | fail | fail |
 | Stereocenter inverted, or double bond changed, since the build | | fail | fail |
-| Bond through a ring, net charge, bond lengths, contacts | fail | fail | fail |
+| Bond through a ring, net charge, contacts | fail | fail | fail |
+| A bond more than 0.30 A from its force-field length | fail | reported; fails above 0.60 A | fail |
 | Cis amides above 2%, E esters above 5% | fail | reported | fail |
 | Carbonates, carbamates, ureas not Z | reported | reported | reported (fail with `ADEPT_CARBONATE_E_MAX`) |
 
 The eq1 cell is at 1000 K, where the amide and ester populations are not those of the material, so
-they cannot fail that stage. Carbonates have no limit because nothing holds them and the force field
+they cannot fail that stage. The same holds for bond lengths: at 1000 K about one cell in twenty has
+a bond 0.30 to 0.39 A from its force-field length at a given instant (section 5.4), so the eq1 cell
+has a wider limit that only catches a structure that has come apart. Carbonates have no limit because nothing holds them and the force field
 populates both forms (section 6).
 
 ### 2.5 Settings
@@ -144,9 +147,9 @@ OSPool container (`test_output_*.txt` in the output folder).
 
 | Test file | Checks | What has a known answer |
 |---|---|---|
-| `tests/test_check_structure.py` | 107 | hand-typed cis and trans 2-butene, (R)- and (S)-2-fluorobutane, a zigzag vinyl chain with chosen sides, a ring with a bond through it; RDKit-built oligomers with stereochemistry chosen unit by unit |
+| `tests/test_check_structure.py` | 109 | hand-typed cis and trans 2-butene, (R)- and (S)-2-fluorobutane, a zigzag vinyl chain with chosen sides, a ring with a bond through it; RDKit-built oligomers with stereochemistry chosen unit by unit |
 | `tests/test_apg_stereo.py` | 63 | chains grown by the control with a stand-in for pysimm (the placement is the same code); the independent checker must find the planned double bonds, dyads, trans amides and Z esters, with no contact and no threaded ring; open linking atoms turned inside out on purpose must be turned back; the restraint file must name the right atoms; packing must reject cells in contact |
-| `tests/test_structure_step.py` | 28 | a small pipeline folder with a built cell that is right and "equilibrated" cells with one double bond turned, one stereocenter inverted, one amide turned cis (passes at eq1, fails at eq2), one carbonate torsion turned E (passes; fails with a limit), or a bond through a ring: exit codes, result files, stored outcome, the shell hook under `set -e` |
+| `tests/test_structure_step.py` | 30 | a small pipeline folder with a built cell that is right and "equilibrated" cells with one double bond turned, one stereocenter inverted, one amide turned cis (passes at eq1, fails at eq2), one carbonate torsion turned E (passes; fails with a limit), one bond 0.40 A from its length (passes at eq1, fails at eq2), or a bond through a ring: exit codes, result files, stored outcome, the shell hook under `set -e` |
 
 The builder and the checker share only the reading of the SMILES (which atom is which); the
 measurement from coordinates in the checker was verified against hand-built structures in step 1.
@@ -241,6 +244,18 @@ E (25.5%) against the 5% ester limit. Carbonates are not restrained, the cell is
 found 10 to 23% E in the equilibrated pilot cells, so this is the force field's population and not a
 build error. The rule was changed (section 2.4): populations cannot fail the 1000 K stage, and
 carbonates, carbamates and ureas are reported without a limit unless one is set.
+
+### 5.4 Bond lengths at 1000 K
+
+The 0.30 A bond-length limit is safe at 300 K but not at the anneal temperature. In 69 cells read from
+the checkpoint after the ramp (1000 K, 0.1 atm, step 1,070,000; 50 unrestrained, 19 restrained), the
+bond farthest from its force-field length was 0.19 to 0.29 A away in 65 cells and beyond 0.30 A in
+four: PIB 0.36 A and PCTFE 0.31 A (both unrestrained), PMA 0.36 A and PMMA 0.39 A (ester restraints).
+All are backbone C-C bonds, and crowded backbones have the most bonds beyond 0.20 A (PCTFE 42, PMMA 15
+to 21, PIB 14 to 18, against 0 to 2 in PPO, PEO and PA6). With the 0.30 A limit about one run in
+twenty could stop at the eq1 check for a thermal fluctuation. The eq1 cell therefore has its own limit
+(0.60 A, `BOND_DEV_FAIL_HOT`): bonds beyond 0.30 A are reported there, and the 0.30 A limit applies
+again after eq2. No run in this work was stopped by the old limit.
 
 ## 6. Anneal at 1000 K with and without restraints
 

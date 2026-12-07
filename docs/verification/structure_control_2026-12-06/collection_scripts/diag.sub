@@ -1,0 +1,25 @@
+universe = container
+container_image = osdf:///ospool/ap40/data/tengfei.luo/containers/adept-v4.sqsh
+initialdir = /home/tengfei.luo/ADEPT2_diag
+preserve_relative_paths = True
+should_transfer_files   = YES
+when_to_transfer_output = ON_EXIT
++ProjectName = "ND_Luo"
++JobDurationCategory = "Medium"
+requirements = (HAS_SINGULARITY == true) && (Microarch == "x86_64-v3" || Microarch == "x86_64-v4") && !regexp("CRUSH", Machine)
+executable = diag.sh
+arguments  = $(name) $(copy)
+output = Log_Files/diag.$(name).$(copy).out
+error  = Log_Files/diag.$(name).$(copy).err
+log    = Log_Files/diag.log
+request_cpus   = 16
+request_memory = 8GB
+request_disk   = 4GB
+transfer_input_files = diag.in, in
+transfer_output_files = diag_$(name)_$(copy).tgz
+queue name,copy from (
+BG10,1
+BG10,2
+BG14,1
+BG14,2
+)

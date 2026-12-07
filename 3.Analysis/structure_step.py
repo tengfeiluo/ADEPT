@@ -161,7 +161,8 @@ def run_stage(root, pid, stage, smiles_file="", force=False, quiet=False):
     lim = os.environ.get("ADEPT_CARBONATE_E_MAX", "").strip()
     CS.CARBONATE_E_MAX = float(lim) if lim else None
     rule = {"amide_cis_max": CS.AMIDE_CIS_MAX, "ester_e_max": CS.ESTER_E_MAX, "carbonate_e_max": CS.CARBONATE_E_MAX,
-            "hot": stage in HOT_STAGES}
+            "hot": stage in HOT_STAGES,
+            "bond_dev_fail": CS.BOND_DEV_FAIL_HOT if stage in HOT_STAGES else CS.BOND_DEV_FAIL}
     if res.is_file() and not force:
         try:
             old = A.read_result(res)

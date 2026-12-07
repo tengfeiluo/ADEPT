@@ -596,6 +596,14 @@ def test_sanity():
     bd = r["sanity"]["bonds"]
     check("a bond 0.40 A from its force-field length", bd["n_dev_gt_fail"] == 1 and abs(bd["max_abs_dev"] - 0.401) < 0.01
           and r["status"] == "FAIL", f"max dev {bd['max_abs_dev']:.3f}")
+    r = run_check("*C/C=C\\C*", write_data("san_stretch", e, x, b, r0={0: 1.10}), hot=True)
+    check("the same bond in a hot cell (anneal temperature): reported, not a failure", r["status"] == "PASS" and
+          any("1 bond(s) more than 0.3 A" in w and "hot cell: fails above 0.6 A" in w for w in r["warnings"]),
+          f"{r['status']}, {r['warnings']}")
+    r = run_check("*C/C=C\\C*", write_data("san_stretch_far", e, x, b, r0={0: 0.85}), hot=True)
+    check("a bond 0.65 A from its force-field length fails in a hot cell too", r["status"] == "FAIL" and
+          r["sanity"]["bonds"]["n_dev_gt_fail_hot"] == 1 and any("more than 0.6 A" in f for f in r["failures"]),
+          f"{r['status']}, {r['failures']}")
     r = run_check("*C/C=C\\C*", write_data("san_ok", e, x, b))
     check("clean cis-2-butene passes every sanity limit", r["status"] == "PASS" and r["sanity"]["bonds"]["max_abs_dev"] < 1e-4
           and r["sanity"]["contacts"]["n_below_fail"] == 0 and r["sanity"]["sp2_carbons"]["n_pyramidal"] == 0)

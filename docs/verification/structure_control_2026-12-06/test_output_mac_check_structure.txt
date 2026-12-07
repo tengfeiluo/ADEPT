@@ -93,6 +93,8 @@ PASS  limits by group: amide 2%, ester 5%, carbonate, carbamate and urea none
 PASS  imide ring: amide bonds inside the ring are skipped, nothing fails  [('tertiary amide (in a ring, not measured)', 0, 4)], PASS
 PASS  net charge +0.05 reported and failed  +0.0500
 PASS  a bond 0.40 A from its force-field length  max dev 0.401
+PASS  the same bond in a hot cell (anneal temperature): reported, not a failure  PASS, ['1 bond(s) more than 0.3 A from the force-field length (hot cell: fails above 0.6 A)']
+PASS  a bond 0.65 A from its force-field length fails in a hot cell too  FAIL, ['1 bond(s) more than 0.6 A from the force-field length']
 PASS  clean cis-2-butene passes every sanity limit  
 PASS  two overlapping molecules: close contacts fail  15 contacts, closest 0.32
 PASS  pyramidal sp2 carbon is noted  1

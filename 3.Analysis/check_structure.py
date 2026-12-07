@@ -48,8 +48,10 @@ the meso fraction is inconsistent with the tacticity target (exact binomial test
 AMIDE_CIS_MAX of the secondary amides are cis, more than ESTER_E_MAX of the esters are E, any ring
 is speared, or a sanity limit is exceeded. Carbonates, carbamates and ureas are counted and reported
 but have no limit unless CARBONATE_E_MAX is set. With --hot (a cell at the anneal temperature) the
-amide and ester populations are reported and do not fail the cell. Limits are the constants below
-and can be changed on the command line.
+amide and ester populations are reported and do not fail the cell, and the bond-length limit is
+BOND_DEV_FAIL_HOT instead of BOND_DEV_FAIL (at 1000 K about one cell in twenty has a bond 0.30 to 0.39 A
+from its force-field length at a given instant; the hot limit only catches a structure that has come
+apart). Limits are the constants below and can be changed on the command line.
 
 Needs RDKit for the SMILES target. Without RDKit (or without --smiles) only parts (d) and (e) run
 and the status is PARTIAL. No numpy. The data file must be atom_style full with an orthogonal box.
@@ -80,6 +82,7 @@ SCHEMA = "adept2-structure-check-1"
 # ---- limits (see the rules in the module text)
 CHARGE_TOL = 0.01          # |net charge| above this fails, e
 BOND_DEV_FAIL = 0.30       # a bond this far from its force-field length fails, Angstrom
+BOND_DEV_FAIL_HOT = 0.60   # the same limit for a cell at the anneal temperature (--hot)
 BOND_DEV_WARN = 0.20       # counted and reported
 CONTACT_FAIL = 0.90        # two atoms that are not bonded neighbors closer than this fail, Angstrom
 RESTRAIN_K = 15.0          # kcal/mol: a restrained torsion costs 2K in the opposite form
@@ -349,6 +352,7 @@ def sanity(st):
                     "max_abs_dev": abs(devs[0][0]) if devs else None,
                     "n_dev_gt_warn": sum(abs(x[0]) > BOND_DEV_WARN for x in devs),
                     "n_dev_gt_fail": sum(abs(x[0]) > BOND_DEV_FAIL for x in devs),
+                    "n_dev_gt_fail_hot": sum(abs(x[0]) > BOND_DEV_FAIL_HOT for x in devs),
                     "worst": [{"atoms": [x[1], x[2]], "elements": st.elem[x[1]] + "-" + st.elem[x[2]],
                                "r0": x[3], "dev": x[0]} for x in devs[:5]]}
     # close contacts between atoms that are not 1-2 or 1-3 neighbors
@@ -1015,8 +1019,15 @@ def verdict(rep, hot=False):
     if sa:
         if abs(sa["net_charge"]) > CHARGE_TOL:
             fails.append(f"net charge {sa['net_charge']:+.4f} e")
-        if sa["bonds"]["n_dev_gt_fail"]:
-            fails.append(f"{sa['bonds']['n_dev_gt_fail']} bond(s) more than {BOND_DEV_FAIL} A from the force-field length")
+        n_far = sa["bonds"]["n_dev_gt_fail"]
+        n_far_hot = sa["bonds"].get("n_dev_gt_fail_hot", n_far)
+        if hot and n_far_hot:
+            fails.append(f"{n_far_hot} bond(s) more than {BOND_DEV_FAIL_HOT} A from the force-field length")
+        elif hot and n_far:
+            warns.append(f"{n_far} bond(s) more than {BOND_DEV_FAIL} A from the force-field length "
+                         f"(hot cell: fails above {BOND_DEV_FAIL_HOT} A)")
+        elif n_far:
+            fails.append(f"{n_far} bond(s) more than {BOND_DEV_FAIL} A from the force-field length")
         elif sa["bonds"]["n_dev_gt_warn"]:
             warns.append(f"{sa['bonds']['n_dev_gt_warn']} bond(s) more than {BOND_DEV_WARN} A from the force-field length")
         if sa["contacts"]["n_below_fail"]:
