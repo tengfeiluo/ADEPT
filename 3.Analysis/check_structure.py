@@ -1028,7 +1028,8 @@ def verdict(rep, hot=False):
 
 def restraint_terms(keep, kinds=None):
     """Dihedrals that hold the elements with a high barrier in the form the SMILES gives them:
-    a list of (kind, (i, j, k, l), phi0) with atom ids of the data file. Double bonds with a cis or
+    a list of (kind, (i, j, k, l), phi) with atom ids of the data file and phi the dihedral angle to
+    hold (cis = 0, trans = 180; write_restraints turns it into what LAMMPS takes). Double bonds with a cis or
     trans mark, secondary amides (trans) and esters (Z) by default. Carbonates, carbamates and
     ureas are left free: both forms of them are populated at room temperature."""
     kinds = RESTRAIN_KINDS if kinds is None else kinds
@@ -1048,10 +1049,26 @@ def restraint_terms(keep, kinds=None):
     return out
 
 
+# What LAMMPS takes as the angle argument of "fix restrain dihedral" for a restraint whose minimum is at
+# the dihedral angle phi (cis = 0, trans = 180, the convention of this file and of dihedral_style charmm):
+# phi + 180. Measured on LAMMPS 22 Jul 2025 Update 4 (the adept-v4 container) with four atoms: with the
+# argument 0 the energy is 0 for trans and 2K for cis. The LAMMPS documentation says the opposite ("the
+# energy is minimized when the dihedral angle equals phi0"), so this is tested again in every run: see
+# the check file written by write_restraints and docs/verification/structure_control.md.
+LAMMPS_RESTRAIN_SHIFT = 180.0
+
+
 def write_restraints(terms, path, k=None, fix_id="STRUCT"):
     """LAMMPS include file with one fix restrain for all terms; a comment only when there are none,
-    so that the include line can always stay in the input. Energy of one term: K[1 + cos(phi - phi0 - 180)],
-    zero in the target form and 2K in the opposite one."""
+    so that the include line can always stay in the input. terms: (kind, atoms, phi) with phi the
+    dihedral angle to hold (cis = 0, trans = 180). Energy of one term: K[1 - cos(angle - phi)], zero in
+    the target form and 2K in the opposite one.
+
+    Next to it, <path>.check: an include file for the start of eq1 that evaluates the restraint energy
+    of the built cell and stops LAMMPS when it is above K per dihedral (on average). In the built cell
+    every restrained dihedral is in its target form, so the energy is near zero; an energy near 2K per
+    dihedral means the restraints would drive the structure into the opposite form (wrong angle
+    convention, or a file that belongs to another cell)."""
     k = RESTRAIN_K if k is None else k
     by = Counter(t[0] for t in terms)
     lines = ["# Written by 3.Analysis/check_structure.py. Dihedral restraints that hold double bonds, amides and",
@@ -1060,12 +1077,28 @@ def write_restraints(terms, path, k=None, fix_id="STRUCT"):
              f"K = {k:g} kcal/mol"]
     if terms:
         lines.append(f"fix {fix_id} all restrain &")
-        for n, (_kind, (a, b, c, d), phi0) in enumerate(terms):
-            lines.append(f"  dihedral {a} {b} {c} {d} {k:g} {k:g} {phi0:g}" + (" &" if n < len(terms) - 1 else ""))
+        for n, (_kind, (a, b, c, d), phi) in enumerate(terms):
+            arg = (phi + LAMMPS_RESTRAIN_SHIFT) % 360.0
+            lines.append(f"  dihedral {a} {b} {c} {d} {k:g} {k:g} {arg:g}" + (" &" if n < len(terms) - 1 else ""))
         lines.append(f"fix_modify {fix_id} energy yes")
     with open(path, "w") as fh:
         fh.write("\n".join(lines) + "\n")
-    return {"file": str(path), "n": len(terms), "by_kind": dict(by), "k": k, "fix_id": fix_id}
+    emax = k * len(terms)
+    chk = ["# Written by 3.Analysis/check_structure.py with the restraint file. Included once, at the start of eq1,",
+           "# right after the restraints: the built cell must be in the form the restraints hold."]
+    if terms:
+        chk += [f"variable structE equal f_{fix_id}",
+                "run 0",
+                f'print "[STRUCT] restraint energy of the built cell: ${{structE}} kcal/mol for {len(terms)} dihedrals '
+                f'(stop above {emax:g})"',
+                f'if "${{structE}} > {emax:g}" then &',
+                f'  "print \'ERROR: the structure restraints do not fit the built cell (energy ${{structE}} kcal/mol, '
+                f'limit {emax:g}): they would turn the restrained groups into the opposite form\'" &',
+                '  "quit 1"']
+    with open(str(path) + ".check", "w") as fh:
+        fh.write("\n".join(chk) + "\n")
+    return {"file": str(path), "check_file": str(path) + ".check", "n": len(terms), "by_kind": dict(by), "k": k,
+            "fix_id": fix_id, "lammps_angle_shift": LAMMPS_RESTRAIN_SHIFT, "energy_limit_built_cell": emax}
 
 
 def check(smiles, data, reference=None, tacticity="atactic", cap="auto", periodic="auto", name="",

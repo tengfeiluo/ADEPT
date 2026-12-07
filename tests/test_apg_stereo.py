@@ -268,19 +268,28 @@ def test_restraints():
         text = inc.read_text()
         rows = [ln.split() for ln in text.splitlines() if ln.strip().startswith("dihedral")]
         st = CS.Structure(str(path))
-        off = 0.0
+        off, e_sum = 0.0, 0.0
         for r in rows:
             i, j, k, l = (int(v) for v in r[1:5])
             phi = CS.dihedral_deg(st.d(i, j), st.d(j, k), st.d(k, l))
-            off = max(off, abs((phi - float(r[7]) + 180.0) % 360.0 - 180.0))
+            # the angle LAMMPS takes is the angle to hold plus 180 (measured, see LAMMPS_RESTRAIN_SHIFT)
+            off = max(off, abs((phi - (float(r[7]) - 180.0) + 180.0) % 360.0 - 180.0))
+            # energy of the term as LAMMPS computes it, K[1 + cos(phi - argument)], in the built chain
+            e_sum = e_sum + float(r[5]) * (1.0 + math.cos(math.radians(phi - float(r[7]))))
         ok = rep["restraints"]["n"] == n_want == len(rows) and off < 40.0
+        chk = Path(str(inc) + ".check").read_text()
         if kind:
-            ok = ok and rep["restraints"]["by_kind"] == {kind: n_want} and all(float(r[7]) == phi_want for r in rows) \
+            ok = ok and rep["restraints"]["by_kind"] == {kind: n_want} \
+                and all(float(r[7]) == (phi_want + 180.0) % 360.0 for r in rows) \
                 and text.count("fix STRUCT all restrain") == 1 and "fix_modify STRUCT energy yes" in text
+            ok_chk = "run 0" in chk and f"> {15 * n_want:g}" in chk and "quit 1" in chk and e_sum < 0.25 * 15 * n_want
         else:
             ok = ok and "fix" not in text.replace("unfix", "")
+            ok_chk = "run" not in chk and "quit" not in chk
         check(f"restraint file, {label}: {n_want} dihedrals, each already within 40 degrees of its target", ok,
               f"{rep['restraints']['by_kind']}, largest deviation {off:.0f} degrees")
+        check(f"restraint check file, {label}: restraint energy of the built chain {e_sum:.1f} kcal/mol, far below "
+              f"the stop limit {15 * n_want:g}", ok_chk, chk.splitlines()[-1][:60])
 
 
 class FakeCell:
