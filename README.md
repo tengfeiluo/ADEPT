@@ -27,6 +27,7 @@ ADEPT turns polymer **SMILES** into tabulated physical/chemical properties: amor
 - [Checkpointing](#checkpointing)
 - [Thermal conductivity (TC) job](#thermal-conductivity-tc-job)
 - [Outputs](#outputs)
+- [ADEPT2 framework (in progress)](#adept2-framework-in-progress)
 - [Legacy / local HPC](#legacy--local-hpc)
 - [Citation](#citation)
 
@@ -59,14 +60,18 @@ ADEPT turns polymer **SMILES** into tabulated physical/chemical properties: amor
 ADEPT/
 ├── 1.AmorphousGeneration/   # APG (Gasteiger/RESP) + Psi4 monomer DFT
 ├── 2.Simulations/           # LAMMPS inputs (eq, DC, TC, Tg, visc, EMD, modulus)
-├── 3.Analysis/              # Post-process + CSV updaters + predict_tg.py
+├── 3.Analysis/              # Post-process + CSV updaters + predict_tg.py + ADEPT2 statistics and collector
 ├── Files/
 │   ├── files.sh             # Per-PID workflow
 │   ├── checkpoint.sh        # step_done_*, exit-85 barrier, TC resume helpers
+│   ├── config.sh            # ADEPT2 run settings, replica map, run record
+│   ├── prepare_submit.sh    # Run before every condor_submit (writes VERSION, checks the inputs)
+│   ├── backfill_results.sh  # ADEPT2 result files for finished runs, without a job
 │   └── model_mlp_tg.pkl     # Pretrained Tg model
 ├── container/               # Image definition + build scripts (not the .sqsh itself)
+├── docs/verification/       # Verification records and saved test output
 ├── examples/                # Small demo SMILES / task lists
-├── tests/                   # Lightweight TC resume checks
+├── tests/                   # ADEPT2 statistics, tools, pipeline-glue and TC resume checks
 ├── legacy/                  # Older SGE-style submit helpers
 ├── run_adept.sh             # HTCondor executable entrypoint
 ├── setup_env.sh             # Activate container / conda / conda-pack env
@@ -75,6 +80,8 @@ ADEPT/
 ├── merge_tc_results.sh      # Merge POLYMER_DATA_TC → POLYMER_DATA_full
 ├── tasks_full.txt           # HTCondor queue task indices
 ├── SMILES.csv               # Input table: PID,SMILES
+├── adept2.conf              # ADEPT2 run settings (engine, force field, charges, replica map)
+├── replicas.csv             # Replica map; shipped with only its header line
 ├── polymer-workflow.yml     # Conda env recipe (for rebuilding the image)
 └── README.md
 ```
@@ -89,6 +96,7 @@ Do **not** expect these in Git (they are local / OSDF artifacts):
 | `adept-*.sqsh`, `*.sandbox/`, `.adept_env/` | Multi‑GB runtime images / unpacked envs |
 | `container/polymer-workflow.tar.gz`, `container/libint-2.9-lib/` | Large build intermediates |
 | Job manifests / checkpoint status files | Ephemeral HTCondor sidecars |
+| `VERSION` | Written by `Files/prepare_submit.sh` before every submission (the commit of the checkout); ignored by Git |
 
 Share the **squashfs image** separately (OSDF copy or download link). See [Container runtime](#container-runtime).
 
@@ -134,10 +142,16 @@ Optional for **building** the image yourself: conda/mamba, `conda-pack`, Apptain
 5. **Submit**
 
    ```bash
+   bash Files/prepare_submit.sh submit_full.sub   # before every condor_submit: writes VERSION, checks the inputs
    condor_submit submit_full.sub   # APG → opt → DFT → DC → Tg → visc → EMD
+   bash Files/prepare_submit.sh submit_TC.sub
    condor_submit submit_TC.sub     # TC only (32 CPUs), parallel to main
    condor_q
    ```
+
+   Both submit files transfer `adept2.conf`, `replicas.csv` and `VERSION`, and every file on
+   `transfer_input_files` has to exist. `Files/prepare_submit.sh` writes `VERSION` and stops with
+   `[ERROR]` lines when something is missing (see [ADEPT2 framework](#adept2-framework-in-progress)).
 
 6. **After TC finishes**
 
@@ -165,16 +179,23 @@ Environment variables (set in the submit `environment = "..."` string):
 | --- | --- |
 | `CHARGE_METHOD` | `GASTEIGER`, `RESP` or `ESP`. RESP (HF/6-31G*, restrained) and ESP (ωB97X-D/def2-TZVP, unrestrained) are fit with Psi4 on the H-capped monomer; each removed cap-H charge is folded onto its head/tail atom so the repeat unit stays neutral. |
 | `DO_APG` / `DO_OPT` / `DO_MONO_ELECTRONIC` / `DO_DC` / `DO_TC` / `DO_TG` / `DO_VISC` / `DO_EMD` | Stage toggles (`0`/`1`) |
-| `DO_STRUCT` | Structure analysis of the EMD output (no simulation, about a minute). Follows `DO_EMD` unless set. Set `DO_STRUCT=1` with the other toggles at `0` to add these properties to a finished dataset. |
+| `DO_STRUCT` | Structure analysis of the EMD output (no simulation, about a minute). Follows `DO_EMD` unless set. Set `DO_STRUCT=1` with the other toggles at `0` to add these properties to a finished dataset. When the structure analysis of a dataset is already complete, only the ADEPT2 result files that are missing or not usable are written and nothing else is redone. The step counts as done only when the result files are usable. |
+| `DO_RESULT_BACKFILL` | `1` rewrites the ADEPT2 result files of the structure step from the saved NPT record even when they are usable (default `0`). `bash Files/backfill_results.sh [--force] POLYMER_DATA_DIR [PID ...]` does the same on the access point, without a job. |
+| `ADEPT_META_MISMATCH` | `stop` (default) or `keep`. What a restart does when its settings differ from the structure that is already built: stop with exit status 3, or continue with the as-built values (see [ADEPT2 framework](#adept2-framework-in-progress)). |
+| `ADEPT_CHARGES_FROM` | Folder (or file) with RESP/ESP charges fitted once per polymer; the replicas read them instead of running their own fit (see [Shared QM charges](#shared-qm-charges-for-the-replicas-of-one-polymer)). Not set: every build fits its own charges, as before. |
 | `ADEPT_CHECKPOINT_MODE` | `exit85` enables self-checkpoint barriers |
 | `ADEPT_CKPT_BUDGET_SEC` | `0` = checkpoint after every completed step |
 | `ADEPT_TC_TOTAL_STEPS` | TC production length (default `20000000`) |
 | `ADEPT_TC_CHUNK_STEPS` | TC chunk size between restarts (default `4000000`) |
 | `NSLOTS` | MPI ranks (usually `=$(request_cpus)`) |
 
+`ADEPT_ENGINE`, `ADEPT_FORCE_FIELD`, `CHARGE_METHOD` and `ADEPT_REPLICAS_MAP` can also be set in
+`adept2.conf`; a value in the environment line wins over the file.
+
 ## Checkpointing
 
 - **Main pipeline:** after each finished stage, the job exits **85**; HTCondor stores `POLYMER_DATA` and requeues. Resume uses `step_done_*` markers (result CSVs / success files).
+- **Exit status 3 is not a checkpoint.** A restart whose settings differ from the structure that is already built stops with exit status 3 (see [Run settings and the frozen run identity](#run-settings-and-the-frozen-run-identity)). HTCondor does not requeue it: the job leaves the queue as a finished job and the reason is only in `Log_Files/full.<task>.out`.
 - **Do not enable** `stream_output` / `stream_error` on APs where StreamHandler Holds jobs (`Invalid argument` on `*.err`).
 - **TC:** cannot rely on a single uninterrupted 20M-step run under a 40 h wall. `submit_TC.sub` runs **chunks**, writes LAMMPS restart files, offset-corrects Langevin tallies for `calc_TC.py`, and exit-85 checkpoints between chunks.
 
@@ -197,6 +218,7 @@ Each property step writes per-polymer working files under a dedicated subfolder 
 
 ```text
 POLYMER_DATA/
+├── MODEL/<PID>/          # built structure, <PID>_builder_meta.json (what the builder applied), <PID>_monomer_charges.json (RESP/ESP builds)
 ├── OPTIMIZATION/<PID>/
 ├── MONOMER_ELECTRONIC/<PID>/
 ├── DIELECTRIC_CONSTANT/<PID>/
@@ -204,9 +226,11 @@ POLYMER_DATA/
 ├── GLASS_TRANSITION/<PID>/
 ├── VISCOSITY/<PID>/
 ├── EMD/<PID>/
-├── STRUCTURE/<PID>/      # <PID>_rdf.dat, <PID>_sq.dat, <PID>_structure.json, <PID>_ffv.json, <PID>_kfluct.json, <PID>_kfluct_window.dat
+├── STRUCTURE/<PID>/      # <PID>_rdf.dat, <PID>_sq.dat, <PID>_structure.json, <PID>_ffv.json, <PID>_kfluct.json, <PID>_kfluct_window.dat,
+│                         # and the ADEPT2 result files <PID>_KFLUCT.result.json, <PID>_DENSITY.result.json
 └── RESULTS/
-    ├── RHO_MD.csv        # Density [g/cm^3]
+    ├── run_meta.<PID>.json   # ADEPT2 run record: settings, replica labels, seed and code commit of the run
+    ├── RHO_MD.csv        # Density from the eq2 stage [g/cm^3]
     ├── RG_MD.csv         # Radius of gyration [Å]
     ├── HOMO_DFT.csv      # HOMO (monomer DFT) [eV]
     ├── LUMO_DFT.csv      # LUMO (monomer DFT) [eV]
@@ -249,10 +273,11 @@ The `RESULTS/` CSVs are keyed by `PID`, so results from many array tasks collect
 ### Notes on property definitions
 
 - **Units.** Values are written in the units shown in brackets above, with no scaling. Derived datasets may rescale or rename columns. For example, the ADEPT-PolyGraphMT training data store thermal diffusivity as `TD_MD.csv` in units of 10⁻⁷ m²/s (this is the same quantity as `ALPHAT_MD.csv`). Check the units of any derived file before use.
+- **Two densities.** `RHO_MD.csv` holds the density of the eq2 (21-step equilibration) stage: the mean of the last 25% of `<PID>_density.dat` (`3.Analysis/calc_density.py`). The ADEPT2 result file `<PID>_DENSITY.result.json` is the time average of the density column of the EMD NPT record (`EMD/<PID>/<PID>_npt_properties.dat`) after the first 10% is dropped, with an error bar and a convergence status. The two come from different stretches of the simulation and need not agree. The result file names the file, column and rows it averaged.
 - **`BANDGAP_DFT`** is the HOMO-LUMO gap of the isolated monomer (repeat unit) from Psi4 DFT, not the band gap of a polymer chain or solid. It is typically larger than measured optical band gaps.
 - **`DC_MD` vs `PE_MD`.** `DC_MD` is the relative (dimensionless) static dielectric constant, ε = ε_el + ε_dip − 1, where ε_el = n² comes from the DFT polarizability via Lorentz-Lorenz and ε_dip comes from MD dipole fluctuations. `PE_MD` is the absolute permittivity, DC × ε0, in pF/m; it is not a relative permittivity.
 - **Glass transition temperature.** `TG_MD` comes from stepwise NPT cooling over Tg_ML ± 150 K (lower bound 50 K) in 10 K steps of 0.5 ns equilibration + 0.5 ns production (about 10 K/ns), followed by a bilinear fit of density vs temperature. The 1000 → 300 K cool-down in the equilibration step (about 140 K/ns) is part of structure preparation and is not the Tg protocol.
-- **Structure analysis** (`DO_STRUCT`) uses only what the EMD step already saves: 100 snapshots over its 8 ns NPT run at 300 K and the volume record. `KFLUCT_MD` is a second, independent bulk modulus next to `K_MD`: it comes from the volume fluctuations of the same NPT run and reads lower than `K_MD`, which comes from a 0.25 ps strain step. It is given at two window lengths, `KFLUCT` (mean over 5 blocks of about 1.4 ns, the main value) and `KFLUCT_SHORT` (mean over 20 blocks of about 0.36 ns). The value falls as the window grows, because slower volume relaxation contributes; when the two differ by more than about 5%, the glass is still relaxing on the nanosecond scale and `KFLUCT` is an upper bound on the relaxed bulk modulus. The whole dependence, K at 19 window lengths from about 0.045 to 3.6 ns, is in `STRUCTURE/<PID>/<PID>_kfluct_window.dat` with a fitted curve K = K_inf + A exp(-window/t0); K_inf is `KFLUCT_FIT`. Use `KFLUCT_FIT` with care: the form assumes a plateau, other forms that fit equally well give a different limit, and on the pilot polymers the fitted limit was a few percent above the longest-window points unless the curve was already flat. `<PID>_kfluct.json` gives the change in K per tenfold longer window as a convergence check. `QPEAK_MD` uses atomic numbers as X-ray weights (no q-dependent form factors) and an RDF cut at half the box, so q below about 0.55 1/Å is not reported. `REE_MD`, `CN_MD` and `LP_MD` follow the longest path through the non-hydrogen bond graph of each chain; a cell holds only a few chains, which do not rearrange at 300 K, so expect an uncertainty of about 30% on these three (it is written to `<PID>_structure.json`). `FFV_MD` and the accessible volumes are from `calc_FFV.py` (Bondi radii; Zhao et al. group-additivity Vw for `FFV_BONDI`).
+- **Structure analysis** (`DO_STRUCT`) uses only what the EMD step already saves: 100 snapshots over its 8 ns NPT run at 300 K and the volume record. `KFLUCT_MD` is a second, independent bulk modulus next to `K_MD`: it comes from the volume fluctuations of the same NPT run and reads lower than `K_MD`, which comes from a 0.25 ps strain step. It is given at two window lengths, `KFLUCT` (mean over 5 blocks of about 1.4 ns, the main value) and `KFLUCT_SHORT` (mean over 20 blocks of about 0.36 ns). The value falls as the window grows, because slower volume relaxation contributes; when the two differ by more than about 5%, the glass is still relaxing on the nanosecond scale and `KFLUCT` is an upper bound on the relaxed bulk modulus. The whole dependence, K at 19 window lengths from about 0.045 to 3.6 ns, is in `STRUCTURE/<PID>/<PID>_kfluct_window.dat` with a fitted curve K = K_inf + A exp(-window/t0); K_inf is `KFLUCT_FIT`. Use `KFLUCT_FIT` with care: the form assumes a plateau, other forms that fit equally well give a different limit, and on the pilot polymers the fitted limit was a few percent above the longest-window points unless the curve was already flat. `<PID>_kfluct.json` gives the change in K per tenfold longer window as a convergence check. The ADEPT2 result file `<PID>_KFLUCT.result.json` holds `KFLUCT` (the mean over the 5 blocks) with the standard error of the 5 block values (4 degrees of freedom), the K of the whole record with a jackknife error (in `details`), a convergence status from the trend of K through the 20 short windows (tolerance 5%) and a convergence curve at a fixed window length. A result whose status is "drifting" is never marked "error bar reliable". `calc_Kfluct.py` ends with exit status 1 when this result file cannot be written or holds no finite value; the older files are written first and are not changed by it. `QPEAK_MD` uses atomic numbers as X-ray weights (no q-dependent form factors) and an RDF cut at half the box, so q below about 0.55 1/Å is not reported. `REE_MD`, `CN_MD` and `LP_MD` follow the longest path through the non-hydrogen bond graph of each chain; a cell holds only a few chains, which do not rearrange at 300 K, so expect an uncertainty of about 30% on these three (it is written to `<PID>_structure.json`). `FFV_MD` and the accessible volumes are from `calc_FFV.py` (Bondi radii; Zhao et al. group-additivity Vw for `FFV_BONDI`).
 - **Limitations of the free-volume, cavity and chain values** (checked against independent calculations on PP, PMMA, PS and PC):
   - *`FFV_BONDI` is not always the literature Bondi value.* The van der Waals volume comes from the Zhao et al. atom-and-bond formula, which differs from Bondi's group increments by a group-dependent amount: +1.8% for PP, +2.7% for PS, +8.8% for PMMA and -2.4% for polycarbonate. Each 1% in Vw moves the free volume by about 0.008, so PMMA reads 0.066 lower than with Bondi's Vw. Esters are the worst case found. `<PID>_ffv.json` also holds `Vw_grid`, the union-of-spheres volume on the snapshot, for comparison.
   - *`FFV_GEOM` and the accessible volumes (`FAV_*`) are grid-converged* and agree with a Monte Carlo calculation to 3e-4.
@@ -262,7 +287,8 @@ The `RESULTS/` CSVs are keyed by `PID`, so results from many array tasks collect
 - **Limitations of the fluctuation bulk modulus** (`KFLUCT_MD`):
   - *It depends on the window.* K falls as the window grows, by about 0.1 to 0.3 GPa (3% to 11%) per tenfold longer window on the pilot polymers. Only polystyrene reached a plateau within the 8 ns record.
   - *The fitted limit depends on the fitting form.* `KFLUCT_FIT` assumes an exponential approach to a plateau. A form linear in 1/window gave a higher limit and a power law left the limit undetermined, all with a similar fit quality. Where the curve is still falling, `KFLUCT_FIT` lies above the longest-window points and is not a lower bound.
-  - *Its error bar is too small.* All windows are cut from one record, so the points are correlated and the standard error of the fit understates the uncertainty.
+  - *The standard error of the fit is too small.* All windows are cut from one record, so the points are correlated and the standard error of the fit understates the uncertainty.
+  - *The error bar of `KFLUCT` is the error of the K of a 1.4 ns window, not of the long-time K.* On stationary test records with one fast time scale the interval of one error bar (for 4 degrees of freedom) covers the true K as often as it should. With a slow volume mode it does not: in test records of 7.2 ns the mean value was 1.033 times the true K with a 100 ps mode and 1.113 times with a 500 ps mode, and the nominal 68% and 95% intervals covered the true K in a fraction 0.468 and 0.860 of the records (100 ps mode) and 0.090 and 0.385 (500 ps mode). The result file gives the whole-record K and `window_dependence_sigma` so that the difference can be seen; the value is not corrected.
   - *Long windows are the least reliable.* They have few blocks (standard error 0.1 to 0.2 GPa at 1.4 ns) and they pick up any residual volume drift, which lowers K for a reason that is not a material property. Check `volume_drift_fraction` in `<PID>_kfluct.json`.
   - *One run, one cell.* The value comes from a single 8 ns trajectory of a small cell; there is no average over independent samples.
   - *Bulk modulus only.* The method gives no shear or Young's modulus, so the strain-step results (`K_MD`, `G_MD`, `E_MD`, `NU_MD`) are still needed.
@@ -274,27 +300,257 @@ The `RESULTS/` CSVs are keyed by `PID`, so results from many array tasks collect
 Common tools for error bars, convergence checks and ensembles, shared by every property:
 
 - `3.Analysis/adept_stats.py`: single-run error bar (standard error of 10 block means, with a flag
-  for slow modes), convergence status (converged, drifting or undetermined against a tolerance),
+  for slow modes), convergence status (converged, drifting or undetermined against a tolerance;
+  the test allows for correlated blocks and slow modes, and every "undetermined" carries a reason),
   ensemble statistics, and the result-file format `<PID>_<PROPERTY>.result.json`.
 - `3.Analysis/calc_series.py`: time average of one column of a record, written as a result file.
-- `3.Analysis/make_replicas.py SMILES.csv N`: N replicas per polymer (`<PID>R<k>`) and a replica map.
-  The structure builder seeds its random numbers from the map's SEED column (`ADEPT_SEED`), and
-  records the seed and the force field it actually applied (GAFF2, or Dreiding when GAFF2 does not
-  cover an element) in `<PID>_builder_meta.json`; both are copied into every result file.
-- `3.Analysis/collect_results.py ROOT... --replicas replicas.csv`: `ADEPT2_results.csv` (one row per
-  run) and `ADEPT2_ensemble.csv` (mean, scatter, standard error and 95% interval per polymer).
-- `adept2.conf` and `Files/config.sh`: engine, force field and charge scheme. Only LAMMPS with GAFF2
-  is connected; other choices stop the run at the start. On OSPool the submit file's `environment`
-  line still sets `CHARGE_METHOD`; add `adept2.conf` and `replicas.csv` to `transfer_input_files` to use them.
+  It prints `[OK]` (exit status 0), `[FAIL]` (exit status 1; the kept rows hold a value that is not
+  a finite number, and the result file is written with `"valid": false`) or `[ERROR]` (exit status 1,
+  no file; bad arguments or record). `--skip` must be at least 0 and below 1, and at least 200 rows
+  must be left. A result file of the same name from an earlier run is removed first.
+- `3.Analysis/calc_Kfluct.py`: next to its older files it writes `<PID>_KFLUCT.result.json` (see
+  [Notes on property definitions](#notes-on-property-definitions)).
+- `3.Analysis/make_replicas.py BASE_LIST.csv N`: N replicas per polymer (`<PID>R<k>`), written as
+  `SMILES.csv`, and a replica map `replicas.csv` (see [Replicas and seeds](#replicas-and-seeds)).
+- `3.Analysis/collect_results.py ROOT...`: `ADEPT2_results.csv` (one row per run),
+  `ADEPT2_ensemble.csv` (mean, scatter, standard error and 95% interval per group of runs) and
+  `ADEPT2_skipped.csv` (see [Collecting results](#collecting-results)).
+- `adept2.conf` and `Files/config.sh`: engine, force field, charge scheme and replica map. Only
+  LAMMPS with GAFF2 is connected; other choices stop the run at the start.
+- `Files/prepare_submit.sh`: run on the access point before every `condor_submit`.
+- `Files/backfill_results.sh`: result files for runs that are already finished.
 
 The structure step writes result files for density and the fluctuation bulk modulus; the other
-properties still write only their CSV columns. Tests: `python tests/test_adept_stats.py`,
-`python tests/test_adept2_tools.py`, `bash tests/test_config.sh`. How each part was checked, and
-what it cannot do, is in [docs/verification](docs/verification/README.md).
+properties still write only their CSV columns. How each part was checked, and what it cannot do,
+is in [docs/verification](docs/verification/README.md).
+
+### Result files
+
+`<PID>_<PROPERTY>.result.json` (schema `adept2-result-1`) holds `value`, `units`, `err_single`,
+`err_method`, `err_dof` (degrees of freedom of the error: 9 for the 10 block means of a time
+average, 4 for the 5 windows of `KFLUCT`), `err_reliable`, `converged` with the full `convergence`
+block, `method`, `details` and the run labels in `meta`.
+
+- `valid` is `false` and `value` is `null` when there is no finite value. Such a run is listed by
+  the collector and left out of the mean.
+- `meta` holds the settings of the run record (`engine`, `force_field`, `charge_method`, `replica`,
+  `seed`, `base_pid`, `code_commit`), three fields of the builder record (`force_field_used`,
+  `seed_applied`, `charge_method_applied`) and `meta_source`: `env` (run record named by
+  `ADEPT_RUN_META`), `found` (run record found in `RESULTS/` of the data set) or `none`.
+- The run record is used only when it names the same PID, compared as text. When none is found,
+  the labels are empty, `meta_source` is `none` and one WARNING line goes to standard error. The
+  collector keeps such runs in a group of their own.
+- Result files written before `valid`, `err_dof` and `charge_method_applied` existed are still read.
+
+Convergence status. The record is cut into blocks (10 for a time average), the property is
+computed in each block, and a straight line is fitted through the block values. "drifting" means the drift
+is statistically significant and larger than the tolerance, "converged" means the drift and its
+95% uncertainty fit inside the tolerance, and "undetermined" is everything else, with the reason
+in `convergence.reason`. The uncertainty allows for correlation between neighboring blocks. When
+that correlation is above 0.4 (`slow_mode`), the record holds a mode as slow as its blocks: it is
+called "converged" only when the drift fits inside the tolerance with the largest correlation
+factor the test uses, and "drifting" only when the fitted change with its plain 95% interval lies
+wholly outside the tolerance. Many glass density records are therefore "undetermined" at a tight
+tolerance. "Converged" means no drift inside one run, not agreement between replicas.
+
+### Replicas and seeds
+
+The pipeline reads its polymer list from `SMILES.csv` and from no other file, so the replica list
+is written under that name and the base list is kept under another:
+
+```bash
+mv SMILES.csv SMILES_base.csv
+python 3.Analysis/make_replicas.py SMILES_base.csv 5   # writes SMILES.csv and replicas.csv
+# list the rows of the new SMILES.csv in tasks_full.txt, then:
+bash Files/prepare_submit.sh submit_full.sub
+condor_submit submit_full.sub
+```
+
+- `make_replicas.py SMILES.csv N` is refused (the output would overwrite the input). Also refused,
+  each with a one-line message: a row without a SMILES, a duplicate PID, a list that is already
+  expanded (PIDs of the form `<name>R<number>`; `--allow-replica-names` accepts them) and an
+  existing `SMILES.csv` that is not a replica list (`--force` overwrites it).
+- The seed of a replica is fixed by its base PID and replica number. `Files/config.sh` exports it
+  as `ADEPT_SEED` and the structure builder seeds its random numbers with it. The seed makes the
+  replicas independent builds. It does not make a build repeatable: the same seed on two machines
+  did not give identical structures. The LAMMPS thermostat and velocity seeds in `2.Simulations`
+  are the same for every replica.
+- Replica map rules: the columns are found by the names in the first line (`PID`, `BASE_PID`,
+  `REPLICA`, `SEED`); PIDs are compared as exact text (`0012` and `12` are different PIDs); a PID
+  listed twice with different values, a map without the header line and a seed that is not a
+  positive integer stop the run. An `ADEPT_SEED` set in the environment is used only when the map
+  has no seed for the PID; when both exist the map wins, with a WARNING if they differ.
+- `replicas.csv` is shipped with only its header line (no replicas). A PID that looks like a
+  replica and is not in the map gets no replica label and an unseeded build, with a WARNING in the
+  job log. A map named in `ADEPT_REPLICAS_MAP` under another name must exist.
+- The builder writes `<PID>_builder_meta.json`: the force field it actually applied (GAFF2, or
+  Dreiding when GAFF2 does not cover an element), the charge scheme it actually applied
+  (`charge_method_applied`, for example `zero` after a fallback to zero charges), the seed, and
+  where QM charges came from (`charge_source`). Force field, charge scheme and seed are copied
+  into every result file.
+
+### Shared QM charges for the replicas of one polymer
+
+Two RESP fits of the same repeat unit differed by about 0.04 e on backbone atoms (build test of
+December 6, 2026), because each build fits on its own conformer. Replicas that each fit their own
+charges would then differ in the force field, not only in the starting structure. With
+`CHARGE_METHOD=RESP` or `ESP` the charges can be fitted once per polymer and read by its replicas:
+
+1. Run one build per polymer without `ADEPT_CHARGES_FROM`, under the base PID. The builder
+   (`APG_qm.py`) fits the charges as before and writes `<PID>_monomer_charges.json` next to the
+   built structure.
+2. Collect the fits into one folder:
+   `python 1.AmorphousGeneration/apg_charges.py collect <folder with the fit runs> <charges folder>`
+3. Build the replicas with `ADEPT_CHARGES_FROM=<charges folder>` in the `environment` line. The
+   builder reads `<BASE_PID>_monomer_charges.json` (base PID from the replica map) and runs no QM.
+   The folder must travel with the job: add it to `transfer_input_files`.
+
+- A file that was asked for and is missing, or does not match the build (SMILES text, charge
+  scheme, elements atom by atom), stops the build. There is no silent new fit.
+- Each replica keeps its own seeded conformer and builds with its own seed, so the replicas are
+  still independent builds.
+- A relative `ADEPT_CHARGES_FROM` is taken from the top folder of the job (the folder that holds
+  `1.AmorphousGeneration`). The replicas look for the file of their base PID first, which is why
+  the fit build runs under the base PID. `Files/prepare_submit.sh` does not check this setting.
+- The builder record gains `charge_source` (`fit` or `file`) and, for `file`, `charge_file`,
+  `charge_file_sha256` and `charge_fit_pid`. These are in the builder record only. They are not
+  copied into result files, and the collector does not check that all replicas of a group used the
+  same charge file.
+- Tested only with stand-ins for pysimm, RDKit and Psi4 (`tests/builder_fakes`), not yet with the
+  real builder in the container.
+
+### Run settings and the frozen run identity
+
+`adept2.conf` holds one `KEY=VALUE` per line (`ADEPT_ENGINE`, `ADEPT_FORCE_FIELD`, `CHARGE_METHOD`,
+`ADEPT_REPLICAS_MAP`):
+
+- A variable that is set and not empty in the environment (for example in the submit file's
+  `environment` line) wins over the file. A variable that is set but empty counts as not set.
+- A key given twice: the last line wins, with a WARNING.
+- One pair of quotes around a value is removed. `#` starts a comment, so a value cannot contain
+  `#` or a quote.
+- `KEY=` with nothing after it means the default.
+
+Every start writes or checks the run record `POLYMER_DATA/RESULTS/run_meta.<PID>.json`: `pid`,
+`base_pid`, `replica`, `seed`, `seed_source` (`map`, `env`, `as_built` or empty), `engine`,
+`force_field`, `charge_method`, `code_commit` (the commit the structure was built with),
+`code_commit_resumed` (commits of later starts), `record_written` (`start` or `after_build`) and
+`emd_total_steps` (added when the NPT record of the EMD stage is complete).
+
+Once the structure of a PID is built, its base polymer, replica number, seed, engine, force field
+and charge method are fixed. A restart or resubmission whose environment line, `adept2.conf` or
+replica map give other values (or whose map is gone) stops with exit status 3 and a table of the
+differences, because the structure is not rebuilt and its results would carry labels it was not
+built with. `ADEPT_META_MISMATCH=keep` continues with the as-built values. Limits:
+
+- Exit status 3 is not a checkpoint. Under HTCondor the job leaves the queue as a finished job;
+  the message is only in the job's standard output (`Log_Files/full.<task>.out`).
+- A structure that has no run record (built before the record existed) cannot be checked. The
+  labels of the current start are recorded with `"record_written": "after_build"`, an empty
+  `code_commit` and a WARNING.
+- A build with zero charges after a fallback counts as `GASTEIGER` for this check. Only the
+  collector separates it, through `charge_method_applied`.
+
+### Before every submission
+
+```bash
+bash Files/prepare_submit.sh submit_full.sub    # or submit_TC.sub
+```
+
+It writes `VERSION` (the short commit of the checkout, with `+modified` when tracked code differs
+from it; the job sandbox has no `.git`, so this file is how a result file learns which code wrote
+it), checks `adept2.conf`, writes a header-only replica map when there is none, checks that
+`transfer_input_files` names `adept2.conf`, the replica map and `VERSION` and that every listed
+file exists, creates missing `POLYMER_DATA_full/<task>` folders, and checks every queued task
+against `SMILES.csv` and the replica map. Exit status 1 means: fix the `[ERROR]` lines first.
+
+`VERSION` is read before Git is asked. A `VERSION` left from an earlier preparation labels later
+runs with that older commit, and nothing enforces a new run of the helper, so run it before every
+`condor_submit`. Without `VERSION`, `ADEPT_CODE_COMMIT` or a Git checkout the job log prints a
+WARNING and the result files carry no commit.
+
+### Result files for finished runs
+
+- Inside a job: `DO_STRUCT=1` with the other toggles at `0` writes the result files that are
+  missing or not usable; the structure analysis, the older KFLUCT files and the `RESULTS` tables
+  are not touched. `DO_RESULT_BACKFILL=1` rewrites usable result files too.
+- On the access point, without a job:
+  `bash Files/backfill_results.sh [--force] POLYMER_DATA_DIR [PID ...]` (needs Python with numpy
+  and scipy; `ADEPT_PYTHON` chooses one). It uses the run record of the data set for the labels.
+  A run without a run record gets one from the current settings, marked
+  `"record_written": "after_build"`, with a WARNING: those labels cannot be checked against the build.
+- The structure step counts as done only when both result files are usable (`Files/check_result.py`).
+  An older result file is removed before its producer runs. When a producer fails, the log says
+  which file is not usable and why, and the step is tried again at the next start of that task.
+  The job itself still ends with exit status 0.
+- Runs built before the builder recorded `charge_method_applied` have that field blank, also after
+  a rewrite of their result files. The collector puts them in a group of their own, apart from
+  runs built with the current code.
+
+### Collecting results
+
+```bash
+python 3.Analysis/collect_results.py POLYMER_DATA_full [--replicas replicas.csv] [--out DIR] [--strict] [--allow-duplicates]
+```
+
+- `replicas.csv` in the current folder is used when `--replicas` is not given.
+- Runs are averaged only within one group: same base polymer, property, engine, force field
+  actually applied, charge method, applied charge scheme and units. Runs without run labels form
+  a group of their own. A polymer and property split over several groups gets a WARNING.
+- `mean`, `std`, `sem` and `ci95` belong to the plain mean of the valid runs. `chi2_red` and
+  `chi2_p` ask whether the scatter between runs is explained by the single-run errors; they refer
+  to the inverse-variance weighted mean (`weighted_mean`) and allow for the single-run errors being
+  estimates from a few blocks (`err_dof`). Compare `chi2_red` with `chi2_red_expected`.
+- With estimated errors `chi2_p` comes from 20,000 fixed-seed draws and cannot be below 1/20001.
+  When no draw reaches the observed chi-square, `chi2_p_method` ends with "no draw reached the
+  observed chi-square, so chi2_p is an upper bound (p < 5e-05)". Read such a value as "below 5e-05".
+- `n_err_reliable` counts the runs whose error bar is marked reliable and whose status is not
+  "drifting". `n_invalid` counts the runs without a finite value (listed, not averaged). With a
+  replica map, `n_expected`, `n_missing` and `n_elsewhere` count the replicas the map lists for the
+  polymer, those without a result file, and those whose result is in another group.
+- The same run found in two files: identical copies are counted once with a WARNING; copies that
+  disagree stop the collector (exit status 1, no table) unless `--allow-duplicates` is given, which
+  uses the newest file by modification time.
+- Files that cannot be read as result files are skipped with a WARNING and listed in
+  `ADEPT2_skipped.csv`.
+- Other WARNINGs: a ROOT that does not exist or holds no result file, replicas of the map without
+  a result, PIDs that are not in the map, a seed the builder record does not confirm, and record
+  lengths that differ by more than 10% inside one group (such runs are still averaged). Every
+  warning is also named in the column `flags`.
+- Exit status: 0, also when warnings were printed; 1 for no usable result, an unusable replica map
+  or duplicates that disagree; 2 with `--strict` when any warning was printed (the tables are
+  still written).
+- The first columns of both tables are those of the first version, in the same order; new columns
+  follow them. Run table: `charge_method_applied`, `valid`, `err_dof`, `meta_source`, `record_ps`,
+  `seed_check`, `duplicate`. Ensemble table: `charge_method_applied`, `labeled`, `n_invalid`,
+  `n_expected`, `n_missing`, `n_elsewhere`, `weighted_mean`, `chi2_red_expected`, `chi2_p_method`,
+  `flags`.
+
+### Tests
+
+```bash
+python3 -B -W ignore tests/test_adept_stats.py     # statistics, known-answer series (about a minute)
+python3 -B -W ignore tests/test_adept2_tools.py    # calculators, replica tool, collector, full chain
+python3 -B tests/test_shared_charges.py            # shared QM charges
+bash tests/test_config.sh                          # adept2.conf, replica map, run record
+bash tests/test_pipeline_glue.sh                   # run_adept.sh and Files/*.sh with the real builder scripts
+bash tests/test_seed_handoff_mutations.sh          # do the tests notice a broken seed hand-off?
+bash tests/test_tc_resume.sh                       # TC resume helpers
+```
+
+They need python3 with numpy and scipy and no LAMMPS, pysimm, RDKit, Psi4 or HTCondor: the NPT
+records are synthetic, and the builder scripts run with the stand-ins in `tests/builder_fakes`
+(two conformer checks of the tools test run only where RDKit is installed). The whole set takes
+about two minutes on a Mac. `ADEPT_TEST_SEED=<n>` moves every random generator of
+the two Python statistics and tools tests, to check that no result depends on the shipped seeds.
+What has not been tested (the container, the real builders, a real HTCondor submission) is listed
+in the verification record.
 
 ## Legacy / local HPC
 
 `legacy/submit_sge.sh` is an older Grid Engine–style driver (`module load` LAMMPS). Prefer the OSPool container path above for portability.
+
+Runs started through `legacy/submit_sge.sh` or `container/run_adept_container.sh` read `adept2.conf` and the replica map through `Files/files.sh` and write the run record, so they can also stop on an unsupported engine or force field or on a settings mismatch. They do not set `DO_STRUCT`; set `DO_STRUCT=1` to get the structure step and its ADEPT2 result files. The two scripts themselves were not run in the tests.
 
 ## Citation
 
