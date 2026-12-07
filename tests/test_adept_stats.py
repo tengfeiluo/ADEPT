@@ -168,7 +168,7 @@ def test_series_error_coverage():
         # bound here would test the seed; an error bar that is too large fails the check above
         check(f"  coverage of +-2.262 err, {tag}", float((np.abs(means) < 2.262 * errs).mean()), 0.88, 1.0, "0.95")
         aerr = np.array([r["err_acf"] for r in res])
-        check(f"  autocorrelation err / true sem (too small), {tag}", aerr.mean() / true_sem, 0.2, 0.6, "0.3-0.5")
+        check(f"  autocorrelation err / true sem (too small), {tag}", aerr.mean() / true_sem, 0.2, 0.6, "0.5-0.6")
     # slow mode not resolved by the record. The error is too small. The flag catches it when the
     # slow mode is strong enough to dominate the block means, and mostly misses a weak one: one run
     # cannot show a weak mode slower than its blocks. This is a limit of any single-run error bar.
@@ -682,7 +682,7 @@ def test_equilibration():
         rel_raw.append(A.series_stats(y)["err_reliable"])
         ident.append(abs(g / A.statistical_inefficiency(y[t0:])[0] - 1) + abs(neff / ((n - t0) / g) - 1))
     check("equilibration: median start / transient time constant", float(np.median(t0s)) / tau, 2.0, 8.0, "a few")
-    check("equilibration: |mean after cut| / err, median", float(np.median(np.abs(bias_cut))), 0.0, 1.6, "0.67 unbiased")
+    check("equilibration: |mean after cut| / err, median", float(np.median(np.abs(bias_cut))), 0.0, 1.6, "about 0.7 unbiased")
     check("equilibration: without the cut the error is marked reliable", float(np.mean(rel_raw)), 0.0, 0.05, "0")
     check("equilibration: g and n_eff returned belong to the kept part (largest difference)", float(np.max(ident)), 0.0, 1e-12, "0")
     t0 = [A.detect_equilibration(x)[0] for x in ar1(n, phi, 60)]

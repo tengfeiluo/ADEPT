@@ -801,10 +801,8 @@ Chi-square of the scatter against the single-run errors:
 | PMMA | fluctuation K | 64.97 | 58.07 | 1.61 | 4.8e-55 | 1.0e-4 |
 
 The two density p values are at the floor of the 20,000 draws (4.99975e-05 in the table) and are
-upper bounds. The saved ensemble table does not carry the sentence "no draw reached the observed
-chi-square, so chi2_p is an upper bound (p < 5e-05)" in `chi2_p_method` for these two rows.
-`ensemble_stats` of this branch, called on the saved run table, gives the same four `chi2_red` and
-`chi2_p` values and adds that sentence for the two density rows (rerun for this record).
+upper bounds; `chi2_p_method` of these two rows in the saved ensemble table ends with "no draw
+reached the observed chi-square, so chi2_p is an upper bound (p < 5e-05)".
 
 Labels of the single runs (December 2, then December 6 where it changed):
 

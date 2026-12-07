@@ -17,7 +17,7 @@ error of the 10 block means (9 degrees of freedom: +-1 err covers 66%, +-2.26 er
 The usual alternative, std*sqrt(g/N) with the statistical inefficiency g summed from the
 autocorrelation function up to a self-consistent window, is computed as err_acf but is not used:
 when the series has a weak slow mode on top of fast fluctuations, which is the normal case for a
-glass, the window closes after the fast decay and the error comes out about three times too small
+glass, the window closes after the fast decay and the error comes out about two times too small
 (see tests). Block means include the slow mode as long as it is shorter than a block.
 
 The error is marked unreliable (err_reliable false) when any of these holds: fewer than 50
