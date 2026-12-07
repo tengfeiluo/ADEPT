@@ -416,8 +416,10 @@ charges would then differ in the force field, not only in the starting structure
   `charge_file_sha256` and `charge_fit_pid`. These are in the builder record only. They are not
   copied into result files, and the collector does not check that all replicas of a group used the
   same charge file.
-- Tested only with stand-ins for pysimm, RDKit and Psi4 (`tests/builder_fakes`), not yet with the
-  real builder in the container.
+- Tested with stand-ins for pysimm, RDKit and Psi4 (`tests/builder_fakes`) and, on December 6, 2026,
+  with the real builder in the OSPool container for two small polymers (polyethylene and
+  poly(vinyl chloride): one fit build and three replicas each; see the verification record). Not
+  yet used in a production run or for a large repeat unit.
 
 ### Run settings and the frozen run identity
 
@@ -543,8 +545,8 @@ records are synthetic, and the builder scripts run with the stand-ins in `tests/
 (two conformer checks of the tools test run only where RDKit is installed). The whole set takes
 about two minutes on a Mac. `ADEPT_TEST_SEED=<n>` moves every random generator of
 the two Python statistics and tools tests, to check that no result depends on the shipped seeds.
-What has not been tested (the container, the real builders, a real HTCondor submission) is listed
-in the verification record.
+What has and has not been tested in the container, with the real builders and with a real HTCondor
+submission is listed in the verification record.
 
 ## Legacy / local HPC
 

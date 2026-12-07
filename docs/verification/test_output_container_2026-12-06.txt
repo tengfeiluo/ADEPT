@@ -1,0 +1,959 @@
+host notch267  Sun Dec  6 17:34:52 MST 2026
+python 3.10.20 numpy 2.2.6 scipy 1.15.2
+rdkit 2026.03.5
+pysimm /opt/conda/envs/polymer-workflow/lib/python3.10/site-packages/pysimm/__init__.py
+GNU bash, version 5.2.21(1)-release (x86_64-pc-linux-gnu)
+GNU Awk 5.4.1, API 4.1, PMA Avon 8-g1, (GNU MPFR 4.2.2, GNU MP 6.3.0)
+git: /opt/conda/bin/git
+python3: /opt/conda/envs/polymer-workflow/bin/python3
+######## python3 -B -W ignore tests/test_adept_stats.py
+
+== test_acf_and_g
+PASS  acf rho(1), phi=0.9                                            got     0.9001   expected 0.9        range [0.895, 0.905]
+PASS  acf rho(10), phi=0.9                                           got     0.3509   expected 0.3487     range [0.33, 0.37]
+PASS  statistical inefficiency g, phi=0.0                            got          1   expected 1 (ratio)  range [0.9, 1.1]
+PASS    window found inside record, phi=0.0                          got          1   expected 1          range [1, 1]
+PASS  statistical inefficiency g, phi=0.5                            got     0.9984   expected 1 (ratio)  range [0.9, 1.1]
+PASS    window found inside record, phi=0.5                          got          1   expected 1          range [1, 1]
+PASS  statistical inefficiency g, phi=0.9                            got      1.022   expected 1 (ratio)  range [0.9, 1.1]
+PASS    window found inside record, phi=0.9                          got          1   expected 1          range [1, 1]
+PASS  statistical inefficiency g, phi=0.99                           got     0.9459   expected 1 (ratio)  range [0.9, 1.1]
+PASS    window found inside record, phi=0.99                         got          1   expected 1          range [1, 1]
+
+== test_series_error_coverage
+PASS  series err / true sem, phi=0.0, N=5000                         got     0.9702   expected 0.97       range [0.915, 1.03]
+  [info] generator: scatter of the means / true sem, phi=0.0: 0.926
+PASS    rms err / actual scatter of the means, phi=0.0               got      1.076   expected 1          range [0.78, 1.24]
+PASS    coverage of +-1 err, phi=0.0                                 got     0.6917   expected 0.657      range [0.5795, 0.7345]
+PASS    coverage of +-2.262 err, phi=0.0                             got      0.955   expected 0.95       range [0.9144, 0.9856]
+PASS    marked reliable, phi=0.0                                     got     0.9267   expected 0.93       range [0.88, 0.985]
+PASS    autocorrelation err / true sem, phi=0.0                      got       1.01   expected 1          range [0.93, 1.05]
+PASS    blocking err / true sem, phi=0.0                             got      1.001   expected 1          range [0.85, 1.1]
+PASS  series err / true sem, phi=0.9, N=20000                        got     0.9646   expected 0.97       range [0.915, 1.03]
+  [info] generator: scatter of the means / true sem, phi=0.9: 0.956
+PASS    rms err / actual scatter of the means, phi=0.9               got      1.037   expected 1          range [0.78, 1.24]
+PASS    coverage of +-1 err, phi=0.9                                 got     0.6483   expected 0.657      range [0.5795, 0.7345]
+PASS    coverage of +-2.262 err, phi=0.9                             got     0.9633   expected 0.95       range [0.9144, 0.9856]
+PASS    marked reliable, phi=0.9                                     got     0.9417   expected 0.93       range [0.88, 0.985]
+PASS    autocorrelation err / true sem, phi=0.9                      got      0.996   expected 1          range [0.93, 1.05]
+PASS    blocking err / true sem, phi=0.9                             got      1.062   expected 1          range [0.85, 1.1]
+PASS  series err / true sem, phi=0.98, N=50000                       got     0.9748   expected 0.97       range [0.915, 1.03]
+  [info] generator: scatter of the means / true sem, phi=0.98: 0.964
+PASS    rms err / actual scatter of the means, phi=0.98              got      1.037   expected 1          range [0.78, 1.24]
+PASS    coverage of +-1 err, phi=0.98                                got       0.68   expected 0.657      range [0.5621, 0.7519]
+PASS    coverage of +-2.262 err, phi=0.98                            got     0.9625   expected 0.95       range [0.9064, 0.9936]
+PASS    marked reliable, phi=0.98                                    got     0.9375   expected 0.93       range [0.88, 0.985]
+PASS    autocorrelation err / true sem, phi=0.98                     got     0.9901   expected 1          range [0.93, 1.05]
+PASS    blocking err / true sem, phi=0.98                            got      1.033   expected 1          range [0.85, 1.1]
+PASS  two scales: err / true sem, slow phi=0.9995, 100 slow times    got     0.9273   expected 0.9-0.95   range [0.88, 1.03]
+PASS    coverage of +-2.262 err, slow phi=0.9995, 100 slow times     got      0.955   expected 0.95       range [0.88, 1]
+PASS    autocorrelation err / true sem (too small), slow phi=0.9995, 100 slow times got     0.5898   expected 0.5-0.6    range [0.2, 0.6]
+PASS  two scales: err / true sem, slow phi=0.999, 50 slow times      got      0.924   expected 0.9-0.95   range [0.84, 1.03]
+PASS    coverage of +-2.262 err, slow phi=0.999, 50 slow times       got     0.9433   expected 0.95       range [0.88, 1]
+PASS    autocorrelation err / true sem (too small), slow phi=0.999, 50 slow times got     0.4915   expected 0.5-0.6    range [0.2, 0.6]
+PASS  unresolved: err / actual scatter (<1), strong slow mode, 7 slow times got     0.6739   expected <1         range [0.1, 0.9]
+PASS    fraction marked unreliable, strong slow mode, 7 slow times   got       0.98   expected >0.9       range [0.9, 1]
+PASS  unresolved: err / actual scatter (<1), strong slow mode, 2 slow times got     0.3586   expected <1         range [0.1, 0.9]
+PASS    fraction marked unreliable, strong slow mode, 2 slow times   got       0.99   expected >0.9       range [0.9, 1]
+PASS  unresolved: err / actual scatter (<1), weak slow mode, 7 slow times got     0.7161   expected <1         range [0.1, 0.9]
+PASS    fraction marked unreliable, weak slow mode, 7 slow times     got     0.2067   expected 0.1-0.5    range [0.1, 0.5]
+PASS  unresolved: err / actual scatter (<1), weak slow mode, 2 slow times got     0.4789   expected <1         range [0.1, 0.9]
+PASS    fraction marked unreliable, weak slow mode, 2 slow times     got       0.28   expected 0.1-0.5    range [0.1, 0.5]
+PASS  short record: err / actual scatter (expected < 1)              got     0.7284   expected <1         range [0.3, 1]
+PASS  short record: fraction marked reliable                         got   0.001667   expected 0          range [0, 0.02]
+
+== test_series_pins
+PASS  pin: ERR_BLOCKS                                                got         10   expected 10         range [10, 10]
+PASS  pin: err = standard error of 10 block means                    got          1   expected 1 (ratio)  range [1, 1]
+PASS  pin: err_dof                                                   got          9   expected 9          range [9, 9]
+PASS  pin: err_method names the 10 block means                       got          1   expected 1          range [1, 1]
+PASS  pin: value = mean                                              got          1   expected 1 (ratio)  range [1, 1]
+PASS  pin: std                                                       got          1   expected 1 (ratio)  range [1, 1]
+PASS  pin: n_samples                                                 got      4e+05   expected 400000     range [4e+05, 4e+05]
+PASS  pin: g_acf = statistical inefficiency                          got          1   expected 1 (ratio)  range [1, 1]
+PASS  pin: tau_acf = g / 2 * dt                                      got          1   expected 1 (ratio)  range [1, 1]
+PASS  pin: tau_acf / exact (0.95 for phi 0.9, dt 0.1)                got     0.9816   expected 1 (ratio)  range [0.9, 1.1]
+PASS  pin: n_eff_acf = N / g                                         got          1   expected 1 (ratio)  range [1, 1]
+PASS  pin: n_eff = std^2 / err^2                                     got          1   expected 1 (ratio)  range [1, 1]
+PASS  pin: err_acf = std sqrt(g / N)                                 got          1   expected 1 (ratio)  range [1, 1]
+PASS  pin: block_r1 = block_r1(x) on 40 blocks                       got          1   expected 1 (ratio)  range [1, 1]
+PASS  pin: block_r1 = lag-1 correlation of 40 block means            got          1   expected 1 (ratio)  range [1, 1]
+PASS  pin: trend_p = p of a straight line through the 10 block means got          1   expected 1 (ratio)  range [1, 1]
+PASS  pin: a series shorter than 160 samples is refused              got          1   expected 1          range [1, 1]
+PASS  pin: n_blocks=5 -> standard error of 5 block means             got          1   expected 1 (ratio)  range [1, 1]
+PASS  pin: n_blocks=5 -> err_dof                                     got          4   expected 4          range [4, 4]
+
+== test_reliability_criteria
+PASS  flag, n_eff alone: N / g between 25 and 50                     got      35.37   expected 35.4       range [26, 49]
+PASS  flag, n_eff alone: block correlation passes                    got       -0.2   expected -0.2       range [-1, 0.3]
+PASS  flag, n_eff alone: trend test passes (p)                       got     0.6305   expected 0.63       range [0.05, 1]
+PASS  flag, n_eff alone: marked reliable                             got          0   expected 0          range [0, 0]
+PASS  flag, n_eff alone: N / g between 50 and 100                    got      59.29   expected 59.3       range [51, 99]
+PASS  flag, n_eff alone: then marked reliable                        got          1   expected 1          range [1, 1]
+PASS  flag, trend alone: trend_p / exact (p = 0.0302)                got          1   expected 1 (ratio)  range [1, 1]
+PASS  flag, trend alone (p = 0.0302): N / g at least 50              got        125   expected 125        range [50, 8000]
+PASS  flag, trend alone (p = 0.0302): block correlation passes       got    -0.9677   expected -0.97      range [-1, 0.3]
+PASS  flag, trend alone (p = 0.0302): marked reliable                got          0   expected 0          range [0, 0]
+PASS  derived flag, trend alone: trend_p / exact (p = 0.0302)        got          1   expected 1 (ratio)  range [1, 1]
+PASS  derived flag, trend alone (p = 0.0302): n_eff_min at least 50  got      117.7   expected 117        range [50, 8000]
+PASS  derived flag, trend alone (p = 0.0302): marked reliable        got          0   expected 0          range [0, 0]
+PASS  flag, trend alone: trend_p / exact (p = 0.07)                  got          1   expected 1 (ratio)  range [1, 1]
+PASS  flag, trend alone (p = 0.07): N / g at least 50                got      125.2   expected 125        range [50, 8000]
+PASS  flag, trend alone (p = 0.07): block correlation passes         got    -0.9685   expected -0.97      range [-1, 0.3]
+PASS  flag, trend alone (p = 0.07): marked reliable                  got          1   expected 1          range [1, 1]
+PASS  derived flag, trend alone: trend_p / exact (p = 0.07)          got          1   expected 1 (ratio)  range [1, 1]
+PASS  derived flag, trend alone (p = 0.07): n_eff_min at least 50    got      115.8   expected 117        range [50, 8000]
+PASS  derived flag, trend alone (p = 0.07): marked reliable          got          1   expected 1          range [1, 1]
+PASS  flag, block correlation alone: block_r1 (correlation 0.4-0.55) got      0.475   expected 0.47       range [0.4, 0.55]
+PASS  flag, block correlation alone (correlation 0.4-0.55): N / g at least 50 got       8000   expected large      range [50, 8000]
+PASS  flag, block correlation alone (correlation 0.4-0.55): trend test passes (p) got          1   expected 1          range [0.05, 1]
+PASS  flag, block correlation alone (correlation 0.4-0.55): marked reliable got          0   expected 0          range [0, 0]
+PASS  derived flag, block correlation alone (correlation 0.4-0.55): n_eff_min at least 50, trend passes got          1   expected 1          range [1, 1]
+PASS  derived flag, block correlation alone (correlation 0.4-0.55): marked reliable got          0   expected 0          range [0, 0]
+PASS  flag, block correlation alone: block_r1 (correlation 0.16-0.29) got       0.25   expected 0.24       range [0.16, 0.29]
+PASS  flag, block correlation alone (correlation 0.16-0.29): N / g at least 50 got       8000   expected large      range [50, 8000]
+PASS  flag, block correlation alone (correlation 0.16-0.29): trend test passes (p) got          1   expected 1          range [0.05, 1]
+PASS  flag, block correlation alone (correlation 0.16-0.29): marked reliable got          1   expected 1          range [1, 1]
+PASS  derived flag, block correlation alone (correlation 0.16-0.29): n_eff_min at least 50, trend passes got          1   expected 1          range [1, 1]
+PASS  derived flag, block correlation alone (correlation 0.16-0.29): marked reliable got          1   expected 1          range [1, 1]
+PASS  derived flag, n_eff alone: n_eff_min between 25 and 50         got      35.37   expected 35.4       range [26, 49]
+PASS  derived flag, n_eff alone: block correlation and trend pass    got          1   expected 1          range [1, 1]
+PASS  derived flag, n_eff alone: marked reliable                     got          0   expected 0          range [0, 0]
+PASS  derived flag, n_eff alone: n_eff_min between 50 and 100        got       61.1   expected 61.1       range [51, 99]
+PASS  derived flag, n_eff alone: then marked reliable                got          1   expected 1          range [1, 1]
+PASS  record_n_eff: smallest N / g over columns and squared deviations got          1   expected 1 (ratio)  range [1, 1]
+PASS  record_n_eff: slow column decides, N / g / exact (39 samples per g) got      1.109   expected 1 (ratio)  range [0.65, 1.35]
+PASS  record_n_eff: resolved                                         got          1   expected 1          range [1, 1]
+PASS  record_n_eff: slow amplitude seen through the squared deviations (N / g, relative to the column's own) got    0.00851   expected 0.002-0.02 range [0, 0.1]
+PASS  record_n_eff: constant record -> 0 samples, not resolved       got          1   expected 1          range [1, 1]
+
+== test_function_stats
+  [info] generator: mean of the variance / true: 0.9993
+PASS  jackknife: err / actual scatter                                got      0.988   expected 0.97       range [0.84, 1.12]
+PASS  jackknife: coverage of +-1 err                                 got      0.676   expected 0.66 (t, 9 dof) range [0.58, 0.74]
+PASS  jackknife of a mean / block standard error                     got          1   expected 1          range [0.9999, 1]
+PASS  jackknife_bias of mean^2 = (block standard error)^2            got          1   expected 1 (ratio)  range [1, 1]
+PASS  function_stats: default is 10 blocks, 9 degrees of freedom     got          1   expected 1          range [1, 1]
+PASS  function_stats: block_values are func on consecutive blocks    got          1   expected 1 (ratio)  range [1, 1]
+PASS  function_stats: n_blocks=5 -> err_dof 4                        got          1   expected 1          range [1, 1]
+PASS  function_stats: a record shorter than 2 rows per block is refused got          1   expected 1          range [1, 1]
+PASS  derived flag: stationary record marked reliable                got      0.938   expected about 0.92 (two tests, each with a few % false alarms) range [0.86, 0.985]
+PASS  derived flag: slow variance mode, err / actual scatter (error still fair) got      0.712   expected 0.7        range [0.53, 1.15]
+PASS  derived flag: slow variance mode marked unreliable             got     0.9867   expected close to 1 range [0.9, 1]
+PASS  derived flag: unresolved slow mode, err / actual scatter (error too small) got     0.1113   expected well below 1 range [0, 0.6]
+PASS  derived flag: unresolved slow mode marked unreliable           got          1   expected close to 1 range [0.9, 1]
+  [info] weak unresolved slow mode: err / actual scatter 0.18, fraction marked unreliable 0.37
+PASS  derived flag: record shorter than 160 samples marked unreliable got          0   expected 0          range [0, 0]
+PASS  derived flag: 10 independent samples marked reliable           got          0   expected 0 to 0.02  range [0, 0.12]
+  [info] 10 independent samples: err / actual scatter 0.80
+PASS  derived flag: 20 independent samples marked reliable           got       0.02   expected 0 to 0.02  range [0, 0.12]
+  [info] 20 independent samples: err / actual scatter 0.89
+
+== test_blocking
+PASS  blocking curve: three levels (64, 32, 16 blocks), four columns got          1   expected 1          range [1, 1]
+PASS  blocking curve: sem at block size 1                            got          1   expected 1 (ratio)  range [1, 1]
+PASS  blocking curve: uncertainty of the sem = sem / sqrt(2 (blocks - 1)) got          1   expected 1 (ratio)  range [1, 1]
+PASS  blocking curve: sem at block size 2                            got          1   expected 1 (ratio)  range [1, 1]
+PASS  blocking curve: block sizes and block counts                   got          1   expected 1          range [1, 1]
+PASS  blocking, white noise: plateau reported                        got     0.9933   expected 0.98       range [0.93, 1]
+PASS  blocking, white noise: sem / exact                             got      1.004   expected 1          range [0.98, 1.03]
+PASS  blocking, 100 independent samples: plateau reported            got          0   expected 0          range [0, 0.05]
+PASS  blocking, 100 independent samples: largest sem / exact (no plateau) got     0.9221   expected 0.92       range [0.8, 1.1]
+PASS  blocking, 7200 independent samples: plateau reported           got        0.8   expected 0.85       range [0.65, 1]
+PASS  blocking, 7200 independent samples: sem at the plateau / exact got     0.9653   expected 0.97       range [0.93, 1.03]
+PASS  blocking: fewer samples than min_blocks -> no value            got          1   expected 1          range [1, 1]
+
+== test_trend
+PASS  trend: false 'drifting' rate on stationary data (tol=0)        got      0.052   expected 0.05       range [0, 0.09]
+PASS  trend: stationary, tol 1% -> 'converged' rate                  got          1   expected 1          range [0.98, 1]
+PASS  trend: 5% relaxation -> 'drifting' rate                        got          1   expected 1          range [0.98, 1]
+PASS  trend: fitted drift / exact drift of the relaxation            got      1.004   expected 1          range [0.97, 1.03]
+PASS  trend: noisy record, tol 0.1% -> 'undetermined' rate           got     0.9563   expected ~0.95      range [0.9, 1]
+PASS  trend: every 'undetermined' carries a reason                   got          1   expected 1          range [1, 1]
+PASS  curve: last point equals the full mean (difference)            got          0   expected 0          range [0, 1e-12]
+PASS  curve: first point equals the mean of the first 10% (difference) got          0   expected 0          range [0, 1e-09]
+PASS  curve: fractions 0.1 ... 1.0                                   got          1   expected 1          range [1, 1]
+PASS  curve: other fractions and another function (difference)       got          0   expected 0          range [0, 1e-09]
+PASS  trend pin: drift = slope x 9                                   got          1   expected 1 (ratio)  range [1, 1]
+PASS  trend pin: drift_err (negatively correlated residuals: no correction) got          1   expected 1 (ratio)  range [1, 1]
+PASS  trend pin: drift_err_independent                               got          1   expected 1 (ratio)  range [1, 1]
+PASS  trend pin: corr_factor                                         got          1   expected 1          range [1, 1]
+PASS  trend pin: drift_rel = drift / value                           got          1   expected 1 (ratio)  range [1, 1]
+PASS  trend pin: drift_resolution_rel = t(97.5%, 8) x drift_err / value got          1   expected 1 (ratio)  range [1, 1]
+PASS  trend pin: p_value (t = 1, 8 degrees of freedom)               got          1   expected 1 (ratio)  range [1, 1]
+PASS  trend pin: n_blocks and tol_rel                                got          1   expected 1          range [1, 1]
+PASS  trend pin: without value the mean of the blocks is the reference got          1   expected 1 (ratio)  range [1, 1]
+PASS  trend pin: falling values give a negative drift                got          1   expected 1 (ratio)  range [1, 1]
+PASS  trend pin: fewer than 4 blocks refused                         got          1   expected 1          range [1, 1]
+PASS  trend status: drift and its 95% interval just inside the tolerance -> converged got          1   expected 1          range [1, 1]
+PASS  trend status: converged has no reason                          got          1   expected 1          range [1, 1]
+PASS  trend status: interval reaches just beyond the tolerance -> undetermined got          1   expected 1          range [1, 1]
+PASS  trend status: reason says the interval reaches beyond the tolerance got          1   expected 1          range [1, 1]
+PASS  trend status: drift above the tolerance, not significant -> undetermined got          1   expected 1          range [1, 1]
+PASS  trend status: reason says not statistically significant        got          1   expected 1          range [1, 1]
+PASS  trend status: t = 2.28 against 2.306, tol 0 -> undetermined    got          1   expected 1          range [1, 1]
+PASS  trend status: t = 2.33 against 2.306, tol 0 -> drifting        got          1   expected 1          range [1, 1]
+PASS  trend status: significant drift just inside the tolerance is not 'drifting' got          1   expected 1          range [1, 1]
+PASS  trend status: significant drift just outside the tolerance -> drifting got          1   expected 1          range [1, 1]
+PASS  trend status: significant drift far inside the tolerance -> converged got          1   expected 1          range [1, 1]
+PASS  trend, correlation 0.32: block_corr                            got     0.3233   expected 0.3233     range [0.322, 0.325]
+PASS  trend, correlation 0.32: corr_factor                           got      1.364   expected 1.364      range [1.36, 1.37]
+PASS  trend, correlation 0.32: slow_mode not set                     got          1   expected 1          range [1, 1]
+PASS  trend, correlation 0.32: significant by the plain error only -> undetermined got          1   expected 1          range [1, 1]
+PASS  trend, correlation 0.32: significant by the corrected error -> drifting got          1   expected 1          range [1, 1]
+PASS  trend, correlation 0.32: inside the tolerance by the plain error only -> undetermined got          1   expected 1          range [1, 1]
+PASS  trend, correlation 0.32: inside the tolerance by the corrected error -> converged got          1   expected 1          range [1, 1]
+PASS  trend: identical block values -> converged with zero drift     got          1   expected 1          range [1, 1]
+PASS  trend: identical block values: p_value 1 and the reason says so got          1   expected 1          range [1, 1]
+PASS  trend: a NaN block value -> undetermined, and the reason names it got          1   expected 1          range [1, 1]
+PASS  trend: a inf block value -> undetermined, and the reason names it got          1   expected 1          range [1, 1]
+PASS  trend: a NaN reference value -> undetermined, and the reason names it got          1   expected 1          range [1, 1]
+PASS  trend, correlated values: block_corr = lag-1 correlation of the residuals got          1   expected 1 (ratio)  range [1, 1]
+PASS  trend, correlated values: slow_mode set (correlation above 0.4) got          1   expected 1          range [1, 1]
+PASS  trend, correlated values: block_corr_values                    got         10   expected 10         range [10, 10]
+PASS  trend, correlated values: corr_factor = AR(1) factor at that correlation got          1   expected 1 (ratio)  range [1, 1]
+PASS  trend, correlated values: drift_err = plain error x corr_factor got          1   expected 1 (ratio)  range [1, 1]
+PASS  trend, slow mode: tol 0 -> undetermined, reason names the correlation got          1   expected 1          range [1, 1]
+PASS  trend, slow mode: corr_factor_max = AR(1) factor at the largest correlation used got          1   expected 1 (ratio)  range [1, 1]
+PASS  trend, slow mode: the largest factor is above the measured one got          1   expected 1          range [1, 1]
+PASS  trend, slow mode: inside the tolerance by the measured factor only -> undetermined got          1   expected 1          range [1, 1]
+PASS  trend, slow mode: just outside the tolerance by the largest factor -> undetermined got          1   expected 1          range [1, 1]
+PASS  trend, slow mode: inside the tolerance by the largest factor -> converged, no reason given got          1   expected 1          range [1, 1]
+PASS  trend, slow mode: a 1% bump against a 50% tolerance -> converged got          1   expected 1          range [1, 1]
+PASS  trend, slow mode: lower end of the plain interval of the change got      9.085   expected 9.15       range [8.9, 9.4]
+PASS  trend, slow mode: whole plain interval outside the tolerance (1) -> drifting got          1   expected 1          range [1, 1]
+PASS  trend, slow mode: p_value from the corrected error             got          1   expected 1 (ratio)  range [1, 1]
+PASS  trend, slow mode: interval reaches just inside the tolerance -> undetermined got          1   expected 1          range [1, 1]
+PASS  trend, slow mode: interval just outside the tolerance -> drifting got          1   expected 1          range [1, 1]
+PASS  trend, finer values: block_corr_values                         got         40   expected 40         range [40, 40]
+PASS  trend, finer values: block_corr from the 40 finer values       got          1   expected 1 (ratio)  range [1, 1]
+PASS  trend, finer values: bias-corrected correlation in the factor  got          1   expected 1 (ratio)  range [1, 1]
+PASS  trend, finer values unusable (wrong length): block values used got         10   expected 10         range [10, 10]
+PASS  trend, finer values unusable (NaN inside): block values used   got         10   expected 10         range [10, 10]
+PASS  trend, finer values unusable (all equal): block values used    got         10   expected 10         range [10, 10]
+PASS  trend, finer values unusable (as many as the blocks): block values used got         10   expected 10         range [10, 10]
+PASS  trend: noise-free line -> drifting, corr_factor 1              got          1   expected 1          range [1, 1]
+
+== test_trend_slow_modes
+PASS  trend, slow mode of 1 block: stationary called 'drifting' (tol 0) got    0.01667   expected 0.01-0.03  range [0, 0.08]
+PASS  trend, slow mode of 1 block: slow_mode set                     got     0.9567   expected 0.96       range [0.88, 1]
+PASS  trend, slow mode of 1 block: drift = tol called 'converged'    got   0.006667   expected 0.01       range [0, 0.05]
+PASS  trend, slow mode of 1 block: drift = 3 tol called 'drifting'   got       0.99   expected 0.99       range [0.95, 1]
+PASS  trend, slow mode of 3 blocks: stationary called 'drifting' (tol 0) got    0.03333   expected 0.01-0.03  range [0, 0.08]
+PASS  trend, slow mode of 3 blocks: slow_mode set                    got     0.9367   expected 0.96       range [0.88, 1]
+PASS  trend, slow mode of 3 blocks: drift = tol called 'converged'   got    0.01667   expected 0.01       range [0, 0.05]
+PASS  trend, slow mode of 3 blocks: drift = 3 tol called 'drifting'  got          1   expected 0.99       range [0.95, 1]
+PASS  trend, fast noise only: slow_mode set                          got          0   expected 0.001      range [0, 0.02]
+PASS  trend, fast noise only: stationary called 'drifting' (tol 0)   got    0.03667   expected 0.05       range [0, 0.1]
+PASS  trend, fast noise only: block_corr_values (40 finer blocks)    got         40   expected 40         range [40, 40]
+PASS  trend, fast noise only: stationary called 'converged' (tol 0.5%) got          1   expected 1          range [0.99, 1]
+PASS  trend, fast noise only: drift = 3 tol, tol = 2 block sd, called 'drifting' got          1   expected 0.998      range [0.97, 1]
+  [info] slow mode of 30 blocks (3 record lengths): stationary called 'drifting' 0.30, slow_mode set 0.40
+PASS  trend factor: scatter of the slope / plain error, AR(1) 0.6, 4 per block, / factor got     0.9886   expected 1 (ratio)  range [0.97, 1.03]
+PASS  trend factor: scatter of the slope / plain error, AR(1) 0.5, 1 per block, / factor got     0.9972   expected 1 (ratio)  range [0.97, 1.03]
+PASS  trend factor: no correlation -> 1                              got          1   expected 1          range [1, 1]
+PASS  trend factor: negative correlation -> 1 (never shrinks the error) got          1   expected 1          range [1, 1]
+PASS  trend factor: long-record formula / exact at 400 blocks        got          1   expected 1 (ratio)  range [0.98, 1.02]
+PASS  trend, 20 block values correlated by 0.6: stationary called 'drifting' got      0.158   expected 0.15 (0.30 uncorrected) range [0, 0.22]
+PASS  trend, 20 independent block values: stationary called 'drifting' got    0.04133   expected 0.045      range [0.02, 0.075]
+PASS  series_convergence: 40 finer blocks used                       got         40   expected 40         range [40, 40]
+PASS  series_convergence: record too short for finer blocks -> the 10 block values got         10   expected 10         range [10, 10]
+PASS  function_convergence: 4 finer blocks per block (5 blocks -> 20) got         20   expected 20         range [20, 20]
+PASS  function_convergence: same result as trend_test with func on the finer blocks got          1   expected 1 (ratio)  range [1, 1]
+PASS  function_convergence: curve from the start of the record (difference) got          0   expected 0          range [0, 1e-12]
+PASS  function_convergence: fewer than 4 rows per finer block -> block values got          5   expected 5          range [5, 5]
+
+== test_equilibration
+PASS  equilibration: median start / transient time constant          got      3.076   expected a few      range [2, 8]
+PASS  equilibration: |mean after cut| / err, median                  got     0.8429   expected about 0.7 unbiased range [0, 1.6]
+PASS  equilibration: without the cut the error is marked reliable    got          0   expected 0          range [0, 0.05]
+PASS  equilibration: g and n_eff returned belong to the kept part (largest difference) got          0   expected 0          range [0, 1e-12]
+PASS  equilibration: stationary data, median start / N               got          0   expected 0          range [0, 0.1]
+PASS  equilibration: stationary data, fraction with any cut          got          0   expected 0          range [0, 0.05]
+PASS  equilibration: stationary, 50 independent samples, fraction cut got   0.006667   expected 0.002, 0.02 range [0, 0.08]
+PASS  equilibration: stationary, 50 independent samples, rms err after the cut / without got     0.9987   expected 1 (0.96, 0.94 before) range [0.985, 1.02]
+  [info] 50 independent samples: rms err of the whole record / exact 0.95
+PASS  equilibration: stationary, 25 independent samples, fraction cut got   0.006667   expected 0.002, 0.02 range [0, 0.08]
+PASS  equilibration: stationary, 25 independent samples, rms err after the cut / without got     0.9944   expected 1 (0.96, 0.94 before) range [0.975, 1.02]
+  [info] 25 independent samples: rms err of the whole record / exact 0.84
+PASS  equilibration: long, large transient (time constant N/10), median start / N got     0.5192   expected 0.5        range [0.35, 0.75]
+PASS  equilibration: transient of 20 sd on a record of 20 independent samples, fraction cut got          1   expected 0.94       range [0.8, 1]
+PASS  equilibration: same records, mean after the cut / sd of the data got    0.00592   expected 0.1 (1.0 uncut) range [-0.25, 0.45]
+PASS  equilibration: step after 10% of the record, median start / step position got      1.153   expected 1.0-1.3    range [0.95, 1.6]
+
+== test_ensemble
+PASS  ensemble: mean                                                 got        3.2   expected 3.2        range [3.2, 3.2]
+PASS  ensemble: std                                                  got      1.924   expected 1.923538   range [1.924, 1.924]
+PASS  ensemble: sem                                                  got     0.8602   expected 0.860233   range [0.8602, 0.8602]
+PASS  ensemble: ci95 (t=2.776445)                                    got      2.388   expected 2.388389   range [2.388, 2.388]
+PASS  ensemble: n                                                    got          5   expected 5          range [5, 5]
+PASS  ensemble: coverage of ci95, n=5                                got     0.9508   expected 0.95       range [0.94, 0.96]
+PASS  ensemble: scatter explained when errors are right              got      0.948   expected 0.95       range [0.93, 0.97]
+PASS  ensemble: scatter explained when errors are 3x too small       got    0.09675   expected 0.0985     range [0.08, 0.12]
+PASS  ensemble: scatter explained when errors are 10x too small      got    0.00125   expected 0.0011     range [0, 0.003]
+PASS  ensemble: scatter ratio when errors are right                  got     0.9478   expected 0.94 (c4)  range [0.9, 1]
+PASS  ensemble: n=1 gives no error (nan)                             got          1   expected 1          range [1, 1]
+PASS  ensemble: n=1 gives no chi-square                              got          1   expected 1          range [1, 1]
+PASS  ensemble: an error of zero or NaN -> no chi-square             got          1   expected 1          range [1, 1]
+PASS  ensemble, unequal errors: weighted_mean                        got          1   expected 1 (ratio)  range [1, 1]
+PASS  ensemble, unequal errors: mean stays the plain mean            got          1   expected 1 (ratio)  range [1, 1]
+PASS  ensemble, unequal errors: chi2_red about the weighted mean     got          1   expected 1 (ratio)  range [1, 1]
+PASS  ensemble, unequal errors: chi2_p (2 degrees of freedom: exp(-chi2/2)) got          1   expected 1 (ratio)  range [1, 1]
+PASS  ensemble, unequal errors: scatter explained (p = 0.23)         got          1   expected 1          range [1, 1]
+PASS  ensemble, unequal errors: err_single_rms                       got          1   expected 1 (ratio)  range [1, 1]
+PASS  ensemble, unequal errors: scatter_ratio = std / err_single_rms got          1   expected 1 (ratio)  range [1, 1]
+PASS  ensemble, exact errors: chi2_red_expected                      got          1   expected 1          range [1, 1]
+PASS  ensemble, exact errors: method says the errors are taken as exact got          1   expected 1          range [1, 1]
+PASS  ensemble: p = 0.03 (two runs)                                  got    0.03001   expected 0.0300     range [0.0299, 0.0301]
+PASS  ensemble: p = 0.03 -> scatter not explained (threshold 0.05)   got          1   expected 1          range [1, 1]
+PASS  ensemble: p = 0.057 -> scatter explained                       got          1   expected 1          range [1, 1]
+PASS  ensemble, exact errors 1 to 10: 'not explained' when nothing is wrong got    0.05325   expected 0.05 (0.40 about the plain mean) range [0.03622, 0.06378]
+PASS  ensemble, errors with 9 dof, 1 to 10: 'not explained' when nothing is wrong got     0.0472   expected 0.05       range [0.03038, 0.06962]
+  [info] the same ensembles with the errors taken as exact (err_dof not given): 0.128
+PASS  ensemble, errors with 9 dof: mean chi2_red / mean chi2_red_expected got     0.9974   expected 1          range [0.85, 1.15]
+PASS  ensemble, errors with 4 dof, 1 to 10: 'not explained' when nothing is wrong got     0.0492   expected 0.05       range [0.03038, 0.06962]
+  [info] the same ensembles with the errors taken as exact (err_dof not given): 0.201
+PASS  ensemble, equal errors with 4 dof: 'not explained' when nothing is wrong got     0.0456   expected 0.04 (0.24 as exact) range [0.022, 0.07]
+PASS  ensemble, equal errors with 4 dof: chi2_red_expected           got      1.609   expected 1.6        range [1.4, 1.9]
+PASS  ensemble, 4 dof: scatter 3x the single-run error called 'not explained' got      0.816   expected 0.80       range [0.7481, 0.8419]
+PASS  ensemble, err_dof: the same inputs give the same output on every call got          1   expected 1          range [1, 1]
+PASS  ensemble, err_dof: and after the stored draws are thrown away  got          1   expected 1          range [1, 1]
+PASS  ensemble, err_dof: p for one fixed input (20000 fixed draws)   got     0.0939   expected 0.09390    range [0.0937, 0.0941]
+PASS  ensemble, err_dof: method names the bootstrap and the degrees of freedom got          1   expected 1          range [1, 1]
+PASS  ensemble, err_dof: an ordinary p is not called an upper bound  got          1   expected 1          range [1, 1]
+PASS  ensemble, err_dof: p at the floor of the draws is 1/(draws+1) and the method calls it an upper bound got          1   expected p 4.999750012499375e-05, method parametric bootstrap, 20000 fixed-seed draws; single-run errors estimated with 9 degrees of freedom; no draw reached the observed chi-square, so chi2_p is an upper bound (p < 5e-05) range [1, 1]
+PASS  ensemble, err_dof: chi2_red is the same statistic              got          1   expected 1 (ratio)  range [1, 1]
+PASS  ensemble, err_dof: p is larger than with the errors taken as exact got      4.511   expected >1         range [1.5, 20]
+PASS  ensemble, err_dof: runs without err_dof are taken as exact, and the method says so got          1   expected 1          range [1, 1]
+PASS  ensemble, err_dof: p between all-exact and all-estimated       got          1   expected 1          range [1, 1]
+PASS  ensemble, err_dof all None: the exact chi-square               got          1   expected 1          range [1, 1]
+PASS  ensemble, err_dof 200: p approaches the exact chi-square (ratio) got      1.021   expected 1.05       range [0.85, 1.25]
+PASS  ensemble, err_dof wrong length: refused                        got          1   expected 1          range [1, 1]
+PASS  ensemble, err_dof zero: refused                                got          1   expected 1          range [1, 1]
+PASS  ensemble, err_dof not an integer: refused                      got          1   expected 1          range [1, 1]
+PASS  ensemble, err_dof negative: refused                            got          1   expected 1          range [1, 1]
+
+== test_result_file
+PASS  result file: value round trip (difference)                     got          0   expected 0          range [0, 1e-15]
+PASS  result file: err round trip (difference)                       got          0   expected 0          range [0, 1e-15]
+PASS  result file: NaN stored as null                                got          1   expected 1          range [1, 1]
+PASS  result file: status copied to 'converged'                      got          1   expected 1          range [1, 1]
+PASS  result file: name                                              got          1   expected 1          range [1, 1]
+PASS  result file: a plain dict as meta is written as given          got          1   expected 1          range [1, 1]
+PASS  result file: valid true, err_dof null when not given           got          1   expected 1          range [1, 1]
+PASS  result file: the reason of the status is stored                got          1   expected 1          range [1, 1]
+PASS  result file: wrong schema rejected                             got          1   expected 1          range [1, 1]
+
+== test_result_valid_and_errors
+PASS  result file: err_dof stored at the top level                   got          1   expected 1          range [1, 1]
+PASS  result file: valid true for a finite value                     got          1   expected 1          range [1, 1]
+PASS  result file: value NaN -> null, valid false, strict JSON       got          1   expected 1          range [1, 1]
+PASS  result file: value NaN reads back as not valid                 got          1   expected 1          range [1, 1]
+PASS  result file: value inf -> null, valid false, strict JSON       got          1   expected 1          range [1, 1]
+PASS  result file: value inf reads back as not valid                 got          1   expected 1          range [1, 1]
+PASS  result file: value None -> null, valid false, strict JSON      got          1   expected 1          range [1, 1]
+PASS  result file: value None reads back as not valid                got          1   expected 1          range [1, 1]
+PASS  result file: older file (no valid, no err_dof) is read: valid true, err_dof None got          1   expected 1          range [1, 1]
+PASS  result file: older file with value null: valid false           got          1   expected 1          range [1, 1]
+PASS  result file: only schema, pid, property and value are required got          1   expected 1          range [1, 1]
+PASS  read_result: not JSON -> ValueError naming the file            got          1   expected 1          range [1, 1]
+PASS  read_result: empty file -> ValueError naming the file          got          1   expected 1          range [1, 1]
+PASS  read_result: a list -> ValueError naming the file              got          1   expected 1          range [1, 1]
+PASS  read_result: null -> ValueError naming the file                got          1   expected 1          range [1, 1]
+PASS  read_result: a number -> ValueError naming the file            got          1   expected 1          range [1, 1]
+PASS  read_result: pid missing -> ValueError naming the file         got          1   expected 1          range [1, 1]
+PASS  read_result: property missing -> ValueError naming the file    got          1   expected 1          range [1, 1]
+PASS  read_result: value missing -> ValueError naming the file       got          1   expected 1          range [1, 1]
+PASS  read_result: value a string -> ValueError naming the file      got          1   expected 1          range [1, 1]
+PASS  read_result: value true -> ValueError naming the file          got          1   expected 1          range [1, 1]
+PASS  read_result: value NaN token -> ValueError naming the file     got          1   expected 1          range [1, 1]
+PASS  read_result: pid a number -> ValueError naming the file        got          1   expected 1          range [1, 1]
+PASS  read_result: pid empty -> ValueError naming the file           got          1   expected 1          range [1, 1]
+PASS  read_result: err_single a string -> ValueError naming the file got          1   expected 1          range [1, 1]
+PASS  read_result: err_dof 0 -> ValueError naming the file           got          1   expected 1          range [1, 1]
+PASS  read_result: err_dof 2.5 -> ValueError naming the file         got          1   expected 1          range [1, 1]
+PASS  read_result: meta a list -> ValueError naming the file         got          1   expected 1          range [1, 1]
+PASS  read_result: valid a string -> ValueError naming the file      got          1   expected 1          range [1, 1]
+PASS  read_result: units a number -> ValueError naming the file      got          1   expected 1          range [1, 1]
+PASS  read_result: schema a list -> ValueError naming the file       got          1   expected 1          range [1, 1]
+PASS  read_result: a missing file -> OSError                         got          1   expected 1          range [1, 1]
+
+== test_result_meta
+PASS  meta: BUILDER_KEYS has charge_method_applied                   got          1   expected 1          range [1, 1]
+PASS  meta, record named by the environment: labels copied           got          1   expected 1          range [1, 1]
+PASS  meta, record named by the environment: meta_source 'env', no warning got          1   expected 1          range [1, 1]
+PASS  meta: builder record copied, with charge_method_applied        got          1   expected 1          range [1, 1]
+PASS  meta, no environment: run record found on disk, labels copied  got          1   expected 1          range [1, 1]
+PASS  meta, no environment: meta_source 'found', no warning          got          1   expected 1          range [1, 1]
+PASS  meta, no environment: builder record found too                 got          1   expected 1          range [1, 1]
+PASS  meta, environment names another PID (meta left out): this PID's labels got          1   expected 1          range [1, 1]
+PASS  meta, environment names another PID (meta left out): this PID's builder record got          1   expected 1          range [1, 1]
+PASS  meta, environment names another PID (meta left out): meta_source 'found' got          1   expected 1          range [1, 1]
+PASS  meta, environment names another PID (meta=run_meta()): this PID's labels got          1   expected 1          range [1, 1]
+PASS  meta, environment names another PID (meta=run_meta()): this PID's builder record got          1   expected 1          range [1, 1]
+PASS  meta, environment names another PID (meta=run_meta()): meta_source 'found' got          1   expected 1          range [1, 1]
+PASS  meta, no record for this PID: every label empty                got          1   expected 1          range [1, 1]
+PASS  meta, no record for this PID: meta_source 'none'               got          1   expected 1          range [1, 1]
+PASS  meta, no record for this PID: one WARNING line on stderr naming the file got          1   expected 1          range [1, 1]
+PASS  meta: the record of PID 12 is not used for PID 0012            got          1   expected 1          range [1, 1]
+PASS  meta: and it is used for PID 12                                got          1   expected 1          range [1, 1]
+PASS  meta: a run record whose 'pid' differs from its file name is not used got          1   expected 1          range [1, 1]
+PASS  meta: a run record without a 'pid' key is used as given        got          1   expected 1          range [1, 1]
+PASS  meta: builder record in the result folder is found             got          1   expected 1          range [1, 1]
+PASS  meta: a builder record that names another PID is not used      got          1   expected 1          range [1, 1]
+PASS  meta: builder record without charge_method_applied (older builder) -> empty string got          1   expected 1          range [1, 1]
+PASS  meta: unreadable builder record -> empty strings, run labels kept got          1   expected 1          range [1, 1]
+PASS  meta: a run record that is not a JSON object is not used       got          1   expected 1          range [1, 1]
+PASS  run_meta(pid, directory): record of this PID, not the one in the environment got          1   expected 1          range [1, 1]
+PASS  run_meta(): older call without a PID still returns the record in the environment got          1   expected 1          range [1, 1]
+PASS  run_meta(): without a record, the ADEPT_* variables (older behavior) got          1   expected 1          range [1, 1]
+
+ALL PASS
+######## exit 0  (163 s)  python3 -B -W ignore tests/test_adept_stats.py
+######## python3 -B -W ignore tests/test_adept2_tools.py
+PASS  replicas: 2 polymers x 3 -> 6 rows  
+PASS  replicas: names and SMILES  
+PASS  replicas: map base and number  
+PASS  replicas: seeds distinct, in 1..2^31-1  
+PASS  replicas: seeds are the published function of (base PID, replica number)  [254381842, 547221543, 1107043272, 385686280]
+PASS  replicas: map columns are PID,BASE_PID,REPLICA,SEED  
+PASS  replicas: regenerating gives the same seeds  
+PASS  replicas: duplicate PID rejected  
+PASS  replicas: a row without a SMILES field is an [ERROR] naming the PID, no traceback, nothing written  [ERROR] S.csv, line 3: PID P2 has no SMILES
+PASS  replicas: an empty SMILES field is refused  
+PASS  replicas: an already expanded list is refused with a message  [ERROR] S.csv looks like a list that is already expanded: PID P1R1 and 1 more have the form <name>R<
+PASS  replicas: --allow-replica-names accepts base PIDs of that form  
+PASS  replicas: --out equal to the input is refused and the input is untouched  
+PASS  replicas: --map equal to the input is refused  
+PASS  replicas: an existing SMILES.csv that is not a replica list is not overwritten  [ERROR] SMILES.csv exists and is not a replica list; it would be overwritten. Keep it under another 
+PASS  replicas: default output is SMILES.csv (the list the pipeline reads) and replicas.csv  
+PASS  replicas: running again writes the same two files  
+PASS  replicas: expanding the replica list itself is refused, files unchanged  
+PASS  replicas: --force overwrites an existing SMILES.csv that is not a replica list  
+PASS  replicas: a replica name that equals a PID of the list is refused  
+PASS  replicas: N = 0 is refused, nothing written  
+PASS  replicas: the text no longer promises a repeatable build  
+PASS  series P1R1: value equals the direct mean  
+PASS  series P1R2: value equals the direct mean  
+PASS  series P1R3: value equals the direct mean  
+PASS  series P2R1: value equals the direct mean  
+PASS  series P2R2: value equals the direct mean  
+PASS  series P2R3: value equals the direct mean  
+PASS  series: error bars scatter around the exact standard error (9 dof: each within 0.25-2.1, mean within 0.58-1.37)  ratios [1.   0.84 0.94 0.88 0.78 0.71]
+PASS  series: all six values within 7 error bars of the truth  z [-0.19 -1.43 -2.74 -0.05  0.06  0.83]
+PASS  series: stationary records marked converged  ['converged', 'converged', 'converged', 'converged', 'converged', 'converged']
+PASS  series: meta copied from ADEPT_RUN_META  
+PASS  series: details hold the autocorrelation time  tau 0.93 ps (exact 0.95)
+PASS  series: column out of range rejected  
+PASS  series: err_single is the 10-block error of adept_stats for the kept rows  
+PASS  series: err_dof 9 at the top level of the result file  
+PASS  series: flag and status are those of adept_stats  
+PASS  series: the file says which rows of which record were averaged  
+PASS  series: the DENSITY file says it is not the eq2 density of the older tables  
+PASS  series: --scale and --skip: value is 1000 x the mean of the second half  
+PASS  series: --tol reaches the convergence check  
+PASS  series: --dt-ps sets the time scale  
+PASS  series: a property without a note gets none  
+PASS  series: --dt-ps reaches the autocorrelation time (twice the value at the default 0.1 ps)  
+PASS  series: a rising column: exit status 0, status drifting, error bar not marked reliable (as adept_stats says), note in the [OK] line  [OK] P1R1_RAMP.result.json: 1.02748 +- 0.0043 g/cm3, block correlation +0.93, drifting (drift +3.96%)  [error bar unreliable: slow mode, trend or too 
+PASS  series: --skip -0.1 is refused with a message, no result file  [ERROR] --skip must be at least 0 and below 1 (the fraction of the record dropped from the
+PASS  series: --skip 1.0 is refused with a message, no result file  [ERROR] --skip must be at least 0 and below 1 (the fraction of the record dropped from the
+PASS  series: --skip nan is refused with a message, no result file  [ERROR] --skip must be at least 0 and below 1 (the fraction of the record dropped from the
+PASS  series: --skip 0.999 is refused with a message, no result file  [ERROR] only 40 of the 40000 rows of rec.dat are left after dropping the first 39960; at l
+PASS  series: 'nan' in the kept rows: [FAIL] line, exit status 1, never [OK]  [FAIL] PN_DENSITY.result.json: no value, 1 of the 36000 kept rows are not finite
+PASS  series: 'nan' in the kept rows: result file with value null and valid false  
+PASS  series: 'inf' in the kept rows: [FAIL] line, exit status 1, never [OK]  [FAIL] PN_DENSITY.result.json: no value, 1 of the 36000 kept rows are not finite
+PASS  series: 'inf' in the kept rows: result file with value null and valid false  
+PASS  series: 'nan' inside the dropped start has no effect  
+PASS  series: a broken record gives an [ERROR] line, no traceback  
+PASS  series: a failed run leaves no result file of an earlier run behind  
+PASS  series: a missing record gives an [ERROR] line  
+PASS  series: the run record of another PID is not copied in; the file says it has no labels and a WARNING is printed  
+PASS  kfluct: the command line writes the KFLUCT result file  mit 2.986 GPa (t0 0.04 ns, 17 windows); K changes by -0.072 GPa per tenfold longer window | [kfluct] PK_KFLUCT.result.json: 2.97156 +- 0.081 GPa (4 degrees of freedom), undetermined, error bar reliable | [adept_stats] WARNING: PK_KFLUCT.result.json carries no run labels: no run record for PID PK ($A
+PASS  kfluct: value is the mean of K in 5 windows (independent calculation)  2.971563 vs 2.971563
+PASS  kfluct: err_single is the standard error of the 5 window values, err_dof 4  
+PASS  kfluct: value and error are the numbers of the older files  
+PASS  kfluct: value within 12% of the true K of the record  K/K0 0.9905
+PASS  kfluct: details hold the whole-record K with its jackknife error (9 dof)  
+PASS  kfluct: details hold the record, the rows and the window lengths  
+PASS  kfluct: the method text names the windows, the record and the older file  
+PASS  kfluct: convergence curve at a fixed window: 10 points, f = 0.1 ... 1.0  
+PASS  kfluct: curve point f is the mean of the short-window K values inside the first f (independent calculation)  first 3.1102, last 3.0096
+PASS  kfluct: the last curve point is the short-window K  
+PASS  kfluct: status from the trend of the 20 short-window values, tolerance 5%, correlation from 80 finer windows  undetermined, drift -0.072
+PASS  kfluct: flag = criteria of adept_stats and not drifting  
+PASS  kfluct: the last line of the output names the result file, the error and the flag  
+PASS  kfluct: --blocks 8: err_dof 7, error of 8 windows  
+PASS  kfluct: fewer than 4 short windows: status undetermined with a reason, result file still written  
+PASS  kfluct: a negative --skip is refused with a message; nothing written, old result file removed  [kfluct] --skip must be at least 0 and below 1 (the fraction of the record dropp
+PASS  kfluct: a failed run leaves no result file of an earlier run behind  
+PASS  kfluct: 'nan' in the volume column: [kfluct] FAIL, exit status 1, result file with valid false  [kfluct] FAIL: PV_KFLUCT.result.json holds no finite value ("valid": false)
+PASS  kfluct, pinned record with K rising 20%: called drifting, and the block criteria alone would pass  seed 149: drift +0.164, p 0.028, trend_p 0.09, block_r1 +0.08
+PASS  kfluct, pinned record: a drifting result is not marked 'error bar reliable'  
+PASS  kfluct: reliable_flag: drifting is never reliable; undetermined and converged follow the criteria; a NaN error is not reliable  
+PASS  kfluct error, one time scale: +-1.14 err (68% for 4 dof) covers the true K  0.682 in [0.590, 0.776]
+PASS  kfluct error, one time scale: +-2.78 err (95% for 4 dof) covers the true K  0.950 in [0.906, 0.994]
+PASS  kfluct error, one time scale: rms err / actual scatter of K  1.034
+PASS  kfluct value, one time scale: mean K / true K  1.0064
+PASS  kfluct error, slow mode: rms err / actual scatter of K  0.971
+PASS  kfluct error, slow mode: +-1.14 err covers the mean 5-window K  0.667 in [0.590, 0.776]
+PASS  kfluct value, slow mode: the 5-window K lies above the true K (window dependence, 3 to 12%)  mean K / true K 1.0596
+[info] slow mode: coverage of the TRUE K by the 5-window error bar: 68% interval 0.398, 95% interval 0.780 (lower than nominal because of the window dependence)
+PASS  kfluct flag, strong slow mode: not reliable when the block criteria of adept_stats fail, also without 'drifting'  32 of 40 records fail the criteria without being called drifting; none of them is marked reliable
+PASS  kfluct curve, stationary records with a slow mode: first point minus last point is zero within its noise  -2.55% of K (4 sd = 3.29%)
+PASS  kfluct curve, stationary records: the mean curve is flat (largest minus smallest point below 4% of K)  2.55%
+[info] the curve of the earlier construction on the same records: first minus last +17.9% of K
+PASS  kfluct, K rising 20%: no record is 'drifting' and 'error bar reliable' at once  0 of 74 drifting records
+PASS  kfluct, K rising 20%: many records are called drifting (so the check above has cases)  74 of 120
+PASS  builder: no ADEPT_SEED leaves the builder unseeded  
+PASS  builder: non-numeric ADEPT_SEED rejected  
+PASS  builder: same seed gives the same random and numpy.random draws  
+PASS  builder: another replica's seed gives different draws  
+PASS  builder: same seed gives the same RDKit monomer conformer  
+PASS  builder: another seed gives a different conformer  
+PASS  builder: result meta keeps the requested force field and adds the one used  {'engine': 'lammps', 'force_field': 'gaff2', 'charge_method': 'GASTEIGER', 'replica': '1', 'seed': '254381842', 'base_pid': 'P9', 'code_commit': 'x', 'force_field_used': 'dreiding', 'seed_applied': '254381842', 'charge_method_applied': '', 'meta_source': 'env'}
+PASS  builder: result meta records the seed applied  
+PASS  builder: missing builder record gives empty fields, not an error  
+PASS  collect: Dreiding fallback run kept out of the GAFF2 ensemble  {'dreiding': ('1', '1.2'), 'gaff2': ('2', '1.01')}
+PASS  collect: run table shows requested and used force field  
+PASS  collect: 6 run rows, 2 ensemble rows  
+PASS  collect: replica and seed from the map  
+PASS  collect P1: mean, std, sem, ci95 match a direct calculation  
+PASS  collect P2: mean, std, sem, ci95 match a direct calculation  
+PASS  collect P1: chi2_p allows for the 9 degrees of freedom of the single-run errors (value of ensemble_stats with err_dof)  p 0.25518724 (errors taken as exact: 0.216)
+PASS  collect P1: chi2_red, weighted_mean, chi2_red_expected, err_single_rms, scatter_ratio are those of ensemble_stats  
+PASS  collect P1: scatter explained by single-run errors  p 0.25518724, ratio 1.2856794
+PASS  collect P2: scatter not explained (true sample differences)  p 4.99975e-05, ratio 137.36859
+PASS  collect: n_converged counted  
+PASS  collect: n_err_reliable counted from the files  3 of 3
+PASS  collect: err_dof, valid and record_ps in the run table  
+PASS  collect: no map -> 6 ensembles of one, blank errors  
+PASS  collect: a folder given twice is counted once  
+PASS  collect: empty folder is an error  
+PASS  collect: five clean runs: exit status 0 even with --strict, no warning  sted; not used) | [OK] 5 results -> /srv/scratch/tmptq8zcomz/rules/plain_out/ADEPT2_results.csv; 1 ensembles -> /srv/scratch/tmptq8zcomz/rules/plain_out/ADEPT2_ensemble.csv; 0 files skipped; 0 warnings | 
+PASS  collect: the columns of the first version come first, unchanged; new columns after them  
+PASS  collect: five runs: n 5, mean, sem, ci95  
+PASS  collect: without err_dof the errors are taken as exact and the table says so  
+PASS  collect: ADEPT2_skipped.csv is written, with only its header when nothing was skipped  
+PASS  collect, identical copies: counted once (n 5, same sem as without the copies), exit status 0  n 5
+PASS  collect, identical copies: one WARNING, rows and ensemble flagged, copies listed as skipped  
+PASS  collect, identical copies: --strict turns the warning into exit status 2, tables still written  
+PASS  collect, copies that disagree: [ERROR] naming both files, exit status 1, no table written  [INFO] replica map replicas.csv: 0 PIDs (no replicas listed; not used) | [ERROR] P1R1 DENSITY: the same run was found in 2
+PASS  collect, --allow-duplicates: the newest file is used, n 5, row flagged, exit status 0 with a WARNING  mean 1.062
+PASS  collect, --allow-duplicates: 'newest' is by modification time  
+PASS  collect: runs are averaged only within one base PID, property, engine, force field, charge method, applied charge scheme and units  9 groups
+PASS  collect: different units are never averaged together; the split is a WARNING and a flag  [INFO] replica map replicas.csv: 0 PIDs (no replicas listed; not used) | [WARN] PA DENSITY: the runs f
+PASS  collect: the run table lists the applied charge scheme  
+PASS  collect: n_converged counts only 'converged' (2 of 6)  
+PASS  collect: n_err_reliable counts reliable and not drifting (2 of 6; 3 files say reliable, one of them is drifting)  
+PASS  collect: the run table still shows each file's own flag  
+PASS  collect: unequal errors: err_single_rms, scatter_ratio, chi2_red, chi2_p, weighted_mean equal ensemble_stats with the per-run err_dof  chi2_red 1.6872549, p 0.21928904
+PASS  collect: unequal errors: rms error, weighted mean and chi2_red against formulas written out here  rms 0.023048861, weighted mean 1.0098824, chi2_red 1.6872549
+PASS  collect: the ensemble row does not depend on the order in which the files are found (same chi2_p, same every column)  p 0.21928904 and 0.21928904
+PASS  collect: one run without an error bar: mean and sem of all five, no chi-square  
+PASS  collect: older result files are read; err_dof from the wording of err_method (5 blocks -> 4, jackknife over 10 -> 9)  
+PASS  collect: an older file with value null is an invalid run: listed, left out of the mean, counted in n_invalid, WARNING  
+PASS  collect: seed equal to seed_applied -> seed_check ok, no seed WARNING  
+PASS  collect: a run with valid false: n 4, n_invalid 1, mean of the four valid runs, row with valid = no and a blank value  
+PASS  collect: a file with a number and "valid": false is an invalid run too: n 3, n_invalid 2, its number is neither averaged nor listed  n 3, mean 1.01
+PASS  collect: a group with only an invalid run gives a row with n 0 and a blank mean  
+PASS  collect: three unusable files: skipped with a WARNING each, listed in ADEPT2_skipped.csv, the rest collected, exit status 0  [INFO] replica map replicas.csv: 0 PIDs (no replicas listed; not used) | [WARN] skipped /srv/scratch/t
+PASS  collect: a meta block with null, a number and a list is read as text, not a crash  
+PASS  collect: only unusable files: [ERROR], exit status 1  
+PASS  collect: a ROOT that does not exist is a WARNING naming it (n 3 from the roots that exist)  
+PASS  collect: a ROOT without result files is a WARNING (exit status 2 with --strict)  
+PASS  collect, map with 5 replicas and 3 results: n 3, n_expected 5, n_missing 2, n_elsewhere 0, flag  missing
+PASS  collect, missing replicas: a WARNING names them  
+PASS  collect, a polymer of the map without any result: WARNING  
+PASS  collect, a PID that is not in the map: WARNING, own group, flag, no expected count  
+PASS  collect, a run without labels: never merged with labeled runs (n 4 and n 1), reported in a WARNING  4 + 1
+PASS  collect, a run without labels: counted as 'elsewhere' for the labeled group; n + n_invalid + n_missing + n_elsewhere = n_expected  
+PASS  collect: meta_source 'none' decides 'labeled', also when a label is filled in  
+PASS  collect: seed_check column: ok, differs, not_applied, empty  
+PASS  collect: a seed the builder did not apply or changed: one WARNING each kind, flag on the ensemble row, runs still averaged (n 5)  
+PASS  collect: the seed of the map is compared with the seed applied too (map 777, applied 11 -> differs)  
+PASS  collect: a blank seed in the map leaves the seed of the run record in place  
+PASS  collect: record lengths within 10% (6600 and 7200 ps): no WARNING  
+PASS  collect: record lengths differing by more than 10% (6500 and 7200 ps): WARNING, flag, still averaged (n 4), exit status 2 with --strict  
+PASS  collect, map with BOM, CRLF, lower-case header and spaces: read (base PX, replica 1, seed 101)  [INFO] replica map /srv/scratch/tmptq8zcomz/map_fmt.csv: 5 PIDs | [WARN] P1R1 DENSITY: the replica map
+PASS  collect: a map that names another base polymer than the run record: the map is used and a WARNING says so for each file  
+PASS  collect, map with the columns in another order and quoted cells: read by column name  
+PASS  collect, map without a SEED column: accepted, seed from the run record  
+PASS  collect, map without the header line: [ERROR] with a message, no traceback, exit status 1  
+PASS  collect, map with a PID listed twice with different values: [ERROR], exit status 1  
+PASS  collect, map with the same rows twice: accepted  
+PASS  collect, a map named on the command line that does not exist: [ERROR], exit status 1  
+PASS  collect: PIDs are exact text: 0012 and 12 are different runs, 1e1 is not 10  {'0012': 'A', '12': 'B', '1e1': '1e1', '10': 'C'}
+PASS  collect: two files of PID 12 that disagree are an ERROR; the file of PID 0012 is not part of it  
+PASS  collect: replicas.csv in the current folder is used by default (and the tables go to the first ROOT)  
+PASS  collect: the header-only replicas.csv shipped with the repository means 'no map'  
+PASS  chain: make_replicas writes the list and the map for 5 replicas  
+PASS  chain: analysis by hand (no ADEPT_RUN_META): no warning, labels found  
+PASS  chain: the NaN replica: calc_series says [FAIL] and exits 1; calc_Kfluct is not affected  
+PASS  chain: result meta from the run record and the builder record (pipeline way)  {'engine': 'lammps', 'force_field': 'gaff2', 'charge_method': 'GASTEIGER', 'replica': '1', 'seed': '567877287', 'base_pid': 'P7', 'code_commit': 'test123', 'force_field_used': 'gaff2', 'seed_applied': '567877287', 'charge_method_applied': 'rdkit_gasteiger', 'meta_source': 'env'}
+PASS  chain: result meta found on disk for the run analyzed by hand; the Dreiding fallback is recorded  {'engine': 'lammps', 'force_field': 'gaff2', 'charge_method': 'GASTEIGER', 'replica': '2', 'seed': '879357973', 'base_pid': 'P7', 'code_commit': 'test123', 'force_field_used': 'dreiding', 'seed_applied': '879357973', 'charge_method_applied': 'rdkit_gasteiger', 'meta_source': 'found'}
+PASS  chain: DENSITY of replica 1 is the mean of the kept rows of the EMD record; KFLUCT within 12% of the true K  
+PASS  chain: the invalid DENSITY result file says valid false; its KFLUCT file is valid  
+PASS  chain: the collector finishes with exit status 0 and uses replicas.csv of the current folder  y of POLYMER_DATA/STRUCTURE/P7R4/P7R4_DENSITY.result.json |   second_copy/P7R4/P7R4_KFLUCT.result.json: identical copy of POLYMER_DATA/STRUCTURE/P7R4/P7R4_KFLUCT.result.json | [OK] 8 results (1 invalid) -> tables/ADEPT2_results.csv; 4 ensembles -> tables/ADEPT2_ensemble.csv; 2 files skipped; 7 warni
+PASS  chain: 8 run rows (4 replicas x 2 properties), 4 ensemble rows, 2 skipped copies  
+PASS  chain DENSITY, GAFF2 group: n 2, n_invalid 1, n_expected 5, n_missing 1, n_elsewhere 1  ('2', '1', '5', '1', '1')
+PASS  chain DENSITY, Dreiding group: n 1, n_invalid 0, n_expected 5, n_missing 1, n_elsewhere 3  
+PASS  chain KFLUCT, GAFF2 group: n 3, n_invalid 0, n_expected 5, n_missing 1, n_elsewhere 1  
+PASS  chain KFLUCT, Dreiding group: n 1, n_invalid 0, n_expected 5, n_missing 1, n_elsewhere 3  
+PASS  chain DENSITY, GAFF2 group: mean, std, chi2_red, chi2_p from the valid runs with their err_dof (9)  mean 1.0039434, p 4.99975e-05
+PASS  chain DENSITY, GAFF2 group: n_converged and n_err_reliable recounted from the result files  converged 2, reliable 2 of 2
+PASS  chain KFLUCT, GAFF2 group: mean, std, chi2_red, chi2_p from the valid runs with their err_dof (4)  mean 3.011005, p 0.53577321
+PASS  chain KFLUCT, GAFF2 group: n_converged and n_err_reliable recounted from the result files  converged 0, reliable 3 of 3
+PASS  chain: ensemble flags  ['split; missing', 'invalid; duplicates; split; missing', 'split; missing', 'duplicates; split; missing']
+PASS  chain: ensemble labels  
+PASS  chain: run rows: invalid run listed with valid = no and a blank value; duplicate flagged; fallback force field; seeds confirmed  
+PASS  chain: exactly the seven expected warnings (missing root, duplicate, invalid, split x 2, missing replica x 2)  
+PASS  chain: the skipped section lists the two copies  
+PASS  chain: --strict gives exit status 2 and still writes the tables  
+PASS  chain: two different results for one run stop the collector: [ERROR], exit status 1, no table  
+PASS  chain: with --allow-duplicates the newest file is used and the mean is the one of the current files  
+
+ALL PASS
+######## exit 0  (60 s)  python3 -B -W ignore tests/test_adept2_tools.py
+######## python3 -B tests/test_shared_charges.py
+PASS  save: record carries schema, upper-case scheme, stripped SMILES, text seed  
+PASS  load: round trip gives the same charges, bit for bit  
+PASS  load: SMILES compared after stripping blanks  
+PASS  load: other SMILES text is refused  
+PASS  load: unknown SMILES of the build is refused  
+PASS  load: other scheme is refused  
+PASS  load: other atom count is refused  
+PASS  load: other element at one atom is refused, and the atom is named  
+PASS  save: wrong number of charges is refused  
+PASS  save: charges that do not sum to zero are refused  
+PASS  save: a sum inside the tolerance is accepted  
+PASS  save: a sum just outside the tolerance is refused  
+PASS  save: NaN is refused  
+PASS  save: a refused record leaves no file  
+PASS  save: source must be fit or file  
+PASS  read: other schema is refused  
+PASS  read: missing key is refused  
+PASS  read: charges and elements of different length are refused  
+PASS  read: a text where a number belongs is refused  
+PASS  read: an edited charge (sum no longer zero) is refused  
+PASS  read: a broken file is refused  
+PASS  read: a missing file is refused  
+PASS  resolve: empty spec means fit as before  
+PASS  resolve: folder -> file of the base polymer  
+PASS  resolve: base polymer comes before the PID  
+PASS  resolve: no base polymer -> file of the PID  
+PASS  resolve: relative spec is taken from root  
+PASS  resolve: a file is taken as it is  
+PASS  resolve: folder without a file for the polymer stops  
+PASS  resolve: a path that does not exist stops  
+PASS  collect: one file per fitted polymer, copies of charges that were read are left out  
+PASS  collect: the copy is byte-identical  
+PASS  collect: collecting the same fits again is fine  
+PASS  collect: two different fits of one polymer stop  
+PASS  collect: an existing, different file in the target is not overwritten  
+PASS  collect: a folder without fits stops  
+PASS  max_abs_difference  
+PASS  command line: collect works and lists the polymers  
+PASS  command line: an error gives exit code 1 and a message  
+PASS  fit: the build writes its charge file  
+PASS  fit: the file holds every atom of the capped unit, neutral  
+PASS  fit: QM settings and geometry are recorded  
+PASS  fit: builder record says charge_source = fit and has no file keys  
+PASS  fit: charge_method_applied is still resp  
+PASS  two separate fits give different charges (what sharing removes)  
+PASS  two QM fits were run so far  
+PASS  reuse: no QM fit is run for the replicas  
+PASS  reuse: the three replicas carry exactly the charges of the fit  
+PASS  reuse: the replicas still build with their own seeds (structure files differ)  
+PASS  reuse: builder record says file, with path, hash and fitting PID  
+PASS  reuse: charge_method_applied stays resp, the stage says the charges were read  
+PASS  reuse: the replica's own record is marked as read, and names its source  
+PASS  reuse: the replicas' own records are not collected as fits  
+PASS  reuse: all builds succeeded  
+PASS  reuse: a file given directly is used whatever its name (same SMILES)  
+PASS  ESP fit writes an ESP file  
+PASS  refused: other SMILES -> no SUCCESS marker, no fit, message  
+PASS  refused: ... and no builder record  
+PASS  refused: folder has no file for the polymer -> stops, no fit  
+PASS  refused: ADEPT_CHARGES_FROM that does not exist -> stops, no fit  
+PASS  refused: RESP file for an ESP build -> stops, no fit  
+PASS  fit with charges that do not sum to zero: build goes on as before, but no charge file is written  
+PASS  APG_gas.py ignores ADEPT_CHARGES_FROM and records an empty charge_source  
+
+ALL PASS
+######## exit 0  (4 s)  python3 -B tests/test_shared_charges.py
+######## bash tests/test_config.sh
+PASS  no file: defaults
+PASS  shipped adept2.conf loads
+PASS  spaces, case, comments, CRLF
+PASS  environment wins over the file
+PASS  openmm stops the run
+PASS  unknown engine
+PASS  planned force field
+PASS  unknown force field
+PASS  bad charge method
+PASS  unknown key
+PASS  malformed line
+PASS  missing ADEPT_CONFIG file
+PASS  run meta: replica from the map
+PASS  run meta: PID not in the map
+PASS  run meta: valid JSON read by adept_stats
+PASS  repeated key: the last line wins
+PASS  repeated key: a WARNING names the key and the line
+PASS  a key given once: no WARNING
+PASS  an empty value in the environment counts as not set (the file is used)
+PASS  an empty value in the file means the default
+PASS  one pair of quotes around a value is removed
+PASS  an unbalanced quote stops the run
+PASS  a quoted map path in the file is found
+PASS  a map named by the user that does not exist stops the run
+PASS  an empty ADEPT_REPLICAS_MAP in the environment does not hide the file's value
+PASS  the default map may be absent (a run without replicas)
+PASS  numeric-looking PID 12 gets its own row
+PASS  numeric-looking PID 0012 gets its own row
+PASS  numeric-looking PID 10 gets its own row
+PASS  numeric-looking PID 1e1 gets its own row
+PASS  numeric-looking PID 1 gets its own row
+PASS  numeric-looking PID 1.0 gets its own row
+PASS  PID 012 is not PID 12 or 0012 (not in the map)
+PASS  P1R1 is not matched by the earlier row P1R10
+PASS  P1R is not matched by a row that starts with it
+PASS  map columns are found by name, in any order
+PASS  a map without a SEED column gives the labels and no seed
+PASS  quoted cells and spaces after the commas
+PASS  a map saved by a spreadsheet (byte-order mark, CRLF)
+PASS  a map without the header line stops the run
+PASS  a PID listed twice with different values stops the run
+PASS  the same row twice is accepted
+PASS  a PID with characters that cannot be used in file names stops the run
+PASS  the map's seed is exported as ADEPT_SEED
+PASS  ADEPT_SEED from the environment is kept for a PID without a map entry
+PASS  ... and stays exported for the builder
+PASS  ADEPT_SEED from the environment is kept when the map row has an empty seed
+PASS  map seed and environment seed differ: the map wins
+PASS  ... with a WARNING
+PASS  map seed and environment seed equal: no WARNING
+PASS  a seed that is not a number stops the run
+PASS  seed 0 stops the run (the builder would not apply it)
+PASS  a bad seed in the environment stops the run
+PASS  two PIDs in one shell: the first PID's seed does not leak into the second
+PASS  two PIDs in one shell: an environment seed still reaches the second
+PASS  replica-like PID and no map: WARNING
+PASS  plain PID and no map: no WARNING
+PASS  replica-like PID missing from an existing map: WARNING
+PASS  unknown commit: WARNING that names the helper
+PASS  known commit: no WARNING
+PASS  the commit is read from the VERSION file of the sandbox
+PASS  ADEPT_CODE_COMMIT wins over VERSION
+PASS  a copy inside some other git repository does not report that repository's commit
+PASS  the top folder of a git checkout reports its commit
+PASS  tracked code edited after the commit is marked +modified
+PASS  not built yet: changed settings are taken, exit 0
+PASS  built, then another charge method: exit status 3
+PASS  ... the record keeps the as-built value
+PASS  built, then another engine or force field cannot be labeled either (stopped earlier, by the settings check)
+PASS  built, then the map gives another seed: exit status 3
+PASS  built, then the map gives another replica number or base polymer: exit status 3
+PASS  built, then the map is gone: exit status 3 with the reason
+PASS  the error fits on one screen (at most 12 lines)
+PASS  ADEPT_META_MISMATCH=keep: exit 0, WARNING, as-built values exported
+PASS  keep prints the differences as a WARNING
+PASS  an unknown ADEPT_META_MISMATCH value stops the run
+PASS  unchanged restart: exit 0, nothing to report
+PASS  unchanged restart: the record is byte-identical
+PASS  restart with newer code: build commit kept, later commit listed
+PASS  a second later commit is added, the first is not repeated
+PASS  the record with the list is still valid JSON
+PASS  the builder record says resp, the start says GASTEIGER (as the run record does): exit status 3
+PASS  zero charges applied by the Gasteiger builder belong to CHARGE_METHOD=GASTEIGER: exit 0
+PASS  the builder record says no seed was applied, the map gives one: exit status 3
+PASS  a builder record written before these keys existed is not held against the run
+PASS  built but no run record: WARNING, record marked after_build, commit only under code_commit_resumed
+PASS  the after_build record is valid JSON
+PASS  a record that names another PID is not taken as this PID's as-built record
+PASS  adept_run_meta_set adds a key and keeps the others
+PASS  adept_run_meta_set replaces a key it wrote before
+PASS  the record stays valid JSON
+PASS  result table: PID 0012 is found
+PASS  result table: PID 12 is not the row of PID 0012
+PASS  result table: PID 012 is not the row of PID 0012
+PASS  result table: PID P1R1 is not the row of PID P1R10
+PASS  result table: PID 7.0 is not the row of PID 7
+PASS  result table: a PID cell with spaces and CR is still found
+
+ALL PASS
+######## exit 0  (7 s)  bash tests/test_config.sh
+######## bash tests/test_pipeline_glue.sh
+--- builder: applied charge scheme and seed in the builder record (real APG scripts)
+PASS  APG_gas.py default: charge_method_applied = rdkit_gasteiger
+PASS  APG_gas.py: every charge stage is recorded
+PASS  APG_gas.py: existing keys unchanged (force_field_used, seed_applied)
+PASS  APG_gas.py with pysimm Gasteiger: charge_method_applied = gasteiger
+PASS  APG_gas.py: a fallback to zero charges is visible (charge_method_applied = zero)
+PASS  APG_gas.py: the fallback build still succeeds
+PASS  APG_gas.py with APG_CHARGE_METHOD=zero: charge_method_applied = zero
+PASS  APG_gas.py: failed charges without fallback give no SUCCESS marker
+PASS  APG_gas.py: and no builder record
+PASS  APG_qm.py ESP: charge_method_applied = esp, seed applied
+PASS  APG_resp.py: charge_method_applied = resp, seed applied
+PASS  apg_meta.py no longer says the seed 'fixes the build'
+PASS  apg_meta.py says a same-seed build is not promised to repeat
+--- handoff: the seed of the replica map reaches the real builder
+PASS  build of P1R1: exit 0
+PASS  builder record: seed_applied is the map's seed of P1R1 (not of P1R10)
+PASS  the structure was packed with Python's random seeded with 111
+PASS  log: builder seeded with ADEPT_SEED=111
+PASS  run record: seed 111, replica 1, base P1
+PASS  RESP build of P1R2 (APG_qm.py): seed 222 applied, charges resp
+PASS  P1R2 was packed with seed 222
+PASS  PID not in the map: the environment's ADEPT_SEED=4242 reaches the builder
+PASS  and is recorded with its source
+--- restart: the identity of a built structure is frozen
+PASS  start 1 (build, Gasteiger, seed 111): exit 0
+PASS  restart with CHARGE_METHOD=RESP: stops with exit 3 (not 0, not the checkpoint code 85)
+PASS  the error names the field with both values
+PASS  ... and the new value
+PASS  the run record is untouched
+PASS  no result file was written under the wrong label
+PASS  restart with another seed in the map: exit 3
+PASS  the error shows as-built seed 111 against 999
+PASS  ... this start's seed
+PASS  restart with the replica map removed: exit 3 (not empty labels)
+PASS  the error names replica
+PASS  the error names base_pid
+PASS  the error says the map was not found
+PASS  the run record is still the as-built one
+PASS  ADEPT_META_MISMATCH=keep: exit 0
+PASS  keep prints a WARNING
+PASS  keep: the result file carries the as-built labels
+PASS  keep: the built structure and its record are untouched
+PASS  unchanged restart: exit 0
+PASS  unchanged restart: no WARNING
+PASS  unchanged restart: no ERROR
+PASS  unchanged restart: run record byte-identical
+PASS  unchanged restart: result labels as built
+PASS  result file carries the charge scheme the builder applied (contract C1)
+PASS  restart with newer code: exit 0
+PASS  code_commit stays the commit of the build
+PASS  the later commit is listed in code_commit_resumed
+PASS  the same later commit is listed once
+PASS  resubmission over a Gasteiger task store with CHARGE_METHOD=ESP: exit 3
+PASS  the error names the as-built charges
+PASS  the record restored from the store is the as-built one
+PASS  settings changed before any build: exit 0, new values taken
+PASS  ... and the build used them
+--- results: stale result files, retry, invalid results
+PASS  first structure step: exit 0, both result files usable, step marked done
+PASS  a finished structure step is skipped at the next start
+PASS  DENSITY producer fails: the job itself still ends normally
+PASS  DENSITY producer failed: the earlier DENSITY result file is gone
+PASS  KFLUCT was rewritten from the new record
+PASS  the log says the result file is not usable
+PASS  the structure step is not marked done
+PASS  the older KFLUCT files and the tables were not rewritten
+PASS  next start retries the result files without redoing the structure analysis
+PASS  DENSITY is now the value of the record on disk (1.04, was 1.01)
+PASS  the usable KFLUCT file was left alone
+PASS  the structure step is marked done again
+PASS  KFLUCT producer failed: the earlier KFLUCT result file is gone
+PASS  the structure step is not marked done
+PASS  repaired: both usable again
+PASS  full structure step, both producers fail: no old KFLUCT result file left
+PASS  full structure step, both producers fail: no old DENSITY result file left
+PASS  the structure step is not marked done although the QPEAK row is back
+PASS  NaN in the density record: the DENSITY result is not usable
+PASS  ... and the step stays open
+PASS  after the record is repaired the next start finishes the step
+PASS  check_result.py: a file written before the key 'valid' existed is usable
+PASS  check_result.py: valid true
+PASS  check_result.py: valid false, null value, wrong schema, not JSON, missing file
+PASS  check_result.py: a file of another PID or property is not usable
+--- backfill: result files for a finished data set
+PASS  finished data set, DO_STRUCT=1 only: exit 0 and both result files usable
+PASS  the structure analysis, the older KFLUCT files and the tables were not touched
+PASS  no other file appeared in the STRUCTURE folder
+PASS  a structure without a run record gets a WARNING
+PASS  its run record says it was written after the build, with the commit under code_commit_resumed
+PASS  Files/backfill_results.sh on a task store: exit 0, both result files usable
+PASS  the labels come from the store's run record, which is not rewritten
+PASS  nothing else in the task store changed
+PASS  a second run keeps usable result files
+PASS  --force rewrites an existing result file from the record
+--- entry: Files/files.sh sourced without run_adept.sh
+PASS  legacy-style entry: exit 0
+PASS  the run record is written
+PASS  the builder got the map's seed
+PASS  the result file carries the run labels
+PASS  legacy/submit_sge.sh says where the settings are read
+PASS  container/run_adept_container.sh says where the settings are read
+--- submit: sandbox built from transfer_input_files of the shipped submit files
+PASS  submit_full.sub transfers adept2.conf
+PASS  submit_full.sub transfers replicas.csv
+PASS  submit_full.sub transfers VERSION
+PASS  submit_full.sub names the helper to run before condor_submit
+PASS  submit_TC.sub transfers adept2.conf
+PASS  submit_TC.sub transfers replicas.csv
+PASS  submit_TC.sub transfers VERSION
+PASS  submit_TC.sub names the helper to run before condor_submit
+PASS  the repository ships a replica map with only the header line
+PASS  prepare_submit.sh on a complete checkout: exit 0
+PASS  it writes VERSION
+PASS  it lists what will be transferred
+PASS  it creates the per-task resume folders
+PASS  it ends with the submit command
+PASS  job in the sandbox of the shipped submit file: exit 0
+PASS  the run record has the commit from VERSION
+PASS  the builder was seeded from the transferred map
+PASS  the result labels come from the transferred map
+PASS  no WARNING in that job
+PASS  replica-like PID without a map: WARNING
+PASS  unknown commit: WARNING
+PASS  prepare_submit.sh: a listed input file that is missing gives exit 1
+PASS  ... and names it
+PASS  prepare_submit.sh: a submit file that does not transfer the three files gives exit 1
+PASS  ... and says which
+PASS  prepare_submit.sh: a task beyond the end of SMILES.csv gives exit 1
+PASS  prepare_submit.sh: queued replica-like PIDs missing from the map give a WARNING
+PASS  prepare_submit.sh: a missing default map is written with only the header
+PASS  prepare_submit.sh in a git checkout: VERSION is the short hash of HEAD
+PASS  ... and says so when tracked code was edited after the commit
+PASS  container/adept.def keeps the commit that was installed
+PASS  container/adept.def marks the unpinned pysimm version
+--- emd: emd_total_steps in the run record
+PASS  run_emd_resumable (LAMMPS replaced by stand-ins): exit 0
+PASS  the run record has emd_total_steps = the length that was run
+PASS  the other keys of the run record are unchanged and the file is valid JSON
+--- pid: numeric-looking PIDs through the pipeline
+PASS  PID 12 is seeded from its own row, not from the row of PID 0012
+PASS  the finished row of PID 0012 does not make PID 12 look finished
+PASS  PID 12 got its own result file
+PASS  QPEAK table: one row for 0012 and one for 12
+
+ALL PASS
+######## exit 0  (64 s)  bash tests/test_pipeline_glue.sh
+######## bash tests/test_seed_handoff_mutations.sh
+PASS  unchanged copy: the tests pass (otherwise the results below mean nothing)
+PASS  M1 config.sh does not export ADEPT_SEED: reported by the tests (8 failed checks; first: builder record: seed_applied is the map's seed of P1R1 (not of P1R10) :: got '', exp)
+PASS  M2 replica map searched by the start of the PID: reported by the tests (8 failed checks; first: build of P1R1: exit 0 :: got '1', expected '0')
+PASS  M3 nothing calls adept_write_run_meta: reported by the tests (7 failed checks; first: builder record: seed_applied is the map's seed of P1R1 (not of P1R10) :: got '', exp)
+PASS  M3a only run_adept.sh stops calling it: Files/files.sh takes over and the run is still right
+PASS  M4 the builders do not call apg_meta.apply_seed(): reported by the tests (9 failed checks; first: APG_gas.py: existing keys unchanged (force_field_used, seed_applied) :: got 'gaff2 ')
+PASS  M4: a check that names APG_gas.py failed
+PASS  M4: a check that names APG_qm.py failed
+PASS  M4: a check that names APG_resp.py failed
+
+ALL PASS
+######## exit 0  (15 s)  bash tests/test_seed_handoff_mutations.sh
+######## bash tests/test_tc_resume.sh
+=== Unit test: bash helpers ===
+[TC] merged thermo chunk -> PIDX_thermo.dat (lines=2)
+[TC] merged thermo chunk -> PIDX_thermo.dat (lines=3)
+count_10000=1
+state=10000 -5.5 8.2
+rst=/srv/scratch/tmp.eHbJjMdbQ2/POLYMER_DATA/THERMAL_CONDUCTIVITY/PIDX/PIDX_rstrt_end
+PASS bash helpers
+=== Integration: real TC.in 200 then resume 400 ===
+SKIP integration (no local eq2.data at /srv/scratch/repo/POLYMER_DATA_full/2/POLYMER_DATA/OPTIMIZATION/PID00002/PID00002_eq2.data)
+ALL TESTS PASSED (helpers only)
+######## exit 0  (1 s)  bash tests/test_tc_resume.sh
+######## overall 0

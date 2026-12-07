@@ -10,10 +10,13 @@ six test files, all pass, plus the helper test of the TC resume. The outputs of 
 are kept: [test_output_2026-11-29.txt](test_output_2026-11-29.txt) (138 checks) and
 [test_output_2026-11-28.txt](test_output_2026-11-28.txt) (121 checks).
 
-**The December 6 code and tests have not been run in the OSPool container.** The container run of
-November 29 covered commit b94e99c and its 138 checks (see "OSPool container runs" below). The
-container has Python 3.10, bash 5 and GNU awk; everything in this revision ran with Python 3.13,
-bash 3.2 and BSD awk.
+**The December 6 tests also pass in the OSPool container** (image `adept-v4.sqsh`, commit 9aacc77,
+Python 3.10.20, numpy 2.2.6, scipy 1.15.2, RDKit 2026.03.5, bash 5.2.21, GNU awk 5.4.1): 866 PASS
+lines, 0 FAIL, all seven commands exit 0; output in
+[test_output_container_2026-12-06.txt](test_output_container_2026-12-06.txt) (the one line more
+than on the Mac is a helper line of the TC resume test). The numbers in the tables of this record
+are from the Mac runs (Python 3.13, bash 3.2, BSD awk). See "OSPool container runs" below for the
+first container run of that day, which exposed a fault in one test.
 
 ## What was added
 
@@ -607,8 +610,9 @@ polymer and read by the replicas (`ADEPT_CHARGES_FROM`; usage in the README).
 
 **Limitations.**
 
-- Tested only with stand-ins. The real builder with RDKit, pysimm and Psi4 has not been run with
-  shared charges, in the container or elsewhere.
+- The checks above use stand-ins. The real builder (RDKit, pysimm, Psi4) was run with shared
+  charges in the OSPool container for two small polymers only (see "OSPool container runs",
+  December 6). It has not been used in a production run or for a large repeat unit.
 - `charge_source` and the file hash are in the builder record only. They are not copied into
   result files, and the collector does not check that all replicas of a group used the same file.
 - `collect` names each file after the PID that ran the fit, and a replica looks for the file of
@@ -708,11 +712,14 @@ window test.
 
 ## Not done
 
-- **The container.** None of the December 6 code or tests has been run in the OSPool container
-  (Python 3.10, numpy 2.2.6, scipy 1.15.2, bash 5, GNU awk).
-- **The real builders.** The builder changes (charge scheme in the builder record, seeding of
-  `APG_resp.py`, shared QM charges) ran only with the stand-ins for pysimm, RDKit and Psi4.
-- **A real HTCondor submission** with the new submit files and `Files/prepare_submit.sh`.
+- **The real builders, in part.** `APG_qm.py` with RESP ran in the container on December 6 (fit and
+  shared charges, 8 builds; see "OSPool container runs"). `APG_gas.py` and `APG_resp.py` with the
+  December 6 changes, a fallback to zero charges, and ESP ran only with the stand-ins for pysimm,
+  RDKit and Psi4.
+- **A full HTCondor run with the December 6 code.** The 8 builds of December 6 were submitted with
+  `Files/prepare_submit.sh` and the new input list, but ran the build stage only: no optimization,
+  no MD, no structure step, no result file, no eviction and restart (so the frozen run identity
+  and exit status 3 were not exercised on OSPool).
 - The integration part of `tests/test_tc_resume.sh` (it needs an `eq2.data` file and LAMMPS) and
   the tools test on a machine without RDKit.
 - The pilot records of the "Real data" table were not analyzed again.
@@ -730,13 +737,41 @@ window test.
 - Only density and the fluctuation bulk modulus write result files. The other properties are Phase 2.
 - OpenMM and other force fields are named in the configuration but refused.
 
-## OSPool container runs (November 29 to December 1, 2026)
+## OSPool container runs (November 29 to December 6, 2026)
 
-Commit b94e99c, image `adept-v4.sqsh`.
+Image `adept-v4.sqsh`. Commit b94e99c for the runs of November 29 to December 1, commit 9aacc77 for
+the runs of December 6 (named as such below).
 
 - **Tests in the container:** all 138 checks of that commit passed (Python 3.10.20, numpy 2.2.6,
   scipy 1.15.2, RDKit 2026.03.5), the same as on the Mac. No output of that run was saved in this
-  folder. The 865 checks of December 6 have not been run there.
+  folder.
+- **Tests in the container, December 6 (commit 9aacc77):** all seven test commands pass, 866 PASS
+  lines, 0 FAIL ([test_output_container_2026-12-06.txt](test_output_container_2026-12-06.txt)). A
+  first run on commit 396e27a passed the statistics, tools, shared-charges and configuration tests
+  and then failed "the structure was packed with Python's random seeded with 111" in
+  `tests/test_pipeline_glue.sh`: `setup_env.sh` prefers the container runtime
+  (`/opt/conda/envs/polymer-workflow`) over the runtime in the test sandbox, so the test ran the real
+  builders instead of the stand-ins in `tests/builder_fakes` and took more than 20 minutes. This was
+  a fault of the test, not of the pipeline. The sandbox copy of `setup_env.sh` now looks for the
+  container runtime at a path that does not exist (commit 9aacc77), and the test passes in the
+  container in about one minute.
+- **Shared RESP charges with the real builder, December 6 (commit 9aacc77, build stage only):**
+  two fit builds under the base PIDs (polyethylene `*CC*`, 477 s; poly(vinyl chloride) `*CC(*)Cl`,
+  1321 s; 16 cores, first start each) each wrote `<PID>_monomer_charges.json` (8 atoms of the
+  H-capped repeat unit, sum of charges zero) and a builder record with `charge_method_applied`
+  "resp" and `charge_source` "fit". After `apg_charges.py collect`, three replicas per polymer were
+  built with `ADEPT_CHARGES_FROM=charges` (the folder added to `transfer_input_files`). All six
+  finished at the first start in 295 to 582 s. Each log says "charges read from ... (fitted by
+  build ...); no QM fit in this build" and holds no Psi4 output; the builder records give
+  `charge_source` "file", the SHA-256 of the collected file, the PID of the fit build, and the seed
+  of the replica map as `seed_applied`. The charges in each replica's own charge file equal the
+  fit to every digit, and the atom charges in the six built cells (3,648 atoms each) are the same
+  set as in the cell of the fit build of that polymer; the net charge of a cell is below 1e-5 e.
+  The jobs were prepared with `Files/prepare_submit.sh`, which wrote VERSION; run records and
+  charge files carry commit 9aacc77. Two limits of `Files/prepare_submit.sh` seen here: it accepts
+  only `queue ... from <file>` (not a generated list such as `from seq 1 2 |`), and its "ADEPT2
+  config" line shows the charge scheme of `adept2.conf`, not the one the submit file's environment
+  line sets.
 - **Builder record:** every build wrote `<PID>_builder_meta.json` with `force_field_used` gaff2 and the
   seed from `replicas.csv`; the log prints `builder seeded with ADEPT_SEED=...`.
 - **Same seed, two builds (PMMA, P040048R1, seed 1189086079), on two different machines:** the cells
