@@ -87,12 +87,21 @@ EOF
 mk_npt "$work/npt_a.dat" 1.01 1
 mk_npt "$work/npt_b.dat" 1.04 2
 
+# setup_env.sh takes the runtime of the ADEPT container (/opt/conda/envs/polymer-workflow) before
+# the one unpacked in the sandbox. Inside the container that would put the real python, pysimm and
+# RDKit in front of the stand-ins below, so the sandbox copy of setup_env.sh looks for the
+# container runtime at a path that does not exist. Everything else in the script is unchanged.
+sbx_setup_env() {  # SANDBOX
+    sed 's#/opt/conda/envs/polymer-workflow/bin/python#/nonexistent/adept-test/bin/python#' "$root/setup_env.sh" > "$1/setup_env.sh"
+}
+
 # a sandbox: the parts of the repository a job uses, plus the test stand-ins
 mk_sbx() {
     local d="$1"
     rm -rf "$d"; mkdir -p "$d/.adept_env/bin" "$d/container"
     cp -R "$root/Files" "$root/1.AmorphousGeneration" "$root/3.Analysis" "$d/"
-    cp "$root/run_adept.sh" "$root/setup_env.sh" "$root/adept2.conf" "$d/"
+    cp "$root/run_adept.sh" "$root/adept2.conf" "$d/"
+    sbx_setup_env "$d"
     cp "$root/container/fix_libint.sh" "$d/container/"
     cat > "$d/.adept_env/bin/python" <<EOF
 #!/bin/bash
@@ -452,6 +461,7 @@ if want submit; then
         case "$it" in *'$(task)'*) continue ;; esac
         mkdir -p "$s/$(dirname "$it")"; cp -R "$ap/$it" "$s/$it" 2> /dev/null
     done
+    sbx_setup_env "$s"
     printf '#!/bin/bash\ncase "$(basename "${1:-}")" in APG_gas.py|APG_qm.py|APG_resp.py) exec "%s" -B "%s/run_real_apg.py" "$@" ;; esac\nexec "%s" -B -W ignore "$@"\n' "$PY3" "$FAKES" "$PY3" > "$s/.adept_env/bin/python"
     chmod +x "$s/.adept_env/bin/python"
     # environment line of the submit file, as HTCondor would set it (the MD stages switched off)
