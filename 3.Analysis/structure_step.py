@@ -21,6 +21,12 @@ the built cell: a stereocenter that inverted, or a double bond that changed betw
 (with or without a cis/trans mark in the SMILES). Classical MD cannot break a bond, so such a change
 means the structure went through a state it should not reach (see docs/verification/structure_control.md).
 
+Two exceptions. The eq1 cell is at 1000 K, where the amide and ester populations are not those of the
+material: there they are reported and do not fail the stage (they do at the build and after eq2).
+Carbonates, carbamates and ureas are never restrained and both forms are populated at room
+temperature: they are reported at every stage and fail only when ADEPT_CARBONATE_E_MAX gives a limit
+(a fraction, for example 0.3).
+
 Exit code: 0 on pass; 3 on fail, which stops the pipeline (run_adept.sh runs under set -e). With
 ADEPT_STRUCTURE_STRICT=0 a failure is written to the result file and the log and the exit code is 0.
 A stage whose result file belongs to the same structure file (SHA-1 of the file) is not checked again;
@@ -45,6 +51,7 @@ sys.path.insert(0, str(HERE))
 import check_structure as CS  # noqa: E402
 
 STAGES = ("build", "eq1", "eq2")
+HOT_STAGES = ("eq1",)        # the eq1 cell is at the anneal temperature (1000 K)
 EXIT_FAIL = 3
 
 
@@ -151,11 +158,17 @@ def run_stage(root, pid, stage, smiles_file="", force=False, quiet=False):
         print(f"[STRUCT][ERROR] {pid} {stage}: structure file not found: {data}")
         return "MISSING", None
     sha1 = hashlib.sha1(data.read_bytes()).hexdigest()
+    lim = os.environ.get("ADEPT_CARBONATE_E_MAX", "").strip()
+    CS.CARBONATE_E_MAX = float(lim) if lim else None
+    rule = {"amide_cis_max": CS.AMIDE_CIS_MAX, "ester_e_max": CS.ESTER_E_MAX, "carbonate_e_max": CS.CARBONATE_E_MAX,
+            "hot": stage in HOT_STAGES}
     if res.is_file() and not force:
         try:
             old = A.read_result(res)
             if old["details"]["structure_sha1"] != sha1:
                 raise KeyError("structure changed")
+            if old["details"].get("rule") != rule:
+                raise KeyError("limits changed")
             status = old["details"]["status"]
             print(f"[STRUCT] {pid} {stage}: already checked, {status} ({res.name})"
                   + ("" if status != "FAIL" else ": " + " | ".join(old["details"]["failures"])))
@@ -167,7 +180,8 @@ def run_stage(root, pid, stage, smiles_file="", force=False, quiet=False):
     smiles = smiles or rec.get("smiles", "")
     tacticity = str(rec.get("tacticity") or os.environ.get("ADEPT_TACTICITY") or "atactic")
     reference = None if stage == "build" else (str(built) if built.is_file() else None)
-    rep = CS.check(smiles, str(data), reference=reference, tacticity=tacticity, name=f"{pid} {stage}")
+    rep = CS.check(smiles, str(data), reference=reference, tacticity=tacticity, name=f"{pid} {stage}",
+                   hot=stage in HOT_STAGES)
     extra = extra_failures(rep, stage, reference is not None)
     if extra:
         rep["failures"] = rep["failures"] + extra
@@ -178,7 +192,7 @@ def run_stage(root, pid, stage, smiles_file="", force=False, quiet=False):
         fh.write("\n")
     details = summary(rep)
     details.update(stage=stage, structure=data.name, structure_sha1=sha1, reference=built.name if reference else "",
-                   smiles=smiles, tacticity_rule=tacticity, restraints=restraint_info(root, pid),
+                   smiles=smiles, tacticity_rule=tacticity, rule=rule, restraints=restraint_info(root, pid),
                    report=f"{pid}_structure_check_{stage}.json")
     value = None if rep["status"] == "PARTIAL" else (1.0 if rep["status"] == "PASS" else 0.0)
     res = A.write_result(pid, prop, value, "1 = pass, 0 = fail",

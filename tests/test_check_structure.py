@@ -485,6 +485,9 @@ def test_acyl():
     g = [q for q in r["acyl_torsions"] if q["group"] == "secondary amide"][0]
     check("nylon 6 tetramer, one amide turned cis", g["states"].get("cis") == 1 and g["n_abnormal"] == 1 and
           r["status"] == "FAIL", f"{g['states']}, {r['status']}")
+    r = run_check("*CCCCCC(=O)N*", f, hot=True)
+    check("the same cell marked as hot (anneal temperature): reported, not a failure", r["status"] == "PASS" and
+          any("secondary amide: 1 of 4" in w and "hot cell" in w for w in r["warnings"]), f"{r['status']}, {r['warnings']}")
     # methyl acrylate trimer: one side-group ester turned to E
     mh = zip_chain(["*CC(*)C(=O)OC"] * 3, seed=9)
     patt = Chem.MolFromSmarts("O=[CX3][OX2][CH3]")
@@ -516,6 +519,30 @@ def test_acyl():
     g = {q["group"]: q["n"] for q in r["acyl_torsions"]}
     check("polycarbonate dimer: one carbonate (two torsions) and the chain-end ester (one)",
           g.get("carbonate") == 2 and g.get("ester (chain end)") == 1, str(g))
+    # one of the two carbonate torsions turned to E: reported, and a failure only when a limit is set
+    patt = Chem.MolFromSmarts("O=[CX3]([OX2]c)[OX2]c")
+    h = mh.GetSubstructMatches(patt)[0]
+    conf = mh.GetConformer()
+    rdMolTransforms.SetDihedralDeg(conf, h[0], h[1], h[2], h[3], 0.0)
+    rdMolTransforms.SetDihedralDeg(conf, h[0], h[1], h[4], h[5], 180.0)
+    f = write_data("pc2_oneE", *mol_arrays(mh))
+    r = run_check("*Oc1ccc(cc1)C(C)(C)c1ccc(cc1)OC(*)=O", f)
+    g = [q for q in r["acyl_torsions"] if q["group"] == "carbonate"][0]
+    check("polycarbonate dimer, one carbonate torsion turned E: counted and reported, no limit by default",
+          g["states"].get("E") == 1 and g["states"].get("Z") == 1 and
+          not any("carbonate" in x for x in r["failures"]) and any("carbonate: 1 of 2 not Z" in w for w in r["warnings"]),
+          f"{g['states']}, failures {r['failures']}")
+    old, CS.CARBONATE_E_MAX = CS.CARBONATE_E_MAX, 0.2
+    try:
+        r = run_check("*Oc1ccc(cc1)C(C)(C)c1ccc(cc1)OC(*)=O", f)
+    finally:
+        CS.CARBONATE_E_MAX = old
+    check("with a carbonate limit of 20%: fail", r["status"] == "FAIL" and
+          any("carbonate: 1 of 2 not Z" in x for x in r["failures"]), f"{r['status']}, {r['failures']}")
+    check("limits by group: amide 2%, ester 5%, carbonate, carbamate and urea none",
+          CS.acyl_limit("secondary amide") == CS.AMIDE_CIS_MAX and CS.acyl_limit("ester") == CS.ESTER_E_MAX and
+          CS.acyl_limit("ester (chain end)") == CS.ESTER_E_MAX and CS.acyl_limit("carbonate") is None and
+          CS.acyl_limit("carbamate") is None and CS.acyl_limit("carbamate N") is None and CS.acyl_limit("urea N") is None)
     r = run_check("*c1ccc2c(c1)C(=O)N(*)C2=O",
                   write_data("imide2", *mol_arrays(zip_chain(["*c1ccc2c(c1)C(=O)N(*)C2=O"] * 2, seed=6))))
     g = r["acyl_torsions"]

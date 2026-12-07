@@ -45,11 +45,14 @@ def shaken(xyz, rng, amp=0.02):
     return [[c + rng.uniform(-amp, amp) for c in p] for p in xyz]
 
 
-def run(root, pid, stage, strict=None, extra=()):
+def run(root, pid, stage, strict=None, extra=(), carbonate_max=None):
     env = dict(os.environ)
     env.pop("ADEPT_RUN_META", None)
     env.pop("ADEPT_TACTICITY", None)
     env.pop("ADEPT_STRUCTURE_STRICT", None)
+    env.pop("ADEPT_CARBONATE_E_MAX", None)
+    if carbonate_max is not None:
+        env["ADEPT_CARBONATE_E_MAX"] = str(carbonate_max)
     if strict is not None:
         env["ADEPT_STRUCTURE_STRICT"] = strict
     p = subprocess.run([sys.executable, STEP, pid, stage, "--root", str(root), *extra],
@@ -153,6 +156,61 @@ def test_stereocenters(root):
           p.returncode == S.EXIT_FAIL and rec["details"]["tacticity_rule"] == "isotactic" and "is not isotactic" in fl, fl)
 
 
+def test_populations(root):
+    """Amide and ester populations: a failure at the build and after eq2, reported only for the eq1 cell
+    (1000 K). Carbonates: reported only, unless ADEPT_CARBONATE_E_MAX gives a limit."""
+    from rdkit import Chem
+    from rdkit.Chem import rdMolTransforms
+    mh = T.zip_chain(["*CCCCCC(=O)N*"] * 4, seed=7)
+    hits = mh.GetSubstructMatches(Chem.MolFromSmarts("[CX4][CX3](=O)[NX3;H1][CX4]"))
+    conf = mh.GetConformer()
+    for h in hits:
+        rdMolTransforms.SetDihedralDeg(conf, h[0], h[1], h[3], h[4], 180.0)
+    built = T.write_data("step_pa6_built", *T.mol_arrays(mh))
+    h = hits[1]
+    rdMolTransforms.SetDihedralDeg(conf, h[0], h[1], h[3], h[4], 0.0)
+    onecis = T.write_data("step_pa6_onecis", *T.mol_arrays(mh))
+    place(root, "X7", "build", built)
+    place(root, "X7", "eq1", onecis)
+    place(root, "X7", "eq2", onecis)
+    p, rec = run(root, "X7", "build")
+    check("nylon 6 tetramer built all trans: pass", p.returncode == 0 and rec["value"] == 1.0, f"exit {p.returncode}")
+    p, rec = run(root, "X7", "eq1")
+    w = " | ".join(rec["details"]["warnings"]) if rec else ""
+    check("one of four amides cis in the eq1 cell (1000 K): pass, reported as a warning",
+          p.returncode == 0 and rec["value"] == 1.0 and "secondary amide: 1 of 4 not trans" in w and "hot cell" in w
+          and rec["details"]["rule"]["hot"] is True, f"exit {p.returncode}; {w}")
+    p, rec = run(root, "X7", "eq2")
+    fl = " | ".join(rec["details"]["failures"]) if rec else ""
+    check("the same cell after eq2 (300 K): fail, exit code 3",
+          p.returncode == S.EXIT_FAIL and "secondary amide: 1 of 4 not trans" in fl and rec["details"]["rule"]["hot"] is False,
+          f"exit {p.returncode}; {fl}")
+    smi = "*Oc1ccc(cc1)C(C)(C)c1ccc(cc1)OC(*)=O"
+    mh = T.zip_chain([smi] * 2, seed=4)
+    built = T.write_data("step_pc_built", *T.mol_arrays(mh))
+    h = mh.GetSubstructMatches(Chem.MolFromSmarts("O=[CX3]([OX2]c)[OX2]c"))[0]
+    conf = mh.GetConformer()
+    rdMolTransforms.SetDihedralDeg(conf, h[0], h[1], h[2], h[3], 0.0)
+    rdMolTransforms.SetDihedralDeg(conf, h[0], h[1], h[4], h[5], 180.0)
+    one_e = T.write_data("step_pc_oneE", *T.mol_arrays(mh))
+    place(root, "X8", "build", built)
+    place(root, "X8", "eq2", one_e)
+    run(root, "X8", "build")
+    p, rec = run(root, "X8", "eq2")
+    w = " | ".join(rec["details"]["warnings"]) if rec else ""
+    check("polycarbonate with one of two carbonate torsions E after eq2: pass, reported",
+          p.returncode == 0 and rec["value"] == 1.0 and "carbonate: 1 of 2 not Z" in w
+          and rec["details"]["rule"]["carbonate_e_max"] is None, f"exit {p.returncode}; {w}")
+    p, rec = run(root, "X8", "eq2", carbonate_max=0.2)
+    fl = " | ".join(rec["details"]["failures"]) if rec else ""
+    check("with ADEPT_CARBONATE_E_MAX=0.2 the stored outcome is not reused and the stage fails",
+          p.returncode == S.EXIT_FAIL and "already checked" not in p.stdout and "carbonate: 1 of 2 not Z" in fl,
+          f"exit {p.returncode}; {fl}")
+    p, rec = run(root, "X8", "eq2", carbonate_max=0.2)
+    check("checked again with the same limit: stored outcome reused, still exit code 3",
+          p.returncode == S.EXIT_FAIL and "already checked" in p.stdout, f"exit {p.returncode}")
+
+
 def test_no_smiles_and_rings(root):
     e, x, b, mol = T.benzene_and_ethane((0.0, 0.0, 8.0))
     place(root, "X5", "build", T.write_data("ring_apart", e, x, b, mol=mol))
@@ -218,9 +276,11 @@ def main():
         T.TMP = tmp
         root = Path(tmp) / "run"
         root.mkdir()
-        (root / "SMILES.csv").write_text("PID,SMILES\nX1,*C/C=C\\C*\nX2,*CC=CC*\nX3,*CC(*)Cl\nX4,*CC(*)Cl\n")
+        (root / "SMILES.csv").write_text("PID,SMILES\nX1,*C/C=C\\C*\nX2,*CC=CC*\nX3,*CC(*)Cl\nX4,*CC(*)Cl\n"
+                                         "X7,*CCCCCC(=O)N*\nX8,*Oc1ccc(cc1)C(C)(C)c1ccc(cc1)OC(*)=O\n")
         test_double_bonds(root, rng)
         test_stereocenters(root)
+        test_populations(root)
         test_no_smiles_and_rings(root)
         test_shell_hook(root)
         test_restraint_note(root)

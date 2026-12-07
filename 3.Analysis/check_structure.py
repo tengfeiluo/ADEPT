@@ -46,8 +46,10 @@ The target. What the SMILES says is required. What it does not say follows these
 A result fails when the topology does not match, a specified double bond or stereocenter is wrong,
 the meso fraction is inconsistent with the tacticity target (exact binomial test), more than
 AMIDE_CIS_MAX of the secondary amides are cis, more than ESTER_E_MAX of the esters are E, any ring
-is speared, or a sanity limit is exceeded. Limits are the constants below and can be changed on
-the command line.
+is speared, or a sanity limit is exceeded. Carbonates, carbamates and ureas are counted and reported
+but have no limit unless CARBONATE_E_MAX is set. With --hot (a cell at the anneal temperature) the
+amide and ester populations are reported and do not fail the cell. Limits are the constants below
+and can be changed on the command line.
 
 Needs RDKit for the SMILES target. Without RDKit (or without --smiles) only parts (d) and (e) run
 and the status is PARTIAL. No numpy. The data file must be atom_style full with an orthogonal box.
@@ -85,7 +87,9 @@ RESTRAIN_KINDS = ("double bond", "secondary amide", "ester")
 CONTACT_SCAN = 1.50        # contacts are searched up to this distance
 MAX_RING = 12              # rings up to this size are tested for spearing
 AMIDE_CIS_MAX = 0.02       # allowed fraction of cis secondary amides
-ESTER_E_MAX = 0.05         # allowed fraction of E esters, carbonates, carbamates
+ESTER_E_MAX = 0.05         # allowed fraction of E esters
+CARBONATE_E_MAX = None     # carbonates, carbamates, ureas: both forms are populated at room temperature and
+                           # nothing restrains them, so by default they are reported and never fail a cell
 TACTICITY_P = 0.01         # meso fraction inconsistent with the target below this p-value
 TACTIC_PURE = 0.95         # isotactic / syndiotactic targets need this fraction of m / r dyads
 FLAT_VOLUME = 2.0          # |volume| of the four neighbors below this: center flattened, Angstrom^3
@@ -963,7 +967,18 @@ def compare(keep, keep_ref):
     return out
 
 
-def verdict(rep):
+def acyl_limit(group):
+    """Allowed fraction of the less stable form of an O=C-X-R group, or None when the group has no limit."""
+    if "amide" in group:
+        return AMIDE_CIS_MAX
+    if group.startswith(("ester", "carboxylic acid")):
+        return ESTER_E_MAX
+    return CARBONATE_E_MAX
+
+
+def verdict(rep, hot=False):
+    """(failures, warnings) of a report. hot: the cell is at the anneal temperature, where the amide and
+    ester populations are not those of the material; they are then reported and never fail the cell."""
     fails, warns = [], []
     topo = rep.get("topology")
     if topo is not None and not topo["ok"]:
@@ -986,10 +1001,13 @@ def verdict(rep):
             warns.append(f"stereocenter {e['atom']}: {e['n_flat']} flattened")
     for g in rep.get("acyl_torsions", []):
         if g.get("n_abnormal"):
-            lim = AMIDE_CIS_MAX if "amide" in g["group"] else ESTER_E_MAX
+            lim = acyl_limit(g["group"])
             msg = f"{g['group']}: {g['n_abnormal']} of {g['n']} not {g['target']} ({100 * g['fraction_abnormal']:.1f}%)"
             end = "(chain end)" in g["group"]          # one group per chain: reported, never a failure
-            (fails if g["fraction_abnormal"] > lim and not end else warns).append(msg)
+            over = lim is not None and g["fraction_abnormal"] > lim and not end
+            if over and hot:
+                msg += f", above the {100 * lim:g}% limit for a cell at room temperature (hot cell: reported only)"
+            (fails if over and not hot else warns).append(msg)
     sp = rep.get("ring_spearing", {})
     if sp.get("n_speared"):
         fails.append(f"ring spearing: {sp['n_speared']} bond(s) pass through a ring")
@@ -1051,9 +1069,10 @@ def write_restraints(terms, path, k=None, fix_id="STRUCT"):
 
 
 def check(smiles, data, reference=None, tacticity="atactic", cap="auto", periodic="auto", name="",
-          restraints=None):
+          restraints=None, hot=False):
     """Run the whole check on one data file. Returns the report (a JSON-ready dict).
-    restraints: path of a LAMMPS include file to write (see write_restraints)."""
+    restraints: path of a LAMMPS include file to write (see write_restraints).
+    hot: the cell is at the anneal temperature (see verdict)."""
     st = Structure(data, periodic)
     rep = {"schema": SCHEMA, "name": name, "data": str(data), "smiles": smiles or "",
            "rdkit": Chem is not None, "tacticity_rule": tacticity}
@@ -1071,8 +1090,8 @@ def check(smiles, data, reference=None, tacticity="atactic", cap="auto", periodi
                                 "ring_spearing_reference": ring_spearing(st_ref)["n_speared"]}
         else:
             rep["reference"] = {"data": str(reference), "problem": part_ref["topology"].get("problem", "")}
-    fails, warns = verdict(rep)
-    rep["failures"], rep["warnings"] = fails, warns
+    fails, warns = verdict(rep, hot)
+    rep["failures"], rep["warnings"], rep["hot"] = fails, warns, bool(hot)
     rep["status"] = "FAIL" if fails else ("PASS" if (smiles and Chem is not None) else "PARTIAL")
     if restraints:
         rep["restraints"] = write_restraints(restraint_terms(keep), restraints)
@@ -1155,7 +1174,7 @@ def text_report(rep):
 
 
 def main(argv=None):
-    global AMIDE_CIS_MAX, ESTER_E_MAX, TACTICITY_P, RESTRAIN_K
+    global AMIDE_CIS_MAX, ESTER_E_MAX, CARBONATE_E_MAX, TACTICITY_P, RESTRAIN_K
     ap = argparse.ArgumentParser(description="Check a built or equilibrated polymer cell against its SMILES.")
     ap.add_argument("--smiles", default="", help="repeat unit with two '*' ends")
     ap.add_argument("--data", required=True, help="LAMMPS data file (atom_style full)")
@@ -1168,6 +1187,10 @@ def main(argv=None):
     ap.add_argument("--periodic", default="auto", choices=["auto", "yes", "no"])
     ap.add_argument("--amide-cis-max", type=float, default=AMIDE_CIS_MAX)
     ap.add_argument("--ester-e-max", type=float, default=ESTER_E_MAX)
+    ap.add_argument("--carbonate-e-max", type=float, default=CARBONATE_E_MAX,
+                    help="allowed fraction of E carbonates, carbamates and ureas (default: no limit, reported only)")
+    ap.add_argument("--hot", action="store_true", help="the cell is at the anneal temperature: amide and ester "
+                    "populations are reported and do not fail it")
     ap.add_argument("--tacticity-p", type=float, default=TACTICITY_P)
     ap.add_argument("--json", default="", help="write the full report here")
     ap.add_argument("--restraints", default="", help="write a LAMMPS include file with dihedral restraints that "
@@ -1176,9 +1199,10 @@ def main(argv=None):
     ap.add_argument("--quiet", action="store_true")
     a = ap.parse_args(argv)
     AMIDE_CIS_MAX, ESTER_E_MAX, TACTICITY_P = a.amide_cis_max, a.ester_e_max, a.tacticity_p
+    CARBONATE_E_MAX = a.carbonate_e_max
     RESTRAIN_K = a.restrain_k
     rep = check(a.smiles, a.data, a.reference or None, a.tacticity, a.cap, a.periodic, a.name,
-                restraints=a.restraints or None)
+                restraints=a.restraints or None, hot=a.hot)
     if a.json:
         with open(a.json, "w") as fh:
             json.dump(rep, fh, indent=1)
