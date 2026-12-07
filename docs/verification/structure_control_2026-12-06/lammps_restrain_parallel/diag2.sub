@@ -1,0 +1,27 @@
+universe = container
+container_image = osdf:///ospool/ap40/data/tengfei.luo/containers/adept-v4.sqsh
+initialdir = /home/tengfei.luo/ADEPT2_diag
+preserve_relative_paths = True
+should_transfer_files   = YES
+when_to_transfer_output = ON_EXIT
++ProjectName = "ND_Luo"
++JobDurationCategory = "Medium"
+requirements = (HAS_SINGULARITY == true) && (Microarch == "x86_64-v3" || Microarch == "x86_64-v4") && !regexp("CRUSH", Machine)
+executable = diag2.sh
+arguments  = $(name) $(tag) $(restr) $(rfile) $(ecut)
+output = Log_Files/diag2.$(name).$(tag).out
+error  = Log_Files/diag2.$(name).$(tag).err
+log    = Log_Files/diag2.log
+request_cpus   = 16
+request_memory = 8GB
+request_disk   = 4GB
+transfer_input_files = diag2.in, lead.in, in
+transfer_output_files = diag2_$(name)_$(tag).tgz
+queue name,tag,restr,rfile,ecut from (
+BG10,off,0,none,40
+BG10,k15,1,BG10_structure_restraints.inc,40
+BG10,k5,1,BG10_structure_restraints_k5.inc,40
+BG14,off,0,none,40
+BG14,k15,1,BG14_structure_restraints.inc,40
+BG14,k5,1,BG14_structure_restraints_k5.inc,40
+)

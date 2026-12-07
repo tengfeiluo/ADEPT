@@ -1,0 +1,31 @@
+# Diagnostic 3: eq1 from the built cell (phase 0 as in production) and the heating ramp, with the restraints as
+# dihedral terms of the topology (restrain 1) or without (restrain 0). Counts bonds above ${ecut} kcal/mol and
+# writes the temperature of every chain.
+log             diag3_${name}_${tag}.log
+include         eq1_fresh.inc
+neighbor        3.0 bin
+neigh_modify    delay 0
+compute         BL all bond/local engpot
+compute         BMX all reduce max c_BL inputs local
+variable        bm equal c_BMX
+compute         CC all chunk/atom molecule
+compute         TC all temp/chunk CC temp
+fix             TCOUT all ave/time 1 1 2000 c_TC[1] file chainT_${name}_${tag}.txt mode vector
+thermo          1000
+thermo_style    custom step temp pe ebond eangle edihed fmax c_BMX
+thermo_modify   flush yes
+timestep        1.0
+fix             SHAKE1 all shake 1e-4 1000 0 m 1.0
+fix             NVT2 all nvt temp 100 1000 100.0
+variable        n loop 200
+label           top
+fix             HALT all halt 1 v_bm > ${ecut} error continue
+run             1020000 upto start 20000 stop 1020000
+unfix           HALT
+if              "$(step) >= 1019000" then "jump SELF done"
+print           "TRIGGER ${n} at step $(step)"
+run             500 start 20000 stop 1020000
+next            n
+jump            SELF top
+label           done
+print           "DONE at step $(step)"

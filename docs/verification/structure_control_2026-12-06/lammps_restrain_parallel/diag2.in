@@ -1,0 +1,34 @@
+# Diagnostic 2: phase 2 of eq1 (NVT 100 -> 1000 K) with or without the structure restraints.
+# Stops whenever one bond holds more than ${ecut} kcal/mol, saves that frame and the rolling restarts, goes on.
+log             diag2_${name}_${tag}.log
+read_restart    ${name}_eq1_20000.rst
+if "${restr} == 1" then "include ${rfile}" "variable rs equal f_STRUCT" else "variable rs equal 0.0"
+neighbor        3.0 bin
+neigh_modify    delay 0
+compute         AL all angle/local theta
+compute         AMX all reduce max c_AL inputs local
+compute         BL all bond/local engpot
+compute         BMX all reduce max c_BL inputs local
+variable        bm equal c_BMX
+thermo          200
+thermo_style    custom step temp pe ebond eangle edihed v_rs fmax c_AMX c_BMX
+thermo_modify   flush yes
+timestep        1.0
+fix             SHAKE1 all shake 1e-4 1000 0 m 1.0
+fix             NVT2 all nvt temp 100 1000 100.0
+restart         500 roll_${name}_${tag}.a roll_${name}_${tag}.b
+variable        n loop 200
+label           top
+fix             HALT all halt 1 v_bm > ${ecut} error continue
+run             1020000 upto start 20000 stop 1020000
+unfix           HALT
+if              "$(step) >= 1019000" then "jump SELF done"
+print           "TRIGGER ${n} at step $(step)"
+write_dump      all custom trig_${name}_${tag}_${n}.dump id mol type x y z vx vy vz modify sort id
+shell           cp -p roll_${name}_${tag}.a lead_${name}_${tag}_${n}.a
+shell           cp -p roll_${name}_${tag}.b lead_${name}_${tag}_${n}.b
+run             500 start 20000 stop 1020000
+next            n
+jump            SELF top
+label           done
+print           "DONE at step $(step)"

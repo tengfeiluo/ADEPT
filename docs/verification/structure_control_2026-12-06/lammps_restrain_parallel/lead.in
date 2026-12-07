@@ -1,0 +1,16 @@
+# Rerun of the last 500 to 1000 steps before a trigger, from the rolling restart, writing every step.
+log             lead_${name}_${tag}_${n}.log
+read_restart    ${rst}
+if "${restr} == 1" then "include ${rfile}" "variable rs equal f_STRUCT" else "variable rs equal 0.0"
+neighbor        3.0 bin
+neigh_modify    delay 0
+compute         BL all bond/local engpot
+compute         BMX all reduce max c_BL inputs local
+thermo          10
+thermo_style    custom step temp pe ebond eangle edihed v_rs fmax c_BMX
+timestep        1.0
+fix             SHAKE1 all shake 1e-4 1000 0 m 1.0
+fix             NVT2 all nvt temp 100 1000 100.0
+dump            D all custom 1 lead_${name}_${tag}_${n}.dump x y z
+dump_modify     D sort id format float %.3f
+run             ${upto} upto start 20000 stop 1020000

@@ -78,24 +78,42 @@ cell (`<PID>_structure_check_cell.json`).
 
 ### 2.3 Restraints for the hot stages
 
-With the cell check the builder writes `<PID>_structure_restraints.inc`: one LAMMPS
-`fix restrain dihedral` term per element, E = K[1 - cos(phi - phi_target)] with K = 15 kcal/mol, which
-is zero in the target form and 30 kcal/mol in the opposite one. `ADEPT_STRUCTURE_RESTRAIN` chooses the
-elements: `double_bonds` (default; C=C bonds with a cis or trans mark), `all` (also secondary amides
-and esters), `off`. Carbonates, carbamates and ureas are never restrained (both forms are populated
-at room temperature). The restraints are on for all of eq1 and for eq2 up to the end of the
-1000 to 300 K ramp, and off during the 300 K hold where density and Rg are recorded. Restart files do
-not store them, so every chunk reads the file again.
+With the cell check the builder writes `<PID>_structure_restraints.inc`: one dihedral term per
+element, E = K[1 - cos(phi - phi_target)] with K = 15 kcal/mol, which is zero in the target form and
+30 kcal/mol in the opposite one. `ADEPT_STRUCTURE_RESTRAIN` chooses the elements: `double_bonds`
+(default; C=C bonds with a cis or trans mark), `all` (also secondary amides and esters), `off`.
+Carbonates, carbamates and ureas are never restrained (both forms are populated at room
+temperature). The restraints are on for all of eq1 and for eq2 up to the end of the 1000 to 300 K
+ramp, and off during the 300 K hold where density and Rg are recorded.
 
-**The angle LAMMPS takes.** `fix restrain dihedral i j k l K K phi0` in the LAMMPS of the container
-(22 Jul 2025, Update 4) has its minimum at phi0 + 180 degrees, not at phi0 as its documentation says:
-with phi0 = 0 the energy is 0 for a trans geometry and 2K for cis (four-atom test, section 5.2). The
-file therefore carries the target angle plus 180. Because the documentation and the program disagree,
-this is tested again in every run: next to the restraint file the builder writes
-`<PID>_structure_restraints.inc.check`, which eq1 includes once at its start. It evaluates the restraint
-energy of the built cell (`run 0`), prints it, and stops LAMMPS (`quit 1`) when it is above K per
-dihedral on average. In the built cell every restrained dihedral is in its target form, so the right
-energy is near zero and the wrong convention gives 2K per dihedral.
+**How LAMMPS gets them.** The terms are ordinary dihedral terms of the topology, not a fix. The
+start of eq1 reads the cell with room for two more dihedral types (`read_data ...
+extra/dihedral/types 2 extra/dihedral/per/atom 6`) and includes the restraint file, which sets the
+two types (`dihedral_style fourier`, one that holds 0 degrees and one that holds 180) and adds one
+dihedral per element with `create_bonds single/dihedral`. From then on they are part of the
+structure: restart files and `<pid>_eq1.data` carry them, and their energy is part of `edihed`. The
+300 K hold of eq2 starts by removing them (`delete_bonds ... remove`); the two types stay in the
+files, unused. Three small files are written with the restraint file:
+
+| File | Read by | What it does |
+|---|---|---|
+| `.inc` | start of eq1 | the two types and the `create_bonds` lines |
+| `.inc.check` | start of eq1, right after | restraint energy of the built cell (two `run 0`, with K = 0 and with K); stops LAMMPS (`quit 1`) above K per dihedral on average |
+| `.inc.guard` | every later chunk of eq1, and the ramp of eq2 | stops LAMMPS when the structure read does not have the cell's dihedral types plus two |
+| `.inc.remove` | start of the eq2 hold | the same test, then removes the terms (a second call removes nothing) |
+
+A restraint file in the first form of this work (`fix restrain`) makes LAMMPS stop with a message.
+
+**Why not `fix restrain`.** The restraints were first written with `fix restrain dihedral`. In the
+LAMMPS of the container (22 Jul 2025, Update 4) that fix loses forces when the four atoms of a
+dihedral are on more than one processor, which heats single chains (section 5.5). A dihedral term of
+the topology is computed by the dihedral style, whose forces are complete in parallel.
+
+**The angle convention.** One `fourier` term is E = K[1 + cos(phi - d)], and LAMMPS counts cis as 0
+and trans as 180 degrees, so d is the angle to hold plus 180: d = 180 holds cis, d = 0 holds trans
+(four-atom test, section 5.5). The check file tests this in every run: in the built cell every
+restrained dihedral is in its target form, so the right energy is near zero and the wrong convention
+gives 2K per dihedral.
 
 ### 2.4 Standing check
 
@@ -129,7 +147,7 @@ populates both forms (section 6).
 |---|---|---|
 | `ADEPT_STRUCTURE_CONTROL` | 1 | 0 builds as before (pysimm placement, no check inside the builder); the standing check still runs |
 | `ADEPT_TACTICITY` | atactic | isotactic, syndiotactic, atactic, or a meso probability; `tacticity.csv` (PID,tacticity) next to `SMILES.csv` sets it per polymer |
-| `ADEPT_STRUCTURE_RESTRAIN` | double_bonds | double_bonds, all, off |
+| `ADEPT_STRUCTURE_RESTRAIN` | double_bonds | double_bonds, all, off; set it once for a run (build, eq1 and eq2 must agree) |
 | `ADEPT_GROWTH_RELAX` | min | min, or md (pysimm's dynamics plus minimization) |
 | `ADEPT_BUILD_ATTEMPTS` | 8 | chains grown before the build gives up |
 | `ADEPT_PACK_ATTEMPTS`, `ADEPT_PACK_MIN_DIST` | 100, 2.0 A | packing |
@@ -148,7 +166,7 @@ OSPool container (`test_output_*.txt` in the output folder).
 | Test file | Checks | What has a known answer |
 |---|---|---|
 | `tests/test_check_structure.py` | 109 | hand-typed cis and trans 2-butene, (R)- and (S)-2-fluorobutane, a zigzag vinyl chain with chosen sides, a ring with a bond through it; RDKit-built oligomers with stereochemistry chosen unit by unit |
-| `tests/test_apg_stereo.py` | 63 | chains grown by the control with a stand-in for pysimm (the placement is the same code); the independent checker must find the planned double bonds, dyads, trans amides and Z esters, with no contact and no threaded ring; open linking atoms turned inside out on purpose must be turned back; the restraint file must name the right atoms; packing must reject cells in contact |
+| `tests/test_apg_stereo.py` | 69 | chains grown by the control with a stand-in for pysimm (the placement is the same code); the independent checker must find the planned double bonds, dyads, trans amides and Z esters, with no contact and no threaded ring; open linking atoms turned inside out on purpose must be turned back; the restraint file must name the right atoms with the right one of its two dihedral types, the check file must have the stop limit, the guard and remove files must stop on a structure without the restraint types; packing must reject cells in contact |
 | `tests/test_structure_step.py` | 30 | a small pipeline folder with a built cell that is right and "equilibrated" cells with one double bond turned, one stereocenter inverted, one amide turned cis (passes at eq1, fails at eq2), one carbonate torsion turned E (passes; fails with a limit), one bond 0.40 A from its length (passes at eq1, fails at eq2), or a bond through a ring: exit codes, result files, stored outcome, the shell hook under `set -e` |
 
 The builder and the checker share only the reading of the SMILES (which atom is which); the
@@ -233,9 +251,11 @@ built cells, evaluated by LAMMPS with the head of the eq1 input (`run_real.sh`):
 | PMMA | 240 esters | 3.7 | | 3600 |
 | PLA | 396 esters | 35.0 | | 5940 |
 
-The check file (section 2.3) repeats this test at the start of every eq1. All restrained runs
-made before the correction were removed and repeated (sections 6 and 7); the unrestrained runs and
-the runs of polymers without restrained groups are not affected.
+The source of this LAMMPS version agrees with the test: the documentation gives d = phi0 + 180 for
+E = K[1 + cos(phi - d)], and `fix_restrain.cpp` uses the argument itself as d. All restrained runs
+made before the correction were removed and repeated; the unrestrained runs and the runs of polymers
+without restrained groups are not affected. The fix was later replaced altogether (section 5.5); the
+check file of section 2.3 still tests the convention at the start of every eq1.
 
 ### 5.3 Polycarbonate: a quarter of the carbonate torsions are E at 1000 K
 
@@ -256,6 +276,85 @@ to 21, PIB 14 to 18, against 0 to 2 in PPO, PEO and PA6). With the 0.30 A limit 
 twenty could stop at the eq1 check for a thermal fluctuation. The eq1 cell therefore has its own limit
 (0.60 A, `BOND_DEV_FAIL_HOT`): bonds beyond 0.30 A are reported there, and the 0.30 A limit applies
 again after eq2. No run in this work was stopped by the old limit.
+
+### 5.5 `fix restrain` loses forces on more than one processor
+
+With the corrected angle the restrained double bonds held at 1000 K, but two of nine cells with ester
+restraints (`all`: PVAc near 870 K, PLA near 952 K) ended in the heating ramp with non-numeric
+coordinates, and the unrestrained runs of the same polymers did not. The cause is in LAMMPS, not in
+the restraint itself.
+
+**The defect.** `fix restrain` computes a restraint on the processor that owns the second atom and
+adds the forces of all four atoms there, in `post_force`. LAMMPS returns forces on ghost atoms to
+their owners before `post_force` is called (`verlet.cpp`: `comm->reverse_comm()`, then
+`modify->post_force()`), so the force on every atom of the dihedral that is a ghost atom on that
+processor is lost. The forces then do not sum to zero and the restraint does work on the system.
+The routine is the same in the 22 Jul 2025 Update 4 source and in the current development source.
+
+Four atoms, one restraint, in the LAMMPS of the container (`lammps_restrain_parallel/par.sh`), force
+in kcal/mol/A:
+
+| Processors | Where the processor boundary is | Force on atom 3 | Force on atom 4 | Net force on the four atoms |
+|---|---|---|---|---|
+| 1 | | (0, -7.1, 13.1) | (0, 4.8, -5.8) | 0 |
+| 2 | all four atoms on one side | (0, -7.1, 13.1) | (0, 4.8, -5.8) | 0 |
+| 2 | between atoms 2 and 3 | 0 | 0 | (0, 9.2, -29.4) |
+| 2 | between atoms 3 and 4 | (0, -7.1, 13.1) | 0 | (0, -19.3, 23.1) |
+
+On one processor the force is the gradient of the restraint energy to 5e-5 kcal/mol/A in four
+geometries (`fd.py`), so the formula is right and only the parallel bookkeeping is wrong.
+
+**What it does to a cell.** Constant-energy runs of the built PVAc and PLA cells (300 and 396 ester
+restraints, K = 15 kcal/mol, 20 ps from about 650 K, `nve.in`), change of the total energy including
+the restraint energy:
+
+| Case | PVAc (kcal/mol) | PLA (kcal/mol) |
+|---|---|---|
+| no restraints, 16 processors | +4.8 | -8.6 |
+| no restraints, 1 processor | +2.6 | -7.5 |
+| `fix restrain`, 1 processor | +8.9 | -5.9 |
+| `fix restrain`, 16 processors | +2583 (665 to 800 K) | +3613 (653 to 870 K) |
+| the same, restraint defined after SHAKE | +2161 | +4439 |
+| the same, 0.5 fs time step | +2825 | +3882 |
+| the same, no SHAKE, 0.5 fs | +2411 | +4000 |
+
+In the production ramp the thermostat keeps the average at its set point, and because the six chains
+of the dilute cell hardly exchange energy, the heat stays in the chains that receive it. Heating
+ramp of eq1 (100 to 1000 K, 1 ns) with a counter for bonds that hold more than 40 kcal/mol (20 kT at
+1000 K; `diag2.in`):
+
+| | No restraints | Ester restraints, K = 5 | Ester restraints, K = 15 |
+|---|---|---|---|
+| PVAc: bonds above 40 kcal/mol | 0 | 1 | 200 by step 794,910 (counter full) |
+| PLA: bonds above 40 kcal/mol | 0 | 0 | 82 |
+
+Of the 200 PVAc events, 199 were in one chain, which was at 1159 K when the set point was near 590 K
+and at 2696 K at the end, while four of the other five chains were near 200 K. An earlier run of the
+same input ended with non-numeric coordinates at step 965,480.
+
+Temperature of the six chains in the production runs of this work at the checkpoint after the ramp
+(1000 K, step 1,070,000; `chainT_1070000.csv`), hottest chain over coldest chain:
+
+| Runs | Cells | Hottest / coldest chain | Largest spread |
+|---|---|---|---|
+| no restraints (unrestrained runs, and default runs of polymers without restrained groups) | 50 | 1.04 to 1.23 | |
+| `fix restrain` on double bonds (the default setting) | 12 | 1.14 to 2.26 | cis-PBD: 721 to 1631 K |
+| `fix restrain` on esters or amides (`all`) | 7 | 1.81 to 13.7 | PMA: 208 to 2849 K |
+
+So the default setting was affected as well: the restrained double bonds stayed in place (a double
+bond stays near the minimum of its restraint, where the restraint force and therefore the lost force
+are small; this is my reading, not a separate measurement), but the chains of a cell annealed at
+different temperatures. No result from a run with `fix restrain` is used in sections 6 and 7.
+
+**The replacement.** The same term as a dihedral of the topology (section 2.3). Four-atom test
+(`topo.sh`): `dihedral_coeff T 1 15 1 180` gives 0 for cis and 30 kcal/mol for trans, `1 15 1 0` the
+reverse; on two processors the forces are the same as on one and sum to zero for every way of
+splitting the four atoms over the two (1|2, 2|3, 3|4). With eight built cells (`run_real2.sh`: cis-PI,
+cis-PBD, trans-PBD, PA6, PET, PMMA, PLA, PVAc) the start of eq1 gives the restraint energies of the
+table in section 5.2 (1.9, 0.6, 2.5, 45.4, 64.8, 3.7, 35.0 and, for PVAc, 6.9 kcal/mol); a restart read
+on four processors and the eq1 data file read back both carry the terms; the remove file takes out
+exactly the restraint dihedrals (cis-PI 8886 to 8610) and a second call none; and the guard stops
+LAMMPS (exit code 1) on a cell read without the restraint types.
 
 ## 6. Anneal at 1000 K with and without restraints
 

@@ -28,6 +28,7 @@ COLS = ["run", "task", "pid", "smiles", "stage", "status", "n_chains", "n_units"
 rows = []
 for spec in runs:
     label, rest = spec.split("=", 1)
+    base_label = label
     folder, _, setting = rest.partition(":")
     if setting:
         os.environ["ADEPT_STRUCTURE_RESTRAIN"] = setting
@@ -40,10 +41,15 @@ for spec in runs:
         model = troot / "POLYMER_DATA" / "MODEL"
         pids = sorted(p.name for p in model.iterdir() if p.is_dir()) if model.is_dir() else []
         if not pids:
-            rows.append({"run": label, "task": troot.name, "status": "no output yet"})
+            rows.append({"run": base_label, "task": troot.name, "status": "no output yet"})
             continue
         for pid in pids:
             rec = S.build_record(troot, pid)
+            # runs made with the first form of the restraints (fix restrain, which loses forces in parallel
+            # runs) are kept apart: they are not results
+            rf = model / pid / f"{pid}_structure_restraints.inc"
+            old_form = rf.is_file() and any(ln.startswith("fix ") for ln in rf.read_text().splitlines())
+            label = base_label + (" (fix restrain, superseded)" if old_form else "")
             any_stage = False
             for stage in S.STAGES:
                 data, _built, outdir = S.stage_paths(troot, pid, stage)
@@ -76,8 +82,10 @@ for spec in runs:
                     "rings": d.get("rings"), "rings_speared": d.get("rings_speared"),
                     "bond_max_dev_A": None if d.get("bond_max_dev_A") is None else round(d["bond_max_dev_A"], 3),
                     "contacts_below_limit": d.get("contacts_below_limit"),
-                    "restraint_setting": r.get("setting"), "restraint_dihedrals": r.get("n_dihedrals"),
-                    "restraints_used": r.get("used_in_hot_stages"),
+                    "restraint_setting": r.get("setting"),
+                    "restraint_dihedrals": (sum(1 for ln in rf.read_text().splitlines() if ln.strip().startswith("dihedral"))
+                                            if old_form else r.get("n_dihedrals")),
+                    "restraints_used": True if old_form else r.get("used_in_hot_stages"),
                     "growth_relaxation": rec.get("growth_relaxation", "md (before the option existed)" if rec else ""),
                     "growth_attempts": rec.get("growth_attempts"),
                     "closest_contact_at_placement": None if rec.get("closest_contact_at_placement") is None
@@ -99,4 +107,4 @@ by = {}
 for r in rows:
     by.setdefault((r["run"], r.get("stage", "-")), []).append(r["status"])
 for (run, stage), st in sorted(by.items()):
-    print(f"  {run:6s} {stage:6s} " + ", ".join(f"{s}: {st.count(s)}" for s in sorted(set(st))))
+    print(f"  {run:36s} {stage:6s} " + ", ".join(f"{s}: {st.count(s)}" for s in sorted(set(st))))

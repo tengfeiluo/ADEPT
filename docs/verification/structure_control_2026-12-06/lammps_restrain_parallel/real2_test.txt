@@ -1,0 +1,40 @@
+BG03: 276 dihedrals {'double bond': 276}, cell has 7 dihedral types
+  eq1 start: exit 0; [STRUCT] restraint energy of the built cell: 1.93180188791894 kcal/mol for 276 dihedrals (stop above 4140);RESULT1 dihedrals 8886 types 9 edihed 3959.200;
+  restart, 4 processors: exit 0; RESULT2 after restart: dihedrals 8886 edihed 3953.426;RESULT2 after remove: dihedrals 8610 types 9 edihed 3952.693;RESULT2 remove twice: dihedrals 8610;
+  data file: exit 0; RESULT3 eq1 data file read back: dihedrals 8886 types 9 edihed 3959.200;
+  cell without the restraint types: exit 1; ERROR: structure restraints: LAMMPS has 7 dihedral types, expected 9 (the 7 of the cell and 2 restraint types); this file does not
+BG04: 360 dihedrals {'double bond': 360}, cell has 6 dihedral types
+  eq1 start: exit 0; [STRUCT] restraint energy of the built cell: 0.624274676901678 kcal/mol for 360 dihedrals (stop above 5400);RESULT1 dihedrals 9414 types 8 edihed 2476.024;
+  restart, 4 processors: exit 0; RESULT2 after restart: dihedrals 9414 edihed 2474.323;RESULT2 after remove: dihedrals 9054 types 8 edihed 2474.016;RESULT2 remove twice: dihedrals 9054;
+  data file: exit 0; RESULT3 eq1 data file read back: dihedrals 9414 types 8 edihed 2476.024;
+  cell without the restraint types: exit 1; ERROR: structure restraints: LAMMPS has 6 dihedral types, expected 8 (the 6 of the cell and 2 restraint types); this file does not
+BG29: 360 dihedrals {'double bond': 360}, cell has 6 dihedral types
+  eq1 start: exit 0; [STRUCT] restraint energy of the built cell: 2.4583922117572 kcal/mol for 360 dihedrals (stop above 5400);RESULT1 dihedrals 9414 types 8 edihed 2440.036;
+  restart, 4 processors: exit 0; RESULT2 after restart: dihedrals 9414 edihed 2436.305;RESULT2 after remove: dihedrals 9054 types 8 edihed 2434.533;RESULT2 remove twice: dihedrals 9054;
+  data file: exit 0; RESULT3 eq1 data file read back: dihedrals 9414 types 8 edihed 2440.036;
+  cell without the restraint types: exit 1; ERROR: structure restraints: LAMMPS has 6 dihedral types, expected 8 (the 6 of the cell and 2 restraint types); this file does not
+BG17: 192 dihedrals {'secondary amide': 192}, cell has 15 dihedral types
+  eq1 start: exit 0; [STRUCT] restraint energy of the built cell: 45.4127152963722 kcal/mol for 192 dihedrals (stop above 2880);RESULT1 dihedrals 10230 types 17 edihed 1552.087;
+  restart, 4 processors: exit 0; RESULT2 after restart: dihedrals 10230 edihed 1506.268;RESULT2 after remove: dihedrals 10038 types 17 edihed 1489.330;RESULT2 remove twice: dihedrals 10038;
+  data file: exit 0; RESULT3 eq1 data file read back: dihedrals 10230 types 17 edihed 1552.088;
+  cell without the restraint types: exit 1; ERROR: structure restraints: LAMMPS has 15 dihedral types, expected 17 (the 15 of the cell and 2 restraint types); this file does 
+BG15: 318 dihedrals {'ester': 318}, cell has 15 dihedral types
+  eq1 start: exit 0; [STRUCT] restraint energy of the built cell: 64.7862272012164 kcal/mol for 318 dihedrals (stop above 4770);RESULT1 dihedrals 8622 types 17 edihed 950.980;
+  restart, 4 processors: exit 0; RESULT2 after restart: dihedrals 8622 edihed 875.533;RESULT2 after remove: dihedrals 8304 types 17 edihed 858.581;RESULT2 remove twice: dihedrals 8304;
+  data file: exit 0; RESULT3 eq1 data file read back: dihedrals 8622 types 17 edihed 950.980;
+  cell without the restraint types: exit 1; ERROR: structure restraints: LAMMPS has 15 dihedral types, expected 17 (the 15 of the cell and 2 restraint types); this file does 
+BG06: 240 dihedrals {'ester': 240}, cell has 10 dihedral types
+  eq1 start: exit 0; [STRUCT] restraint energy of the built cell: 3.71721816570198 kcal/mol for 240 dihedrals (stop above 3600);RESULT1 dihedrals 9414 types 12 edihed 2249.364;
+  restart, 4 processors: exit 0; RESULT2 after restart: dihedrals 9414 edihed 2237.060;RESULT2 after remove: dihedrals 9174 types 12 edihed 2235.716;RESULT2 remove twice: dihedrals 9174;
+  data file: exit 0; RESULT3 eq1 data file read back: dihedrals 9414 types 12 edihed 2249.364;
+  cell without the restraint types: exit 1; ERROR: structure restraints: LAMMPS has 10 dihedral types, expected 12 (the 10 of the cell and 2 restraint types); this file does 
+BG14: 396 dihedrals {'ester': 396}, cell has 15 dihedral types
+  eq1 start: exit 0; [STRUCT] restraint energy of the built cell: 35.0048581257824 kcal/mol for 396 dihedrals (stop above 5940);RESULT1 dihedrals 8478 types 17 edihed 3161.062;
+  restart, 4 processors: exit 0; RESULT2 after restart: dihedrals 8478 edihed 3129.243;RESULT2 after remove: dihedrals 8082 types 17 edihed 3122.625;RESULT2 remove twice: dihedrals 8082;
+  data file: exit 0; RESULT3 eq1 data file read back: dihedrals 8478 types 17 edihed 3161.062;
+  cell without the restraint types: exit 1; ERROR: structure restraints: LAMMPS has 15 dihedral types, expected 17 (the 15 of the cell and 2 restraint types); this file does 
+BG10: 300 dihedrals {'ester': 300}, cell has 11 dihedral types
+  eq1 start: exit 0; [STRUCT] restraint energy of the built cell: 6.91686303072993 kcal/mol for 300 dihedrals (stop above 4500);RESULT1 dihedrals 9054 types 13 edihed 3122.346;
+  restart, 4 processors: exit 0; RESULT2 after restart: dihedrals 9054 edihed 3111.808;RESULT2 after remove: dihedrals 8754 types 13 edihed 3109.647;RESULT2 remove twice: dihedrals 8754;
+  data file: exit 0; RESULT3 eq1 data file read back: dihedrals 9054 types 13 edihed 3122.346;
+  cell without the restraint types: exit 1; ERROR: structure restraints: LAMMPS has 11 dihedral types, expected 13 (the 11 of the cell and 2 restraint types); this file does 

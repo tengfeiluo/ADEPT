@@ -1,0 +1,2 @@
+  1 step 1002637 hot bond 2673-2674 (c3,c3) r=1.96 r0=1.538 E=41; in-chain index 241/608; bonds to nearest restrained atom: 0; dihedral [2678, 2676, 2675, 2674] phi=-6 angles 125,115; widest inner angle of any restrained dihedral 143 at [1282, 1280, 1279, 1278]
+bonds between hot bond and nearest restrained atom: [(0, 1)]

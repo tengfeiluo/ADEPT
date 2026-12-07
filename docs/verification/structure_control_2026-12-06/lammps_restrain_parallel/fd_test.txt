@@ -1,0 +1,8 @@
+ester-like, phi 40, argument 180: E = 3.5093 kcal/mol; largest |F| 16.795; largest |F - (-dE/dx)| 0.00000; net force 1.78e-15; ratio F/numeric (largest component) 1.0000
+ester-like, phi 40, argument 0: E = 26.4907 kcal/mol; largest |F| 16.795; largest |F - (-dE/dx)| 0.00000; net force 1.78e-15; ratio F/numeric (largest component) 1.0000
+phi 150, argument 180: E = 27.9904 kcal/mol; largest |F| 8.478; largest |F - (-dE/dx)| 0.00000; net force 8.88e-16; ratio F/numeric (largest component) 1.0000
+phi 150, argument 0: E = 2.0096 kcal/mol; largest |F| 8.478; largest |F - (-dE/dx)| 0.00000; net force 8.88e-16; ratio F/numeric (largest component) 1.0000
+wide angle 150, phi 25, argument 180: E = 1.4054 kcal/mol; largest |F| 18.380; largest |F - (-dE/dx)| 0.00000; net force 1.78e-15; ratio F/numeric (largest component) 1.0000
+wide angle 150, phi 25, argument 0: E = 28.5946 kcal/mol; largest |F| 18.380; largest |F - (-dE/dx)| 0.00000; net force 1.78e-15; ratio F/numeric (largest component) 1.0000
+wide angle 170, phi -60, argument 180: E = 7.5000 kcal/mol; largest |F| 117.923; largest |F - (-dE/dx)| 0.00005; net force 1.00e-08; ratio F/numeric (largest component) 1.0000
+wide angle 170, phi -60, argument 0: E = 22.5000 kcal/mol; largest |F| 117.923; largest |F - (-dE/dx)| 0.00005; net force 1.00e-08; ratio F/numeric (largest component) 1.0000

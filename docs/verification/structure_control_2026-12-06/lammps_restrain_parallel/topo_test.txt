@@ -1,0 +1,37 @@
+Large-scale Atomic/Molecular Massively Parallel Simulator - 22 Jul 2025 - Update 4
+  cis, 1 proc: hold-cis type 1: E 0.0000 | f1 0.000 0.000 0.000 | f4 0.000 0.000 -0.000 | net 0.000 0.000 0.000
+  cis, 1 proc: hold-trans type 2: E 30.0000 | net 0.000 0.000 0.000
+  cis, 1 proc: removed: E 0.0000, dihedrals 0
+  cis, 2 proc: hold-cis type 1: E 0.0000 | f1 0.000 0.000 0.000 | f4 0.000 0.000 -0.000 | net 0.000 0.000 0.000
+  cis, 2 proc: hold-trans type 2: E 30.0000 | net 0.000 0.000 0.000
+  cis, 2 proc: removed: E 0.0000, dihedrals 0
+  trans, 1 proc: hold-cis type 1: E 30.0000 | f1 0.000 0.000 -0.000 | f4 0.000 0.000 -0.000 | net 0.000 0.000 -0.000
+  trans, 1 proc: hold-trans type 2: E 0.0000 | net 0.000 0.000 0.000
+  trans, 1 proc: removed: E 0.0000, dihedrals 0
+  trans, 2 proc: hold-cis type 1: E 30.0000 | f1 0.000 0.000 -0.000 | f4 0.000 0.000 -0.000 | net 0.000 0.000 -0.000
+  trans, 2 proc: hold-trans type 2: E 0.0000 | net 0.000 0.000 0.000
+  trans, 2 proc: removed: E 0.0000, dihedrals 0
+  40deg, 1 proc: hold-cis type 1: E 3.5093 | f1 0.000 0.000 9.453 | f4 0.000 4.842 -5.770 | net 0.000 0.000 -0.000
+  40deg, 1 proc: hold-trans type 2: E 26.4907 | net 0.000 0.000 0.000
+  40deg, 1 proc: removed: E 0.0000, dihedrals 0
+  40deg, 2 proc: hold-cis type 1: E 3.5093 | f1 0.000 0.000 9.453 | f4 0.000 4.842 -5.770 | net 0.000 0.000 -0.000
+  40deg, 2 proc: hold-trans type 2: E 26.4907 | net 0.000 0.000 0.000
+  40deg, 2 proc: removed: E 0.0000, dihedrals 0
+  40deg,split-2|3, 1 proc: hold-cis type 1: E 3.5093 | f1 0.000 0.000 9.453 | f4 0.000 4.842 -5.770 | net 0.000 0.000 0.000
+  40deg,split-2|3, 1 proc: hold-trans type 2: E 26.4907 | net 0.000 0.000 -0.000
+  40deg,split-2|3, 1 proc: removed: E 0.0000, dihedrals 0
+  40deg,split-2|3, 2 proc: hold-cis type 1: E 3.5093 | f1 0.000 0.000 9.453 | f4 0.000 4.842 -5.770 | net 0.000 -0.000 0.000
+  40deg,split-2|3, 2 proc: hold-trans type 2: E 26.4907 | net 0.000 0.000 -0.000
+  40deg,split-2|3, 2 proc: removed: E 0.0000, dihedrals 0
+  40deg,split-3|4, 1 proc: hold-cis type 1: E 3.5093 | f1 0.000 0.000 9.453 | f4 0.000 4.842 -5.770 | net 0.000 0.000 0.000
+  40deg,split-3|4, 1 proc: hold-trans type 2: E 26.4907 | net 0.000 0.000 -0.000
+  40deg,split-3|4, 1 proc: removed: E 0.0000, dihedrals 0
+  40deg,split-3|4, 2 proc: hold-cis type 1: E 3.5093 | f1 0.000 0.000 9.453 | f4 0.000 4.842 -5.770 | net 0.000 0.000 0.000
+  40deg,split-3|4, 2 proc: hold-trans type 2: E 26.4907 | net 0.000 0.000 -0.000
+  40deg,split-3|4, 2 proc: removed: E 0.0000, dihedrals 0
+  40deg,split-1|2, 1 proc: hold-cis type 1: E 3.5093 | f1 0.000 0.000 9.453 | f4 0.000 4.842 -5.770 | net 0.000 0.000 0.000
+  40deg,split-1|2, 1 proc: hold-trans type 2: E 26.4907 | net 0.000 0.000 -0.000
+  40deg,split-1|2, 1 proc: removed: E 0.0000, dihedrals 0
+  40deg,split-1|2, 2 proc: hold-cis type 1: E 3.5093 | f1 0.000 0.000 9.453 | f4 0.000 4.842 -5.770 | net 0.000 0.000 0.000
+  40deg,split-1|2, 2 proc: hold-trans type 2: E 26.4907 | net 0.000 0.000 -0.000
+  40deg,split-1|2, 2 proc: removed: E 0.0000, dihedrals 0

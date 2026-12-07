@@ -1,0 +1,21 @@
+# Energy conservation with and without the structure restraints (constant energy, 20 ps).
+# Vars: name tag restr rfile shake dt order
+log             nve_${name}_${tag}.log
+read_restart    ${name}_eq1_20000.rst
+reset_timestep  0
+if "${restr} == 1 && ${order} == 0" then "include ${rfile}" "fix_modify STRUCT energy yes"
+neighbor        3.0 bin
+neigh_modify    delay 0
+timestep        ${dt}
+velocity        all create 1200.0 4928459 mom yes rot yes dist gaussian
+if "${shake} == 1" then "fix SHAKE1 all shake 1e-4 1000 0 m 1.0"
+if "${restr} == 1 && ${order} == 1" then "include ${rfile}" "fix_modify STRUCT energy yes"
+if "${restr} == 1" then "variable rs equal f_STRUCT" else "variable rs equal 0.0"
+fix             NVE all nve
+compute         CC all chunk/atom molecule
+compute         TC all temp/chunk CC temp
+fix             TCOUT all ave/time 1 1 1000 c_TC[1] file chainT_${name}_${tag}.txt mode vector
+thermo          200
+thermo_style    custom step temp pe ke etotal v_rs fmax
+thermo_modify   flush yes format float %.6f
+run             ${nsteps}
