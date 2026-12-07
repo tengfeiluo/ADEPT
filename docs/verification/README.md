@@ -5,7 +5,7 @@ counts as verified when its record has every section below filled in.
 
 | Record | Covers | Status |
 |---|---|---|
-| [00_common_statistics.md](00_common_statistics.md) | error bars, convergence checks, ensemble statistics, result files, replica list, configuration | verified November 28, 2026 (Mac only; not yet run in the OSPool container) |
+| [00_common_statistics.md](00_common_statistics.md) | error bars, convergence checks, ensemble statistics, result files, replica list, configuration | checked on the Mac on December 6, 2026, after the audit fixes (865 checks). The first version (138 checks) also passed in the OSPool container on November 29, 2026; the December 6 code has not been run there. Points that are partly fixed or open are listed in the record |
 
 ## Template for a property record
 
