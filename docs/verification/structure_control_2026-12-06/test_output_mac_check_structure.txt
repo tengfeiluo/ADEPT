@@ -1,0 +1,109 @@
+PASS  perm_parity identity  
+PASS  perm_parity one swap  
+PASS  perm_parity three-cycle  
+PASS  perm_parity four-cycle  
+PASS  dihedral cis is 0  0.000
+PASS  dihedral trans is 180  180.000
+PASS  dihedral of a quarter turn is 90 in magnitude  90.000
+PASS  binomial two-sided p  0.3437499999999998
+PASS  binomial p at the mode is 1  
+PASS  binomial p equals the direct sum for 40 trials at p = 0.3  5.00e-15
+PASS  binomial p for 3000 trials is finite and right  0.000279
+PASS  binomial p for 3000 trials at the mode is 1  
+PASS  Wilson interval 5/10  [0.23658959361548731, 0.7634104063845126]
+PASS  neighbor volume = -4 triple product  
+PASS  benzene and a C-C bond through the center: 1 speared  1 speared, FAIL
+PASS  benzene and a C-C bond 0.9 A off center: 1 speared  1 speared, FAIL
+PASS  benzene and a C-C bond outside the ring: 0 speared  0 speared, PARTIAL
+PASS  benzene and a C-C bond far away: 0 speared  0 speared, PARTIAL
+PASS  benzene and a C-C bond above the ring: 0 speared  0 speared, PARTIAL
+PASS  speared ring across a periodic boundary  1
+PASS    (the ring atoms really are on both sides of the box)  x span 19.3
+PASS  two interlocked benzene rings: each speared once  2
+PASS  hand-built cis-2-butene against *C/C=C\C*  measured 1 cis 0 trans, wrong 0, PASS
+PASS  hand-built cis-2-butene against *C/C=C/C*  measured 1 cis 0 trans, wrong 1, FAIL
+PASS  hand-built cis-2-butene against *CC=CC*  measured 1 cis 0 trans, wrong None, PASS
+PASS  hand-built trans-2-butene against *C/C=C\C*  measured 0 cis 1 trans, wrong 1, FAIL
+PASS  hand-built trans-2-butene against *C/C=C/C*  measured 0 cis 1 trans, wrong 0, PASS
+PASS  hand-built trans-2-butene against *CC=CC*  measured 0 cis 1 trans, wrong None, PASS
+PASS  cis-2-butene against equivalent SMILES *C\C=C/C*  PASS
+PASS  cis-2-butene against equivalent SMILES *C/C=C(/[H])C*  PASS
+PASS  cis-2-butene against equivalent SMILES *C/C([H])=C(/[H])C*  PASS
+PASS  the six SMILES forms cover both labels  {'*C[C@H](*)F': 'S', '*C[C@@H](*)F': 'R', 'F[C@H](*)C*': 'R', 'F[C@@H](*)C*': 'S', '*[C@H](F)C*': 'S', '*[C@@H](F)C*': 'R'}
+PASS  hand-built (R)-2-fluorobutane against *C[C@H](*)F (S)  wrong 1, FAIL
+PASS  hand-built (R)-2-fluorobutane against *C[C@@H](*)F (R)  wrong 0, PASS
+PASS  hand-built (R)-2-fluorobutane against F[C@H](*)C* (R)  wrong 0, PASS
+PASS  hand-built (R)-2-fluorobutane against F[C@@H](*)C* (S)  wrong 1, FAIL
+PASS  hand-built (R)-2-fluorobutane against *[C@H](F)C* (S)  wrong 1, FAIL
+PASS  hand-built (R)-2-fluorobutane against *[C@@H](F)C* (R)  wrong 0, PASS
+PASS  hand-built (S)-2-fluorobutane against *C[C@H](*)F (S)  wrong 0, PASS
+PASS  hand-built (S)-2-fluorobutane against *C[C@@H](*)F (R)  wrong 1, FAIL
+PASS  hand-built (S)-2-fluorobutane against F[C@H](*)C* (R)  wrong 1, FAIL
+PASS  hand-built (S)-2-fluorobutane against F[C@@H](*)C* (S)  wrong 0, PASS
+PASS  hand-built (S)-2-fluorobutane against *[C@H](F)C* (S)  wrong 0, PASS
+PASS  hand-built (S)-2-fluorobutane against *[C@@H](F)C* (R)  wrong 1, FAIL
+PASS  hand-built zigzag vinyl chain, isotactic  meso 7/7 (expected 7/7), triads {'mm': 6}
+PASS  hand-built zigzag vinyl chain, syndiotactic  meso 0/7 (expected 0/7), triads {'rr': 6}
+PASS  hand-built zigzag vinyl chain, pattern ++--+-  meso 2/5 (expected 2/5), triads {'mr': 3, 'rr': 1}
+PASS  hand-built zigzag vinyl chain, all on -y  meso 5/5 (expected 5/5), triads {'mm': 4}
+PASS  isotactic 30-mer against target atactic  FAIL
+PASS  isotactic 30-mer against target isotactic  PASS
+PASS  isotactic 30-mer against target syndiotactic  FAIL
+PASS  isotactic 30-mer against target any  PASS
+PASS  isotactic 30-mer against target 1.0  PASS
+PASS  random 60-mer: dyads counted exactly and accepted as atactic  meso 31/59, expected 31/59, p = 0.7948436539828534
+PASS  zigzag with F: 3 of 5 dyads meso  3/5
+PASS  PS 7-mer with chosen configurations [0, 1, 0, 0, 1, 1, 1]: dyads  meso 3/6, expected 3/6; chains 2
+PASS  PS 7-mer against specified *C[C@H](*)c1ccccc1  wrong 8, expected 8
+PASS  PS 7-mer against specified *C[C@@H](*)c1ccccc1  wrong 6, expected 6
+PASS  PP 7-mer with chosen configurations [1, 1, 1, 1, 0, 1, 1]: dyads  meso 3/5, expected 3/5; chains 2
+PASS  PP 7-mer against specified *C[C@H](*)C  wrong 10, expected 10
+PASS  PP 7-mer against specified *C[C@@H](*)C  wrong 2, expected 2
+PASS  PMMA 7-mer with chosen configurations [1, 1, 0, 1, 0, 1, 1]: dyads  meso 1/5, expected 1/5; chains 2
+PASS  PMMA 7-mer against specified *C[C@](*)(C)C(=O)OC  wrong 8, expected 8
+PASS  PMMA 7-mer against specified *C[C@@](*)(C)C(=O)OC  wrong 4, expected 4
+PASS  PPOX 7-mer with chosen configurations [0, 1, 1, 1, 1, 1, 0]: dyads  meso 4/6, expected 4/6; chains 2
+PASS  PPOX 7-mer against specified *C[C@H](C)O*  wrong 10, expected 10
+PASS  PPOX 7-mer against specified *C[C@@H](C)O*  wrong 4, expected 4
+PASS  PLA 7-mer with chosen configurations [1, 1, 0, 0, 0, 0, 0]: dyads  meso 5/6, expected 5/6; chains 2
+PASS  PLA 7-mer against specified *O[C@H](C)C(*)=O  wrong 4, expected 4
+PASS  PLA 7-mer against specified *O[C@@H](C)C(*)=O  wrong 10, expected 10
+PASS  PBD 8-mer with chosen geometry [0, 1, 1, 1, 0, 0, 1, 0]: counts  8 cis of 16, expected 8; backbone
+PASS  PBD 8-mer against the cis SMILES  wrong 8, expected 8
+PASS  PBD 8-mer against the trans SMILES  wrong 8, expected 8
+PASS  PI 8-mer with chosen geometry [0, 1, 1, 1, 1, 0, 0, 1]: counts  6 cis of 16, expected 6; backbone
+PASS  PI 8-mer against the cis SMILES  wrong 10, expected 10
+PASS  PI 8-mer against the trans SMILES  wrong 6, expected 6
+PASS  side 8-mer with chosen geometry [1, 1, 0, 0, 1, 0, 1, 0]: counts  8 cis of 16, expected 8; side group
+PASS  side 8-mer against the cis SMILES  wrong 8, expected 8
+PASS  side 8-mer against the trans SMILES  wrong 8, expected 8
+PASS  all-cis polyisoprene 6-mer against *C/C(C)=C\C*  6 cis, wrong 0, PASS
+PASS  all-cis polyisoprene 6-mer against *C/C=C(/C)C*  6 cis, wrong 0, PASS
+PASS  reference comparison counts inverted centers  {'n': 6, 'n_changed': 3}
+PASS  reference comparison with itself: none  
+PASS  nylon 6 tetramer, all trans  {'trans': 4}, PASS
+PASS  nylon 6 tetramer, one amide turned cis  {'trans': 3, 'cis': 1}, FAIL
+PASS  the same cell marked as hot (anneal temperature): reported, not a failure  PASS, ['secondary amide: 1 of 4 not trans (25.0%), above the 2% limit for a cell at room temperature (hot cell: reported only)']
+PASS  methyl acrylate trimer, one ester turned E  {'E': 1, 'Z': 2}
+PASS  PET dimer: three ester C(=O)-O bonds, one of them across a junction  3 found, 0 E (RDKit dihedrals agree)
+PASS  polycarbonate dimer: one carbonate (two torsions) and the chain-end ester (one)  {'carbonate': 2, 'ester (chain end)': 1}
+PASS  polycarbonate dimer, one carbonate torsion turned E: counted and reported, no limit by default  {'Z': 1, 'E': 1}, failures []
+PASS  with a carbonate limit of 20%: fail  FAIL, ['carbonate: 1 of 2 not Z (50.0%)']
+PASS  limits by group: amide 2%, ester 5%, carbonate, carbamate and urea none  
+PASS  imide ring: amide bonds inside the ring are skipped, nothing fails  [('tertiary amide (in a ring, not measured)', 0, 4)], PASS
+PASS  net charge +0.05 reported and failed  +0.0500
+PASS  a bond 0.40 A from its force-field length  max dev 0.401
+PASS  clean cis-2-butene passes every sanity limit  
+PASS  two overlapping molecules: close contacts fail  15 contacts, closest 0.32
+PASS  pyramidal sp2 carbon is noted  1
+PASS  molecule in a tight box: recognized as not periodic, still passes  periodic False, PASS
+PASS  head-to-tail dimer against *CC(*)Cl  ok
+PASS  head-to-head dimer against *CC(*)Cl  molecule 1: connectivity differs from the target chain (not head-to-tail cap-(unit)n-cap)
+PASS  one Cl replaced by F: topology fails  cap CH3: molecule sizes {20: 1} do not give one whole number of 6-atom units; cap H: molecule sizes {20: 1} do not give one whole number of 6-atom units
+PASS  two chain lengths in one cell: topology fails  cap CH3: molecule sizes {26: 1, 32: 1} do not give one whole number of 6-atom units; cap H: molecule sizes {26: 1, 32: 1} do not give one whole number of 6-atom units
+PASS  polyethylene 40-mer maps onto its target  PASS
+PASS  SMILES with one '*' raises an error  
+PASS  command line: exit code 1 and FAIL for the wrong isomer  exit 1
+PASS  command line: exit code 0 for the right isomer  exit 0
+
+all checks passed

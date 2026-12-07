@@ -1,0 +1,5 @@
+Large-scale Atomic/Molecular Massively Parallel Simulator - 22 Jul 2025 - Update 4
+geometry cis  , argument 0: restraint energy 30 kcal/mol
+geometry cis  , argument 180: restraint energy 0 kcal/mol
+geometry trans, argument 0: restraint energy 0 kcal/mol
+geometry trans, argument 180: restraint energy 30 kcal/mol

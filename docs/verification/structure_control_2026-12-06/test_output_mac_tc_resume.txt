@@ -1,0 +1,10 @@
+=== Unit test: bash helpers ===
+[TC] merged thermo chunk -> PIDX_thermo.dat (lines=       2)
+[TC] merged thermo chunk -> PIDX_thermo.dat (lines=       3)
+count_10000=1
+state=10000 -5.5 8.2
+rst=/var/folders/4w/8bwsv10n6vl4zl9dwffkk9f80000gp/T/tmp.Da0JV1imuw/POLYMER_DATA/THERMAL_CONDUCTIVITY/PIDX/PIDX_rstrt_3
+PASS bash helpers
+=== Integration: real TC.in 200 then resume 400 ===
+SKIP integration (no local eq2.data at /private/tmp/claude-502/s/505152910343/scratchpad/ADEPT/POLYMER_DATA_full/2/POLYMER_DATA/OPTIMIZATION/PID00002/PID00002_eq2.data)
+ALL TESTS PASSED (helpers only)

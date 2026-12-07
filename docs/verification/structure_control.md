@@ -1,0 +1,278 @@
+# Verification record: structure control (builder, restraints, standing check)
+
+Date: December 6, 2026. Branch `adept2-structure-control`. Machines: Mac (tests without LAMMPS) and
+OSPool through ap40, container `adept-v4.sqsh` (builds and equilibrations). Raw output:
+[structure_control_2026-12-06/](structure_control_2026-12-06/).
+
+## 1. Definition
+
+A built cell is **structurally right** when every chain in it is the polymer its repeat-unit SMILES
+describes:
+
+| Element | Target |
+|---|---|
+| Topology | cap-(repeat unit)n-cap, head to tail, the same n in every chain |
+| Double bond with `/` or `\` in the SMILES | that geometry (cis or trans), every one |
+| Double bond without a mark | no target at build; what was built must not change afterwards |
+| Stereocenter with `@` or `@@` | that configuration, every one |
+| Stereocenter the SMILES leaves open | the tacticity asked for (default atactic, meso probability 0.5) |
+| Secondary amide | trans; at most 2% cis (built cell and after eq2; reported only for the 1000 K cell after eq1) |
+| Ester | Z; at most 5% E (same stages) |
+| Carbonate, carbamate, urea | counted and reported at every stage; no limit unless `ADEPT_CARBONATE_E_MAX` is set |
+| Rings | no bond passes through a ring |
+| Sanity | net charge, bond lengths within 0.3 A of the force field, no two atoms closer than 0.9 A |
+
+An equilibrated cell is right when it still passes all of this **and** no stereocenter has inverted
+and no double bond has changed between cis and trans since the build. Classical MD cannot break a
+bond, so either change means the structure went through a state it should not reach.
+
+## 2. Implementation
+
+| File | Role |
+|---|---|
+| `3.Analysis/check_structure.py` | the check itself (step 1; record of its own tests in its docstring and `tests/test_check_structure.py`) |
+| `1.AmorphousGeneration/apg_stereo.py` | control of chain growth, end caps and packing; writes the restraint file |
+| `1.AmorphousGeneration/APG_gas.py`, `APG_qm.py` | call `apg_stereo.grow`, `end_cap`, `check_chain`, `pack` in place of the bare pysimm calls (five lines each) |
+| `2.Simulations/lammps_eq1*.in`, `eq1_fresh.inc`, `lammps_eq2*.in` | read the restraint file while the cell is hot |
+| `Files/checkpoint.sh` | `structure_restraint_vars` (hands the file to LAMMPS), `structure_gate` (runs the standing check) |
+| `3.Analysis/structure_step.py` | the standing check as a pipeline step, with a result file per stage |
+| `tests/test_apg_stereo.py`, `tests/test_structure_step.py` | tests without LAMMPS or pysimm |
+
+### 2.1 Chain growth
+
+pysimm's `random_walk` adds one repeat unit at a time. Its default places the unit by a simple
+displacement and then relaxes the chain, which fixes neither the geometry of a double bond that
+spans two units nor the configuration of a linking stereocenter. `apg_stereo` supplies the placement
+instead (pysimm's `geometry_rule` hook):
+
+1. **Dimer structures.** RDKit embeds the methyl-capped dimer of the repeat unit (ETKDG, then MMFF)
+   many times. Only structures in which every double bond, stereocenter, amide and ester of the two
+   units is as planned and within 30 degrees of planar are kept, sorted by the configurations of the
+   open stereocenters (8 per class).
+2. **Plan.** The sequence of configurations along the chain is drawn before growth: a Bernoulli
+   sequence with the asked meso probability (isotactic = 1, syndiotactic = 0, atactic = 0.5, or any
+   number), redrawn until its meso fraction is consistent with the target (binomial p >= 0.05).
+3. **Placement.** The second unit of a dimer structure is laid over the real last unit (least-squares
+   fit on the linking atom, its neighbors and its open valence), then turned about the new bond in
+   30 degree steps. A placement is taken when the new unit is at least 1.7 A from the chain (3.0 A
+   from units three or more back), the place where the following unit will bond is free, and a
+   one-unit look-ahead finds room for that unit. If nothing is clear, the placement with the most
+   room is taken; if even that has two atoms closer than 0.8 A, or two non-hydrogen atoms closer
+   than 1.4 A, the chain is abandoned and grown again.
+4. **Linking atoms that turn freely** (a CH2, an O, an NH with one non-hydrogen neighbor): their
+   orientation, and the positions of their hydrogens, are taken from the dimer structure instead of
+   from the relaxed chain.
+5. **Relaxation.** After every unit the chain is energy-minimized (`ADEPT_GROWTH_RELAX=min`).
+   pysimm's default also runs 2000 steps of dynamics first; see the finding in section 5.
+6. **Acceptance.** The grown chain is compared with the plan unit by unit, and tested for bonds
+   through rings, stretched bonds and close contacts. A chain that fails is grown again, up to
+   `ADEPT_BUILD_ATTEMPTS` (8) times. After the CH3 ends are on, the full check runs on the chain
+   (`<PID>_structure_check_chain.json`); a failure stops the build.
+
+### 2.2 Packing
+
+`system.replicate` places the chains at random with no overlap test. `apg_stereo.pack` repeats the
+placement until no two atoms of different chains are closer than 2.0 A and no bond passes through a
+ring (up to 100 placements, then at half the density, four rounds), then runs the full check on the
+cell (`<PID>_structure_check_cell.json`).
+
+### 2.3 Restraints for the hot stages
+
+With the cell check the builder writes `<PID>_structure_restraints.inc`: one LAMMPS
+`fix restrain dihedral` term per element, E = K[1 - cos(phi - phi_target)] with K = 15 kcal/mol, which
+is zero in the target form and 30 kcal/mol in the opposite one. `ADEPT_STRUCTURE_RESTRAIN` chooses the
+elements: `double_bonds` (default; C=C bonds with a cis or trans mark), `all` (also secondary amides
+and esters), `off`. Carbonates, carbamates and ureas are never restrained (both forms are populated
+at room temperature). The restraints are on for all of eq1 and for eq2 up to the end of the
+1000 to 300 K ramp, and off during the 300 K hold where density and Rg are recorded. Restart files do
+not store them, so every chunk reads the file again.
+
+**The angle LAMMPS takes.** `fix restrain dihedral i j k l K K phi0` in the LAMMPS of the container
+(22 Jul 2025, Update 4) has its minimum at phi0 + 180 degrees, not at phi0 as its documentation says:
+with phi0 = 0 the energy is 0 for a trans geometry and 2K for cis (four-atom test, section 5.2). The
+file therefore carries the target angle plus 180. Because the documentation and the program disagree,
+this is tested again in every run: next to the restraint file the builder writes
+`<PID>_structure_restraints.inc.check`, which eq1 includes once at its start. It evaluates the restraint
+energy of the built cell (`run 0`), prints it, and stops LAMMPS (`quit 1`) when it is above K per
+dihedral on average. In the built cell every restrained dihedral is in its target form, so the right
+energy is near zero and the wrong convention gives 2K per dihedral.
+
+### 2.4 Standing check
+
+`structure_gate <PID> <stage>` runs `structure_step.py` after the build, before eq1 (stored outcome),
+after eq1 and after eq2, and again (stored outcome) when the optimization step is skipped as
+complete. It writes `<PID>_STRUCTURE_BUILD|EQ1|EQ2.result.json` in the common result format (value
+1 = pass, 0 = fail; the numbers behind it under `details`) and the full report next to it. A failed
+stage ends the run with exit code 3. A stored outcome is reused only for the same structure file
+(SHA-1) and the same limits.
+
+What fails at which stage:
+
+| | Build | After eq1 (1000 K) | After eq2 (300 K) |
+|---|---|---|---|
+| Topology, marked double bonds, marked stereocenters, tacticity | fail | fail | fail |
+| Stereocenter inverted, or double bond changed, since the build | | fail | fail |
+| Bond through a ring, net charge, bond lengths, contacts | fail | fail | fail |
+| Cis amides above 2%, E esters above 5% | fail | reported | fail |
+| Carbonates, carbamates, ureas not Z | reported | reported | reported (fail with `ADEPT_CARBONATE_E_MAX`) |
+
+The eq1 cell is at 1000 K, where the amide and ester populations are not those of the material, so
+they cannot fail that stage. Carbonates have no limit because nothing holds them and the force field
+populates both forms (section 6).
+
+### 2.5 Settings
+
+| Variable | Default | Meaning |
+|---|---|---|
+| `ADEPT_STRUCTURE_CONTROL` | 1 | 0 builds as before (pysimm placement, no check inside the builder); the standing check still runs |
+| `ADEPT_TACTICITY` | atactic | isotactic, syndiotactic, atactic, or a meso probability; `tacticity.csv` (PID,tacticity) next to `SMILES.csv` sets it per polymer |
+| `ADEPT_STRUCTURE_RESTRAIN` | double_bonds | double_bonds, all, off |
+| `ADEPT_GROWTH_RELAX` | min | min, or md (pysimm's dynamics plus minimization) |
+| `ADEPT_BUILD_ATTEMPTS` | 8 | chains grown before the build gives up |
+| `ADEPT_PACK_ATTEMPTS`, `ADEPT_PACK_MIN_DIST` | 100, 2.0 A | packing |
+| `ADEPT_CARBONATE_E_MAX` | none | allowed fraction of carbonate, carbamate and urea torsions that are not Z; unset = reported only |
+| `ADEPT_STRUCTURE_STRICT` | 1 | 0: a failed check is recorded and the run goes on |
+| `ADEPT_STRUCTURE_CHECK` | 1 | 0: the standing check is skipped |
+| `ADEPT_STRUCTURE_DEBUG` | 0 | 1: one log line per placed unit; 2: also every placement tried at a dead end |
+
+On OSPool `tacticity.csv`, when used, has to be in `transfer_input_files`.
+
+## 3. Code check
+
+All three test files run without LAMMPS and without pysimm; they pass on the Mac and inside the
+OSPool container (`test_output_*.txt` in the output folder).
+
+| Test file | Checks | What has a known answer |
+|---|---|---|
+| `tests/test_check_structure.py` | 107 | hand-typed cis and trans 2-butene, (R)- and (S)-2-fluorobutane, a zigzag vinyl chain with chosen sides, a ring with a bond through it; RDKit-built oligomers with stereochemistry chosen unit by unit |
+| `tests/test_apg_stereo.py` | 63 | chains grown by the control with a stand-in for pysimm (the placement is the same code); the independent checker must find the planned double bonds, dyads, trans amides and Z esters, with no contact and no threaded ring; open linking atoms turned inside out on purpose must be turned back; the restraint file must name the right atoms; packing must reject cells in contact |
+| `tests/test_structure_step.py` | 28 | a small pipeline folder with a built cell that is right and "equilibrated" cells with one double bond turned, one stereocenter inverted, one amide turned cis (passes at eq1, fails at eq2), one carbonate torsion turned E (passes; fails with a limit), or a bond through a ring: exit codes, result files, stored outcome, the shell hook under `set -e` |
+
+The builder and the checker share only the reading of the SMILES (which atom is which); the
+measurement from coordinates in the checker was verified against hand-built structures in step 1.
+
+## 4. Builds on OSPool
+
+Thirty Gasteiger cells (the 26 rows of the build test, plus isotactic PP, syndiotactic PS, trans-PBD
+and PMMA with meso probability 0.2) and five RESP cells were built on OSPool with the settings a
+campaign would use (600 atoms per chain, six chains, default options). Full table:
+`structure_control_tables.md` in the output folder.
+
+| | Growth with dynamics (`md`, before the fix of section 5.1) | Growth with minimization only (`min`, default) |
+|---|---|---|
+| Gasteiger cells built and passing the check | 28 of 30 (PCTFE and PEI: no cell) | 30 of 30 |
+| Chains accepted at the first attempt | 19 of 28 | 27 of 30 (PnBA 3, PCTFE 3, PMA 2 attempts) |
+| Cells that used the last allowed attempt | 4 (aPP, PMMA, PVAc, isotactic PP) | 0 |
+| Linking atoms turned inside out during growth, per chain | 0 to 24 | 0 in every chain |
+| Closest contact at a placement | 0.41 to 2.81 A | 1.08 to 2.99 A |
+| RESP cells | | 4 of 4 finished pass (cis-PI, cis-PBD, PS, PLA); PA6 was still in its charge fit |
+
+Double bonds as built (every run): cis-PI 276 of 276 cis, cis-PBD 360 of 360 cis (both SMILES
+spellings, Gasteiger and RESP), trans-PBD 360 of 360 trans.
+
+Tacticity as built (meso dyads of the chain, final round):
+
+| Asked | Polymer | Meso / dyads |
+|---|---|---|
+| isotactic | PP | 65 / 65 |
+| syndiotactic | PS | 0 / 37 |
+| meso probability 0.2 | PMMA | 5 / 38 |
+| atactic (0.5) | aPP 26/65, PS 19/37, PMMA 20/38, PEMA 21/31, PnBA 14/28, PVC 57/99, PVAc 23/49, PCTFE 46/99, PPOX 28/59, PLA 33/66, PMA 26/49 | |
+
+Built amides and esters: 0 of 192 amides cis (PA6); 0 E esters in PMMA (240), PEMA (198), PnBA (174),
+PVAc (300), PLA (396), PET (318), PMA (300); 0 of 204 carbonate torsions E (PC). No built cell has a
+bond through a ring, a bond more than 0.09 A from its force-field length, or a contact below 0.9 A.
+
+Packing needs more placements with minimized chains, which are more extended (1 to 203 placements;
+PE, isotactic PP, cis-PI, PET and PEO went to half or a quarter of the 0.01 g/cm3 start density).
+The start density does not matter for the result: eq1 compresses the cell.
+
+## 5. Findings during the work
+
+### 5.1 pysimm's relaxation during growth turns the open chain end inside out
+
+pysimm relaxes the chain after every added unit with 2000 steps of dynamics and a minimization. The
+open linking atom has three neighbors at that point, and the dynamics invert it about half the time
+(12 to 46 inversions per chain in PS, PMMA, PVAc, PCTFE and PDMS). The open valence then points into
+the previous unit (1.13 A from a phenyl carbon in PS), every one of the 96 placements tried for the
+next unit (8 dimer structures, 12 turns) clashes, and the chain is abandoned. With these polymers the
+build used all its attempts or failed (PVAc and PCTFE in the first OSPool round, a PS chain with two
+bonds through rings). With minimization only (`ADEPT_GROWTH_RELAX=min`, now the default) no linking
+atom inverts and PS, PEI, PMMA, PDMS and PIB build at full length in one to three attempts, 40 to
+80 s each. The old behavior remains available as `ADEPT_GROWTH_RELAX=md`.
+
+### 5.2 The angle of `fix restrain dihedral` is the opposite of the LAMMPS documentation
+
+The restraint files were first written with the angle the documentation asks for (0 for cis). The
+first restrained equilibrations on OSPool then turned **every** restrained double bond over during
+eq1: cis-PI 276 of 276 and cis-PBD 360 of 360 were trans after eq1. The standing check found it and
+stopped both runs with exit code 3 before eq2. In the same round, PET with ester restraints
+(`all`) went to non-numeric coordinates near 807 K in the ramp. The unrestrained runs of the same
+polymers had no change (section 6).
+
+Four-atom test in the LAMMPS of the container (`lammps_restraint_convention/toy_test.sh`), K = 15:
+
+| Geometry | Argument 0 | Argument 180 |
+|---|---|---|
+| cis | 30 kcal/mol | 0 |
+| trans | 0 | 30 kcal/mol |
+
+So the argument is the target angle plus 180. After the correction, the restraint energy of seven
+built cells, evaluated by LAMMPS with the head of the eq1 input (`run_real.sh`):
+
+| Cell | Restrained | Energy with the corrected file (kcal/mol) | Energy with the file as first written | Stop limit |
+|---|---|---|---|---|
+| cis-PI | 276 double bonds | 1.9 | 8278.1 (LAMMPS stops, exit code 1) | 4140 |
+| cis-PBD | 360 double bonds | 0.6 | 10799.4 (stops) | 5400 |
+| trans-PBD | 360 double bonds | 2.5 | 10797.5 (stops) | 5400 |
+| PA6 | 192 amides | 45.4 | | 2880 |
+| PET | 318 esters | 64.8 | | 4770 |
+| PMMA | 240 esters | 3.7 | | 3600 |
+| PLA | 396 esters | 35.0 | | 5940 |
+
+The check file (section 2.3) repeats this test at the start of every eq1. All restrained runs
+made before the correction were removed and repeated (sections 6 and 7); the unrestrained runs and
+the runs of polymers without restrained groups are not affected.
+
+### 5.3 Polycarbonate: a quarter of the carbonate torsions are E at 1000 K
+
+With the first form of the standing check, the PC run stopped after eq1: 52 of 204 carbonate torsions
+E (25.5%) against the 5% ester limit. Carbonates are not restrained, the cell is at 1000 K, and step 1
+found 10 to 23% E in the equilibrated pilot cells, so this is the force field's population and not a
+build error. The rule was changed (section 2.4): populations cannot fail the 1000 K stage, and
+carbonates, carbamates and ureas are reported without a limit unless one is set.
+
+## 6. Anneal at 1000 K with and without restraints
+
+Runs in progress on OSPool (December 6, 2026); this section is filled in when they finish.
+
+## 7. Final round with the standing check
+
+Runs in progress on OSPool (December 6, 2026); this section is filled in when they finish.
+
+## 8. Limitations
+
+- **One chain per cell.** The six chains of a cell are rigid copies of one grown chain (this was so
+  before, and is not changed here). They share one tacticity sequence; different sequences come
+  only from replicas.
+- **Tacticity is a Bernoulli sequence** with one meso probability. Longer-range statistics, and
+  head-to-head or tail-to-tail defects, cannot be asked for. The atactic default of 0.5 is a
+  definition, not what a given polymerization makes (radical PMMA is syndiotactic-rich); a
+  polymer-specific value goes in `tacticity.csv`.
+- **Dimer structures come from RDKit** (ETKDG and MMFF). If RDKit cannot embed the dimer, or no
+  embedded structure has the planned configuration, growth is not controlled: the chain is built
+  as before and the log says so; the checks still run on it.
+- **Restraints act only while the cell is hot** (eq1, and eq2 to the end of the ramp). Later
+  property stages run without them. A stage that heats well above the Tg scan range would need
+  them again; the standing check does not run after the property stages.
+- **Carbonates, carbamates and ureas are not restrained** and their Z/E populations are those of
+  the force field (10 to 23% E in carbonates after equilibration, step 1 report). They are reported
+  and do not fail a run unless a limit is set.
+- **The offline tests cannot test the LAMMPS angle convention.** They compute the restraint energy
+  with the measured LAMMPS form. The test against LAMMPS itself is the check file at the start of
+  every eq1, and the record in section 5.2.
+- **Ring bonds, C=N and N=N bonds, and atropisomers are not checked.**
+- **The check needs one repeat-unit SMILES per PID** (homopolymers). Without it only bonds through
+  rings and the sanity limits are checked, and the result says PARTIAL.
+- **Build-time contacts.** A unit is sometimes placed with a contact between 0.8 and 1.7 A when no
+  clear place exists; the minimization that follows removes it, and the finished chain is checked.

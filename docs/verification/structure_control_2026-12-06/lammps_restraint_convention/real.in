@@ -1,0 +1,2 @@
+variable incdir index .
+include ${incdir}/eq1_fresh_head.inc

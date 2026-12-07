@@ -1,0 +1,18 @@
+toy: 4 atoms, cis planar (1 and 4 on the same side of the 2-3 bond)
+
+4 atoms
+1 atom types
+-10 10 xlo xhi
+-10 10 ylo yhi
+-10 10 zlo zhi
+
+Masses
+
+1 12.0
+
+Atoms
+
+1 1 1 0.0 -0.7 1.2 0.0
+2 1 1 0.0  0.0 0.0 0.0
+3 1 1 0.0  1.4 0.0 0.0
+4 1 1 0.0  2.1 -1.2 0.0

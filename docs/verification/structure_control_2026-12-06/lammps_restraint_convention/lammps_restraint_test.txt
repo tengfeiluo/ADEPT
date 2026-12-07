@@ -1,0 +1,17 @@
+BG03 *C/C(C)=C\C* {'double bond': 276} limit 4140.0
+  corrected file: lammps exit code 0; [STRUCT] restraint energy of the built cell: 1.93180188792252 kcal/mol for 276 dihedrals (stop above 4140)
+  file as written before the fix: lammps exit code 1; [STRUCT] restraint energy of the built cell: 8278.06819811208 kcal/mol for 276 dihedrals (stop above 4140) ERROR: the structure restraints do not fit the built cell (energy 8278.06819811208 kcal/mol, limit 4140): they would turn the restrained groups into t 
+BG04 *C/C=C\C* {'double bond': 360} limit 5400.0
+  corrected file: lammps exit code 0; [STRUCT] restraint energy of the built cell: 0.624274676901515 kcal/mol for 360 dihedrals (stop above 5400)
+  file as written before the fix: lammps exit code 1; [STRUCT] restraint energy of the built cell: 10799.3757253231 kcal/mol for 360 dihedrals (stop above 5400) ERROR: the structure restraints do not fit the built cell (energy 10799.3757253231 kcal/mol, limit 5400): they would turn the restrained groups into t 
+BG29 *C/C=C/C* {'double bond': 360} limit 5400.0
+  corrected file: lammps exit code 0; [STRUCT] restraint energy of the built cell: 2.45839221175609 kcal/mol for 360 dihedrals (stop above 5400)
+  file as written before the fix: lammps exit code 1; [STRUCT] restraint energy of the built cell: 10797.5416077882 kcal/mol for 360 dihedrals (stop above 5400) ERROR: the structure restraints do not fit the built cell (energy 10797.5416077882 kcal/mol, limit 5400): they would turn the restrained groups into t 
+BG17 *CCCCCC(=O)N* {'secondary amide': 192} limit 2880.0
+  corrected file: lammps exit code 0; [STRUCT] restraint energy of the built cell: 45.4127152963774 kcal/mol for 192 dihedrals (stop above 2880)
+BG15 *OCCOC(=O)c1ccc(cc1)C(*)=O {'ester': 318} limit 4770.0
+  corrected file: lammps exit code 0; [STRUCT] restraint energy of the built cell: 64.7862272012157 kcal/mol for 318 dihedrals (stop above 4770)
+BG06 *CC(*)(C)C(=O)OC {'ester': 240} limit 3600.0
+  corrected file: lammps exit code 0; [STRUCT] restraint energy of the built cell: 3.71721816570645 kcal/mol for 240 dihedrals (stop above 3600)
+BG14 *OC(C)C(*)=O {'ester': 396} limit 5940.0
+  corrected file: lammps exit code 0; [STRUCT] restraint energy of the built cell: 35.0048581257791 kcal/mol for 396 dihedrals (stop above 5940)

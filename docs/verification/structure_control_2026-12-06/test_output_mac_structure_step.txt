@@ -1,0 +1,30 @@
+PASS  built cis cell: pass, exit code 0, result file in the common schema  exit 0
+PASS  the full report is written next to the structure  
+PASS  equilibrated cell with every double bond kept: pass, 0 of 12 changed  exit 0, {'stereocenters_inverted': 0, 'stereocenters': 0, 'double_bonds_changed': 0, 'double_bonds': 12, 'acyl_changed': {}}
+PASS  one double bond turned to trans: fail, exit code 3, the failure names it  exit 3; double bond C=C (backbone): 1 of 12 are not cis | 1 of 12 double bonds changed between cis and trans since the build
+PASS  the same with ADEPT_STRUCTURE_STRICT=0: exit code 0, result still says fail  exit 0
+PASS  a failed stage fails again when the run is repeated (stored outcome)  exit 3
+PASS  a new structure file is checked again  exit 0
+PASS  double bond without a mark in the SMILES: built cell passes, cis and trans are counted  exit 0
+PASS  double bond without a mark: a bond that changed since the build fails the stage  exit 3; 1 of 12 double bonds changed between cis and trans since the build
+PASS  PVC hexamer built: pass  exit 0
+PASS  PVC with every center kept: pass, 0 of 6 inverted  
+PASS  PVC with one center inverted since the build: fail, exit code 3  exit 3; 1 of 6 stereocenters inverted since the build
+PASS  tacticity target from the builder's record: a mixed chain is not isotactic, fail  tacticity of C (backbone): meso fraction 0.40 (2 of 5 dyads) is not isotactic
+PASS  nylon 6 tetramer built all trans: pass  exit 0
+PASS  one of four amides cis in the eq1 cell (1000 K): pass, reported as a warning  exit 0; secondary amide: 1 of 4 not trans (25.0%), above the 2% limit for a cell at room temperature (hot cell: reported only)
+PASS  the same cell after eq2 (300 K): fail, exit code 3  exit 3; secondary amide: 1 of 4 not trans (25.0%)
+PASS  polycarbonate with one of two carbonate torsions E after eq2: pass, reported  exit 0; carbonate: 1 of 2 not Z (50.0%)
+PASS  with ADEPT_CARBONATE_E_MAX=0.2 the stored outcome is not reused and the stage fails  exit 3; carbonate: 1 of 2 not Z (50.0%)
+PASS  checked again with the same limit: stored outcome reused, still exit code 3  exit 3
+PASS  PID without a SMILES: rings and sanity only, status PARTIAL, value empty, exit code 0  exit 0
+PASS  a bond through a ring after equilibration: fail, exit code 3  exit 3; ring spearing: 1 bond(s) pass through a ring
+PASS  structure file missing: exit code 3, no result file  exit 3
+PASS  shell hook: built cell that passes returns 0  exit 0 
+PASS  shell hook: failed stage returns 3  exit 3 
+PASS  shell hook: ADEPT_STRUCTURE_STRICT=0 returns 0 for the failed stage  exit 0
+PASS  shell hook: ADEPT_STRUCTURE_CHECK=0 skips the step  
+PASS  shell hook under set -e: a failed stage stops the script  exit 3
+PASS  the result records the restraints of the hot stages  {'setting': 'double_bonds', 'file': 'X1_structure_restraints.inc', 'n_dihedrals': 2, 'used_in_hot_stages': True}
+
+all checks passed

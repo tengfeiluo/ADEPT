@@ -1,0 +1,67 @@
+PASS  kabsch recovers a known rotation and shift  
+PASS  kabsch never returns a mirror image  
+PASS  reflection through the xy plane  
+PASS  tacticity words and numbers  
+PASS  tacticity outside [0, 1] is refused  
+PASS  both ends on one atom: reported as not controllable  
+PASS  cis-polybutadiene: 30 of 30 double bonds as the SMILES says  target cis, cis 30/30; []
+PASS  cis-polybutadiene: chain equals the plan unit by unit  
+PASS  trans-polybutadiene: 30 of 30 double bonds as the SMILES says  target trans, cis 0/30; []
+PASS  trans-polybutadiene: chain equals the plan unit by unit  
+PASS  cis-polyisoprene: 30 of 30 double bonds as the SMILES says  target cis, cis 30/30; []
+PASS  cis-polyisoprene: chain equals the plan unit by unit  
+PASS  polyisoprene, other notation: 30 of 30 double bonds as the SMILES says  target trans, cis 0/30; []
+PASS  polyisoprene, other notation: chain equals the plan unit by unit  
+PASS  PS isotactic: every dyad as asked, half of the open heads turned inside out on the way  meso 23/23, turned back 11; []
+PASS  PP isotactic: every dyad as asked, half of the open heads turned inside out on the way  meso 22/22, turned back 10; []
+PASS  PMMA isotactic: every dyad as asked, half of the open heads turned inside out on the way  meso 22/22, turned back 9; []
+PASS  PPOX isotactic: every dyad as asked, half of the open heads turned inside out on the way  meso 23/23, turned back 0; []
+PASS  PLA isotactic: every dyad as asked, half of the open heads turned inside out on the way  meso 23/23, turned back 0; []
+PASS  PVC isotactic: every dyad as asked, half of the open heads turned inside out on the way  meso 23/23, turned back 13; []
+PASS  PS syndiotactic: every dyad as asked, half of the open heads turned inside out on the way  meso 0/23, turned back 11; []
+PASS  PP syndiotactic: every dyad as asked, half of the open heads turned inside out on the way  meso 0/22, turned back 10; []
+PASS  PMMA syndiotactic: every dyad as asked, half of the open heads turned inside out on the way  meso 0/22, turned back 12; []
+PASS  PPOX syndiotactic: every dyad as asked, half of the open heads turned inside out on the way  meso 0/23, turned back 0; []
+PASS  PLA syndiotactic: every dyad as asked, half of the open heads turned inside out on the way  meso 0/23, turned back 0; []
+PASS  PVC syndiotactic: every dyad as asked, half of the open heads turned inside out on the way  meso 0/23, turned back 13; []
+PASS  PS tacticity atactic: dyads found = dyads planned  planned 23/39, found 23/39; []
+PASS  PS tacticity 0.2: dyads found = dyads planned  planned 6/39, found 6/39; []
+PASS  PMMA tacticity atactic: dyads found = dyads planned  planned 23/39, found 22/38; []
+PASS  PMMA tacticity 0.2: dyads found = dyads planned  planned 6/39, found 6/38; []
+PASS  PLA tacticity atactic: dyads found = dyads planned  planned 23/39, found 23/39; []
+PASS  PLA tacticity 0.2: dyads found = dyads planned  planned 7/39, found 7/39; []
+PASS  configuration given in the SMILES: all 20 units have it, whatever the tacticity setting  0 wrong of 19; []
+PASS  builder that removes the first hydrogen instead of the cap: same result  []
+PASS  monomer particles in another order than the MOL file: same result  meso 0/14; []
+PASS  head and tail marks the other way round than the SMILES: reported, not built wrongly  
+PASS  nylon 6: every secondary amide torsion trans/Z  0 off of 12 in ['secondary amide']; rejected dimers {}; []
+PASS  nylon 6,6: every secondary amide torsion trans/Z  0 off of 23 in ['secondary amide']; rejected dimers {}; []
+PASS  PET: every ester torsion trans/Z  0 off of 23 in ['ester']; rejected dimers {}; []
+PASS  PC: every carbonate torsion trans/Z  0 off of 23 in ['carbonate', 'ester (chain end)']; rejected dimers {}; []
+PASS  PVAc: every ester torsion trans/Z  0 off of 12 in ['ester']; rejected dimers {}; []
+PASS  PMA: every ester torsion trans/Z  0 off of 12 in ['ester']; rejected dimers {}; []
+PASS  PS: 30 units, no atoms on top of each other, no bond through a ring  closest at placement 1.43 A; []
+PASS  PES: 30 units, no atoms on top of each other, no bond through a ring  closest at placement 2.50 A; []
+PASS  PE: 30 units, no atoms on top of each other, no bond through a ring  closest at placement 1.94 A; []
+PASS  PDMS: 30 units, no atoms on top of each other, no bond through a ring  closest at placement 2.52 A; []
+PASS  PEO: 30 units, no atoms on top of each other, no bond through a ring  closest at placement 1.70 A; []
+PASS  PCTFE: 30 units, no atoms on top of each other, no bond through a ring  closest at placement 1.51 A; []
+PASS  restraint file, cis-polybutadiene: 6 dihedrals, each already within 40 degrees of its target  {'double bond': 6}, largest deviation 6 degrees
+PASS  restraint check file, cis-polybutadiene: restraint energy of the built chain 0.2 kcal/mol, far below the stop limit 90    "quit 1"
+PASS  restraint file, trans-polybutadiene: 6 dihedrals, each already within 40 degrees of its target  {'double bond': 6}, largest deviation 5 degrees
+PASS  restraint check file, trans-polybutadiene: restraint energy of the built chain 0.1 kcal/mol, far below the stop limit 90    "quit 1"
+PASS  restraint file, nylon 6: 6 dihedrals, each already within 40 degrees of its target  {'secondary amide': 6}, largest deviation 9 degrees
+PASS  restraint check file, nylon 6: restraint energy of the built chain 0.5 kcal/mol, far below the stop limit 90    "quit 1"
+PASS  restraint file, PET: 11 dihedrals, each already within 40 degrees of its target  {'ester': 11}, largest deviation 31 degrees
+PASS  restraint check file, PET: restraint energy of the built chain 2.4 kcal/mol, far below the stop limit 165    "quit 1"
+PASS  restraint file, PC (carbonates stay free): 1 dihedrals, each already within 40 degrees of its target  {'ester': 1}, largest deviation 2 degrees
+PASS  restraint check file, PC (carbonates stay free): restraint energy of the built chain 0.0 kcal/mol, far below the stop limit 15    "quit 1"
+PASS  restraint file, PE: 0 dihedrals, each already within 40 degrees of its target  {}, largest deviation 0 degrees
+PASS  restraint check file, PE: restraint energy of the built chain 0.0 kcal/mol, far below the stop limit 0  # right after the restraints: the built cell must be in the 
+[STRUCT] PACKTEST: cell accepted at placement 4 (density 0.01 g/cm3, no two chains closer than 2 A, no bond through a ring)
+[STRUCT] PACKTEST: check of the cell: PARTIAL
+PASS  packing: placements with chains in contact or a bond through a ring are thrown away  4 placements tried
+PASS  distance between two chains: found when below the limit  1.0541821474489137
+PASS  distance between two chains: none when apart  
+
+all checks passed
