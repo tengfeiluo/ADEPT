@@ -22,7 +22,9 @@ kspace_style	pppm 1e-4
 
 read_data       ${name}_eq1.data
 variable        restrain index 0
-if "${restrain} == 1" then "include ${restr}"   # ADEPT2: hold double bonds (and amides, esters) while hot
+# ADEPT2 structure control: the restraint terms come with the eq1 structure (dihedral terms of the topology)
+if "${restrain} > 1" then "print 'ERROR: the structure restraint file ${restr} is in the old fix restrain form; build the cell again'" "quit 1"
+if "${restrain} == 1" then "include ${restr}.guard"
 
 #dump            2 all xtc 1000 ${name}_lmp_eq2_i.xtc
 #dump_modify     2 unwrap yes
@@ -51,7 +53,7 @@ run			    100000 start 20000 stop 5020000
 next seg2
 jump SELF ramp2
 unfix		    NPTs
-if "${restrain} == 1" then "unfix STRUCT"   # the 300 K hold runs without restraints
+if "${restrain} == 1" then "include ${restr}.remove"   # the 300 K hold runs without restraints
 
 #undump          2
 reset_timestep  0

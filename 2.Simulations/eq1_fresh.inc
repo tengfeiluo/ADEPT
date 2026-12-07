@@ -12,9 +12,15 @@ special_bonds   amber
 neighbor        3.0 bin
 neigh_modify    delay 0
 kspace_style    none
-read_data       ../../MODEL/${name}/amorphous_polymer_${name}.lmps
-if "${restrain} == 1" then "include ${restr}"   # ADEPT2: hold double bonds (and amides, esters) while hot
-if "${restrain} == 1" then "include ${restr}.check"   # stops when the restraints do not fit the built cell
+# ADEPT2 structure control (restrain = 1): the restraint file adds dihedral terms to the topology, which
+# needs room for two more dihedral types; the check file stops when they do not fit the built cell.
+if "${restrain} > 1" then "print 'ERROR: the structure restraint file ${restr} is in the old fix restrain form; build the cell again'" "quit 1"
+if "${restrain} == 1" then &
+  "read_data       ../../MODEL/${name}/amorphous_polymer_${name}.lmps extra/dihedral/types 2 extra/dihedral/per/atom 6" &
+else &
+  "read_data       ../../MODEL/${name}/amorphous_polymer_${name}.lmps"
+if "${restrain} == 1" then "include ${restr}"
+if "${restrain} == 1" then "include ${restr}.check"
 thermo          1000
 thermo_style    custom step temp press etotal ke pe ebond eangle edihed eimp evdwl ecoul elong vol density lx ly lz
 thermo_modify   flush yes

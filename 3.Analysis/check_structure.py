@@ -1040,7 +1040,7 @@ def verdict(rep, hot=False):
 def restraint_terms(keep, kinds=None):
     """Dihedrals that hold the elements with a high barrier in the form the SMILES gives them:
     a list of (kind, (i, j, k, l), phi) with atom ids of the data file and phi the dihedral angle to
-    hold (cis = 0, trans = 180; write_restraints turns it into what LAMMPS takes). Double bonds with a cis or
+    hold (cis = 0, trans = 180; write_restraints turns it into LAMMPS terms). Double bonds with a cis or
     trans mark, secondary amides (trans) and esters (Z) by default. Carbonates, carbamates and
     ureas are left free: both forms of them are populated at room temperature."""
     kinds = RESTRAIN_KINDS if kinds is None else kinds
@@ -1060,56 +1060,109 @@ def restraint_terms(keep, kinds=None):
     return out
 
 
-# What LAMMPS takes as the angle argument of "fix restrain dihedral" for a restraint whose minimum is at
-# the dihedral angle phi (cis = 0, trans = 180, the convention of this file and of dihedral_style charmm):
-# phi + 180. Measured on LAMMPS 22 Jul 2025 Update 4 (the adept-v4 container) with four atoms: with the
-# argument 0 the energy is 0 for trans and 2K for cis. The LAMMPS documentation says the opposite ("the
-# energy is minimized when the dihedral angle equals phi0"), so this is tested again in every run: see
-# the check file written by write_restraints and docs/verification/structure_control.md.
-LAMMPS_RESTRAIN_SHIFT = 180.0
+# The restraints are ordinary dihedral terms of the topology (dihedral_style fourier), added by LAMMPS at the
+# start of eq1 with create_bonds and removed with delete_bonds before the 300 K hold. One term is
+# E = K[1 + cos(phi - d)]; with the LAMMPS convention (cis = 0, trans = 180) its minimum is at d - 180, so
+# d = (angle to hold) + 180: d = 180 holds cis, d = 0 holds trans (measured with four atoms, see
+# docs/verification/structure_control.md, and tested again at the start of every eq1 by the check file).
+# They were first written as "fix restrain dihedral". In the LAMMPS of the container (22 Jul 2025 Update 4)
+# that fix drops the force on every atom that is a ghost atom of the processor owning the second atom, so on
+# more than one processor its forces do not sum to zero and it heats the chains (section 5.5 of the record).
+# Dihedral terms of the topology are computed by the dihedral style, whose forces are complete in parallel.
+RESTRAIN_SHIFT = 180.0
+RESTRAIN_EXTRA_TYPES = 2       # one dihedral type that holds 0 degrees, one that holds 180
+RESTRAIN_EXTRA_PER_ATOM = 6    # room LAMMPS needs per atom for the added dihedrals (read_data extra/dihedral/per/atom)
 
 
-def write_restraints(terms, path, k=None, fix_id="STRUCT"):
-    """LAMMPS include file with one fix restrain for all terms; a comment only when there are none,
-    so that the include line can always stay in the input. terms: (kind, atoms, phi) with phi the
-    dihedral angle to hold (cis = 0, trans = 180). Energy of one term: K[1 - cos(angle - phi)], zero in
-    the target form and 2K in the opposite one.
+def dihedral_types_of(data):
+    """Number of dihedral types in the header of a LAMMPS data file (0 when the line is missing)."""
+    with open(data) as fh:
+        for n, raw in enumerate(fh):
+            s = raw.split("#")[0].strip()
+            if s.endswith("dihedral types"):
+                return int(s.split()[0])
+            if n > 60 or (s and s.split()[0] in ("Masses", "Atoms")):
+                break
+    return 0
 
-    Next to it, <path>.check: an include file for the start of eq1 that evaluates the restraint energy
-    of the built cell and stops LAMMPS when it is above K per dihedral (on average). In the built cell
-    every restrained dihedral is in its target form, so the energy is near zero; an energy near 2K per
-    dihedral means the restraints would drive the structure into the opposite form (wrong angle
-    convention, or a file that belongs to another cell)."""
+
+def write_restraints(terms, path, k=None, n_dihedral_types=None):
+    """LAMMPS include files that hold the terms as dihedral terms of the topology; comments only when
+    there are none. terms: (kind, atoms, phi) with phi the dihedral angle to hold (cis = 0, trans = 180).
+    Energy of one term: K[1 - cos(angle - phi)], zero in the target form and 2K in the opposite one.
+    n_dihedral_types: dihedral types of the cell the terms belong to; with it, every file first checks
+    that LAMMPS has exactly these types plus the two restraint types.
+
+      <path>         included once, at the start of eq1, right after read_data (which needs
+                     "extra/dihedral/types 2 extra/dihedral/per/atom 6"): the two restraint types and one
+                     create_bonds line per term. Restart and data files written later carry the terms.
+      <path>.check   included right after <path>: evaluates the restraint energy of the built cell and
+                     stops LAMMPS when it is above K per dihedral (on average). In the built cell every
+                     restrained dihedral is in its target form, so the energy is near zero; an energy
+                     near 2K per dihedral means the terms would drive the structure into the opposite
+                     form (wrong angle convention, or a file that belongs to another cell).
+      <path>.guard   included at the start of every later chunk that runs with the restraints: stops
+                     LAMMPS when the restart or data file does not have the restraint types.
+      <path>.remove  included at the start of the 300 K hold of eq2: removes the terms."""
     k = RESTRAIN_K if k is None else k
     by = Counter(t[0] for t in terms)
-    lines = ["# Written by 3.Analysis/check_structure.py. Dihedral restraints that hold double bonds, amides and",
-             "# esters in the form given by the SMILES while the cell is hot. Remove with: unfix " + fix_id,
-             f"# {len(terms)} dihedrals ({', '.join(f'{v} {n}' for n, v in sorted(by.items())) or 'none'}); "
-             f"K = {k:g} kcal/mol"]
+    path = str(path)
+    head = ["# Written by 3.Analysis/check_structure.py. Dihedral terms that hold double bonds, amides and esters",
+            "# in the form given by the SMILES while the cell is hot (dihedral_style fourier; added to the topology).",
+            f"# {len(terms)} dihedrals ({', '.join(f'{v} {n}' for n, v in sorted(by.items())) or 'none'}); "
+            f"K = {k:g} kcal/mol"]
+    nt = None if n_dihedral_types is None else int(n_dihedral_types) + RESTRAIN_EXTRA_TYPES
+    types = ["variable structT0 equal extract_setting(ndihedraltypes)-1",
+             "variable structT1 equal extract_setting(ndihedraltypes)"]
+    guard = []
+    if nt is not None:
+        guard = [f'if "$(extract_setting(ndihedraltypes)) != {nt}" then &',
+                 f'  "print \'ERROR: structure restraints: LAMMPS has $(extract_setting(ndihedraltypes)) dihedral '
+                 f'types, expected {nt} (the {nt - RESTRAIN_EXTRA_TYPES} of the cell and {RESTRAIN_EXTRA_TYPES} '
+                 f'restraint types); this file does not belong to the structure that was read\'" &',
+                 '  "quit 1"']
+    coeff = [f"dihedral_coeff ${{structT0}} 1 {k:g} 1 {RESTRAIN_SHIFT:g}    # holds 0 degrees (cis, Z, trans amide)",
+             f"dihedral_coeff ${{structT1}} 1 {k:g} 1 {(180.0 + RESTRAIN_SHIFT) % 360.0:g}      # holds 180 degrees (trans)"]
+    lines = list(head)
     if terms:
-        lines.append(f"fix {fix_id} all restrain &")
-        for n, (_kind, (a, b, c, d), phi) in enumerate(terms):
-            arg = (phi + LAMMPS_RESTRAIN_SHIFT) % 360.0
-            lines.append(f"  dihedral {a} {b} {c} {d} {k:g} {k:g} {arg:g}" + (" &" if n < len(terms) - 1 else ""))
-        lines.append(f"fix_modify {fix_id} energy yes")
+        lines += guard + types + coeff
+        for _kind, (a, b, c, d), phi in terms:
+            if abs(phi) > 1e-6 and abs(phi - 180.0) > 1e-6:
+                raise ValueError(f"restraint angle {phi}: only 0 and 180 degrees are supported")
+            t = "${structT0}" if abs(phi) < 1e-6 else "${structT1}"
+            lines.append(f"create_bonds single/dihedral {t} {a} {b} {c} {d} special no")
     with open(path, "w") as fh:
         fh.write("\n".join(lines) + "\n")
     emax = k * len(terms)
     chk = ["# Written by 3.Analysis/check_structure.py with the restraint file. Included once, at the start of eq1,",
            "# right after the restraints: the built cell must be in the form the restraints hold."]
     if terms:
-        chk += [f"variable structE equal f_{fix_id}",
-                "run 0",
-                f'print "[STRUCT] restraint energy of the built cell: ${{structE}} kcal/mol for {len(terms)} dihedrals '
-                f'(stop above {emax:g})"',
-                f'if "${{structE}} > {emax:g}" then &',
-                f'  "print \'ERROR: the structure restraints do not fit the built cell (energy ${{structE}} kcal/mol, '
-                f'limit {emax:g}): they would turn the restrained groups into the opposite form\'" &',
-                '  "quit 1"']
-    with open(str(path) + ".check", "w") as fh:
+        zero = [c.split("#")[0].rstrip().replace(f" 1 {k:g} 1 ", " 1 0.0 1 ") for c in coeff]
+        chk += guard + types + zero + ["run 0", "variable structE0 equal $(edihed)"] \
+            + [c.split("#")[0].rstrip() for c in coeff] + ["run 0", "variable structE equal $(edihed)-${structE0}",
+               f'print "[STRUCT] restraint energy of the built cell: ${{structE}} kcal/mol for {len(terms)} dihedrals '
+               f'(stop above {emax:g})"',
+               f'if "${{structE}} > {emax:g}" then &',
+               f'  "print \'ERROR: the structure restraints do not fit the built cell (energy ${{structE}} kcal/mol, '
+               f'limit {emax:g}): they would turn the restrained groups into the opposite form\'" &',
+               '  "quit 1"']
+    with open(path + ".check", "w") as fh:
         fh.write("\n".join(chk) + "\n")
-    return {"file": str(path), "check_file": str(path) + ".check", "n": len(terms), "by_kind": dict(by), "k": k,
-            "fix_id": fix_id, "lammps_angle_shift": LAMMPS_RESTRAIN_SHIFT, "energy_limit_built_cell": emax}
+    grd = ["# Written by 3.Analysis/check_structure.py with the restraint file. Included at the start of every chunk",
+           "# after the first that runs with the restraints: the structure read must carry the restraint types."]
+    rem = ["# Written by 3.Analysis/check_structure.py with the restraint file. Included at the start of the 300 K",
+           "# hold of eq2: removes the restraint terms from the topology (their two types stay, unused)."]
+    if terms:
+        grd += guard + types + [c.split("#")[0].rstrip() for c in coeff]
+        rem += guard + types + ["delete_bonds all dihedral ${structT0}*${structT1} remove"]
+    with open(path + ".guard", "w") as fh:
+        fh.write("\n".join(grd) + "\n")
+    with open(path + ".remove", "w") as fh:
+        fh.write("\n".join(rem) + "\n")
+    return {"file": path, "check_file": path + ".check", "guard_file": path + ".guard", "remove_file": path + ".remove",
+            "n": len(terms), "by_kind": dict(by), "k": k, "mechanism": "dihedral terms of the topology (fourier)",
+            "coeff_shift": RESTRAIN_SHIFT, "n_dihedral_types_cell": n_dihedral_types,
+            "energy_limit_built_cell": emax}
 
 
 def check(smiles, data, reference=None, tacticity="atactic", cap="auto", periodic="auto", name="",
@@ -1138,7 +1191,8 @@ def check(smiles, data, reference=None, tacticity="atactic", cap="auto", periodi
     rep["failures"], rep["warnings"], rep["hot"] = fails, warns, bool(hot)
     rep["status"] = "FAIL" if fails else ("PASS" if (smiles and Chem is not None) else "PARTIAL")
     if restraints:
-        rep["restraints"] = write_restraints(restraint_terms(keep), restraints)
+        rep["restraints"] = write_restraints(restraint_terms(keep), restraints,
+                                             n_dihedral_types=dihedral_types_of(data))
     return rep
 
 

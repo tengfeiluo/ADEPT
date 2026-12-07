@@ -425,14 +425,18 @@ step_done_struct() {
 
 # ADEPT2 structure control: "-var restrain 1 -var restr <file>" when the builder wrote dihedral restraints for
 # this polymer (POLYMER_DATA/MODEL/<pid>/<pid>_structure_restraints.inc) and ADEPT_STRUCTURE_RESTRAIN is not off;
-# "-var restrain 0 -var restr none" otherwise. The eq1 and eq2 inputs read the file while the cell is hot.
+# "-var restrain 0 -var restr none" otherwise. The eq1 input adds the restraints to the topology at its start, the
+# eq2 input removes them before the 300 K hold (files <pid>_structure_restraints.inc, .check, .guard, .remove).
 structure_restraint_vars() {
     local f="${initial_dir}/POLYMER_DATA/MODEL/$1/$1_structure_restraints.inc"
     case "$(echo "${ADEPT_STRUCTURE_RESTRAIN:-double_bonds}" | tr '[:upper:]' '[:lower:]')" in
         off|0|no|none|false) echo "-var restrain 0 -var restr none"; return 0 ;;
     esac
-    if [[ -f "$f" ]] && grep -q '^fix ' "$f"; then
+    if [[ -f "$f" ]] && grep -q '^create_bonds ' "$f"; then
         echo "-var restrain 1 -var restr $f"
+    elif [[ -f "$f" ]] && grep -q '^fix ' "$f"; then
+        # a file in the first form (fix restrain), which loses forces on more than one processor: LAMMPS stops
+        echo "-var restrain 2 -var restr $f"
     else
         echo "-var restrain 0 -var restr none"
     fi

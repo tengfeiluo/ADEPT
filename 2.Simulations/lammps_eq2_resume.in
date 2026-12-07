@@ -4,12 +4,15 @@
 #   hold : step ramp_steps .. total_steps   NPT 300 K, density + Rg recorded
 # Vars (set by run_eq2_resumable): seg name resume(0/1) rstfile phase(1 ramp, 2 hold) run_upto ramp_steps total_steps incdir
 #                                  restrain restr
-# restrain = 1: the dihedral restraints in file ${restr} are on during the 1000 K start and the ramp (phase 1),
-# and off during the 300 K hold (phase 2), where density and Rg are recorded.
+# restrain = 1: the dihedral restraints of file ${restr} are on during the 1000 K start and the ramp (phase 1),
+# and off during the 300 K hold (phase 2), where density and Rg are recorded. They are dihedral terms of the
+# topology that come with the eq1 structure; phase 1 checks that they are there, phase 2 removes them.
 variable        restrain index 0
 log             ${name}_eq2.log append
 if "${resume} == 0" then "include ${incdir}/eq2_fresh_read.inc" else "read_restart ${rstfile}"
-if "${restrain} == 1 && ${phase} == 1" then "include ${restr}"
+if "${restrain} > 1" then "print 'ERROR: the structure restraint file ${restr} is in the old fix restrain form; build the cell again'" "quit 1"
+if "${restrain} == 1 && ${phase} == 1" then "include ${restr}.guard"
+if "${restrain} == 1 && ${phase} == 2" then "include ${restr}.remove"
 neighbor        3.0 bin
 neigh_modify    delay 0 every 1 check yes
 kspace_style    pppm 1e-4

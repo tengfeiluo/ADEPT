@@ -266,30 +266,45 @@ def test_restraints():
         inc = Path(T.TMP) / "restr.inc"
         rep = CS.check(smiles, str(path), restraints=str(inc))
         text = inc.read_text()
-        rows = [ln.split() for ln in text.splitlines() if ln.strip().startswith("dihedral")]
+        rows = [ln.split() for ln in text.splitlines() if ln.startswith("create_bonds single/dihedral")]
+        # the two restraint types: E = K[1 + cos(phi - d)] with d = angle to hold + 180 (dihedral_style fourier)
+        coeff = {ln.split()[1]: (float(ln.split()[3]), float(ln.split()[5])) for ln in text.splitlines()
+                 if ln.startswith("dihedral_coeff")}
+        hold = {"${structT0}": 0.0, "${structT1}": 180.0}
         st = CS.Structure(str(path))
         off, e_sum = 0.0, 0.0
         for r in rows:
-            i, j, k, l = (int(v) for v in r[1:5])
+            i, j, k, l = (int(v) for v in r[3:7])
             phi = CS.dihedral_deg(st.d(i, j), st.d(j, k), st.d(k, l))
-            # the angle LAMMPS takes is the angle to hold plus 180 (measured, see LAMMPS_RESTRAIN_SHIFT)
-            off = max(off, abs((phi - (float(r[7]) - 180.0) + 180.0) % 360.0 - 180.0))
-            # energy of the term as LAMMPS computes it, K[1 + cos(phi - argument)], in the built chain
-            e_sum = e_sum + float(r[5]) * (1.0 + math.cos(math.radians(phi - float(r[7]))))
+            off = max(off, abs((phi - hold[r[2]] + 180.0) % 360.0 - 180.0))
+            # energy of the term as LAMMPS computes it, K[1 + cos(phi - d)], in the built chain
+            kk, d = coeff[r[2]]
+            e_sum = e_sum + kk * (1.0 + math.cos(math.radians(phi - d)))
         ok = rep["restraints"]["n"] == n_want == len(rows) and off < 40.0
         chk = Path(str(inc) + ".check").read_text()
+        grd = Path(str(inc) + ".guard").read_text()
+        rem = Path(str(inc) + ".remove").read_text()
+        nt = CS.dihedral_types_of(str(path)) + 2
         if kind:
             ok = ok and rep["restraints"]["by_kind"] == {kind: n_want} \
-                and all(float(r[7]) == (phi_want + 180.0) % 360.0 for r in rows) \
-                and text.count("fix STRUCT all restrain") == 1 and "fix_modify STRUCT energy yes" in text
-            ok_chk = "run 0" in chk and f"> {15 * n_want:g}" in chk and "quit 1" in chk and e_sum < 0.25 * 15 * n_want
+                and all(hold[r[2]] == phi_want and r[7:] == ["special", "no"] for r in rows) \
+                and coeff == {"${structT0}": (15.0, 180.0), "${structT1}": (15.0, 0.0)} \
+                and "fix " not in text and text.index("dihedral_coeff") < text.index("create_bonds")
+            ok_chk = chk.count("run 0") == 2 and f"> {15 * n_want:g}" in chk and "quit 1" in chk \
+                and " 1 0.0 1 " in chk and e_sum < 0.25 * 15 * n_want
+            ok_aux = all(f"!= {nt}" in t and "quit 1" in t for t in (text, chk, grd, rem)) \
+                and "delete_bonds all dihedral ${structT0}*${structT1} remove" in rem \
+                and "delete_bonds" not in grd and "create_bonds" not in grd + rem + chk
         else:
-            ok = ok and "fix" not in text.replace("unfix", "")
+            ok = ok and "create_bonds" not in text and "dihedral_coeff" not in text
             ok_chk = "run" not in chk and "quit" not in chk
+            ok_aux = all(not [ln for ln in t.splitlines() if ln.strip() and not ln.startswith("#")] for t in (grd, rem))
         check(f"restraint file, {label}: {n_want} dihedrals, each already within 40 degrees of its target", ok,
               f"{rep['restraints']['by_kind']}, largest deviation {off:.0f} degrees")
         check(f"restraint check file, {label}: restraint energy of the built chain {e_sum:.1f} kcal/mol, far below "
               f"the stop limit {15 * n_want:g}", ok_chk, chk.splitlines()[-1][:60])
+        check(f"restraint guard and remove files, {label}: " + ("stop on a structure without the restraint types; "
+              "the remove file deletes the terms" if kind else "comments only"), ok_aux, rem.splitlines()[-1][:70])
 
 
 class FakeCell:

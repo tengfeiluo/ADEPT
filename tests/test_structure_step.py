@@ -277,7 +277,8 @@ def test_shell_hook(root):
 def test_restraint_note(root):
     model = Path(root) / "POLYMER_DATA" / "MODEL" / "X1"
     (model / "X1_structure_restraints.inc").write_text(
-        "# test\nfix STRUCT all restrain &\n  dihedral 1 2 3 4 15 15 0 &\n  dihedral 5 6 7 8 15 15 0\nfix_modify STRUCT energy yes\n")
+        "# test\ndihedral_coeff ${structT0} 1 15 1 180\ncreate_bonds single/dihedral ${structT0} 1 2 3 4 special no\n"
+        "create_bonds single/dihedral ${structT0} 5 6 7 8 special no\n")
     p, rec = run(root, "X1", "build", extra=("--force",))
     r = rec["details"]["restraints"]
     check("the result records the restraints of the hot stages", r["n_dihedrals"] == 2 and r["used_in_hot_stages"] is True

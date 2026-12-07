@@ -90,7 +90,7 @@ def restraint_info(root, pid):
     setting = os.environ.get("ADEPT_STRUCTURE_RESTRAIN", "double_bonds")
     n = 0
     if f.is_file():
-        n = sum(1 for line in f.read_text().splitlines() if line.strip().startswith("dihedral"))
+        n = sum(1 for line in f.read_text().splitlines() if line.strip().startswith("create_bonds single/dihedral"))
     used = n > 0 and setting.lower() not in ("off", "0", "no", "none", "false")
     return {"setting": setting, "file": f.name if f.is_file() else "", "n_dihedrals": n, "used_in_hot_stages": used}
 

@@ -1129,7 +1129,8 @@ def _check(path, stage):
             st = CS.Structure(path)
             _part, keep = CS.analyze(ctl.smiles, st, tacticity_name(ctl.p_meso))
             ctl.record["restraints"] = CS.write_restraints(CS.restraint_terms(keep, restraint_kinds()),
-                                                           f"{ctl.pid}_structure_restraints.inc")
+                                                           f"{ctl.pid}_structure_restraints.inc",
+                                                           n_dihedral_types=CS.dihedral_types_of(path))
             ctl.record["restraints"]["setting"] = _env("ADEPT_STRUCTURE_RESTRAIN", "double_bonds")
         except Exception as exc:
             log(f"{ctl.pid}: no restraint file written ({exc})")
