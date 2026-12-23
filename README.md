@@ -448,7 +448,7 @@ optking calls as `psi4.optimize()`:
   an eviction loses at most that much. On other systems the build never exits by itself; a
   resubmitted job finds the checkpoint in `POLYMER_DATA`.
 - **Stuck optimizer.** A stage is given up when the optimizer raises two coordinate errors in a
-  row, when eight steps in a row move no atom by 0.001 Å, or when 20 steps lower the energy by less
+  row, when three steps in a row leave the geometry unchanged, when eight steps in a row move no atom by 0.001 Å, or when 20 steps lower the energy by less
   than 1e-4 hartree. The next stage starts from the current geometry in other coordinates:
   redundant internals (the optking default, as before), then internals plus Cartesians
   (`opt_coordinates both`), then Cartesians. These are the remedies the Psi4 manual gives for

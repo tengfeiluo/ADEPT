@@ -61,6 +61,8 @@ DEFAULT_BUDGET_SEC = 14400
 
 # Stall rules (each one means "not converged and not getting there"; see stall_reason)
 STALL_ALG_ERRORS = 2                 # optking internal-coordinate errors in a row
+STALL_FROZEN_STEPS = 3               # steps in a row that left the geometry unchanged (STALL_FROZEN_DISP)
+STALL_FROZEN_DISP = 1.0e-8           # Angstrom
 STALL_SMALL_STEPS = 8                # steps in a row that moved no atom by STALL_SMALL_DISP
 STALL_SMALL_DISP = 1.0e-3            # Angstrom
 STALL_ENERGY_WINDOW = 20             # steps
@@ -114,8 +116,12 @@ def stall_reason(steps):
     has "E" (hartree), "max_disp" (Angstrom moved by the step that followed the gradient) and
     "status" ("UNFINISHED", "ALGERROR", ...). The rules:
 
-    1. STALL_ALG_ERRORS optking coordinate errors in a row. After such an error Psi4 computes the
-       gradient again at the same geometry, so the error repeats for the rest of the run.
+    1. STALL_ALG_ERRORS optking coordinate errors in a row, or STALL_FROZEN_STEPS steps in a row
+       that left the geometry unchanged (under STALL_FROZEN_DISP). After a failed
+       back-transformation the gradient is computed again at the same geometry, so the failure
+       repeats for the rest of the run. optking 0.5.0 handles the error inside take_step(), so the
+       caller sees an unfinished step with no displacement, not an exception; the real polysulfone
+       fit of December 23, 2026 showed exactly that (steps 6 to 13, displacement 8e-17 Angstrom).
     2. STALL_SMALL_STEPS steps in a row that moved no atom by more than STALL_SMALL_DISP. A step
        that small with forces above the limit means the step is not being taken.
     3. Less than STALL_ENERGY_GAIN gained over the last STALL_ENERGY_WINDOW steps. At that rate
@@ -129,6 +135,10 @@ def stall_reason(steps):
     tail = steps[-STALL_ALG_ERRORS:]
     if len(tail) == STALL_ALG_ERRORS and all(s.get("status") == "ALGERROR" for s in tail):
         return f"{STALL_ALG_ERRORS} coordinate errors in a row (back-transformation failed)"
+    tail = steps[-STALL_FROZEN_STEPS:]
+    if len(tail) == STALL_FROZEN_STEPS and all(float(s.get("max_disp", 1.0)) < STALL_FROZEN_DISP for s in tail):
+        return (f"{STALL_FROZEN_STEPS} steps in a row left the geometry unchanged while the forces are "
+                f"above the limit (the optimizer cannot take its step)")
     tail = steps[-STALL_SMALL_STEPS:]
     if len(tail) == STALL_SMALL_STEPS and all(float(s.get("max_disp", 0.0)) < STALL_SMALL_DISP for s in tail):
         return (f"{STALL_SMALL_STEPS} steps in a row moved no atom by {STALL_SMALL_DISP:g} Angstrom "

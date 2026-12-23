@@ -124,6 +124,12 @@ def stall_rule_tests():
     check("stall: two coordinate errors in a row -> stop the stage", "coordinate errors in a row" in F.stall_reason(two))
     apart = one + good[:3] + [{"E": -2.0, "max_disp": 0.0, "status": "ALGERROR"}]
     check("stall: two coordinate errors that are not in a row -> go on", F.stall_reason(apart) == "")
+    frozen2 = good[:5] + recs([-2.0, -2.0], [0.0, 0.0])
+    check("stall: 2 steps that left the geometry unchanged -> go on", F.stall_reason(frozen2) == "")
+    frozen3 = good[:5] + recs([-2.0] * 3, [0.0, 7.85e-17, 0.0])
+    check("stall: 3 steps in a row that left the geometry unchanged -> stop the stage", "left the geometry unchanged" in F.stall_reason(frozen3))
+    moved = good[:5] + recs([-2.0] * 3, [0.0, 2e-8, 0.0])
+    check("stall: a step of 2e-8 Angstrom between two frozen ones -> go on", F.stall_reason(moved) == "")
     small7 = good[:5] + recs([-2.0 - 1e-3 * i for i in range(7)], [5e-4] * 7)
     check("stall: 7 small steps -> go on", F.stall_reason(small7) == "")
     small8 = good[:5] + recs([-2.0 - 1e-3 * i for i in range(8)], [5e-4] * 8)
@@ -142,6 +148,11 @@ def stall_rule_tests():
     # the two fits that failed on OSPool: when would each rule have stopped them?
     fx = json.load(open(ROOT / "tests" / "data" / "fit_failures_2026-12-06.json"))
     first = {}
+    e, d = fx["PSF"]["E"], fx["PSF"]["max_disp"] + [0.0]
+    n_frozen = next(n for n in range(1, 201) if F.stall_reason([{"E": ei, "max_disp": di, "status": "UNFINISHED"} for ei, di in zip(e[:n], d[:n])]))
+    why_frozen = F.stall_reason([{"E": ei, "max_disp": di, "status": "UNFINISHED"} for ei, di in zip(e[:n_frozen], d[:n_frozen])])
+    check("polysulfone history as optking 0.5.0 reports it (unfinished steps, no error): stopped at step 8 by the frozen-geometry rule",
+          n_frozen == 8 and "left the geometry unchanged" in why_frozen, f"{n_frozen} {why_frozen}")
     for name in ("PSF", "PEI"):
         e, d = fx[name]["E"], fx[name]["max_disp"] + [0.0]
         check(f"fixture {name}: 200 energies and 199 displacements", len(fx[name]["E"]) == 200 and len(fx[name]["max_disp"]) == 199)
@@ -152,7 +163,7 @@ def stall_rule_tests():
             if why:
                 first[name] = (n, why)
                 break
-    check("polysulfone history (geometry frozen from step 6): stopped at step 7 by the coordinate-error rule",
+    check("polysulfone history with the error passed on to the caller (other optking versions): stopped at step 7 by the coordinate-error rule",
           first.get("PSF", (0, ""))[0] == 7 and "coordinate errors" in first["PSF"][1], str(first.get("PSF")))
     check("polyetherimide history (creeping from step 10): stopped at step 17 by the small-step rule",
           first.get("PEI", (0, ""))[0] == 17 and "moved no atom" in first["PEI"][1], str(first.get("PEI")))
