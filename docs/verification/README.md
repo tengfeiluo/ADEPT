@@ -6,6 +6,7 @@ counts as verified when its record has every section below filled in.
 | Record | Covers | Status |
 |---|---|---|
 | [00_common_statistics.md](00_common_statistics.md) | error bars, convergence checks, ensemble statistics, result files, replica list, configuration | verified November 28, 2026 (Mac only; not yet run in the OSPool container) |
+| [structure_control.md](structure_control.md) | structure of built and equilibrated cells: growth control, restraints for the hot stages, standing check | in progress: builds, eq1 and the unrestrained eq2 cells done; the eq2 hold of the restrained cells is running (December 22, 2026) |
 
 ## Template for a property record
 

@@ -69,5 +69,8 @@ PASS  restraint guard and remove files, PE: comments only  # hold of eq2: remove
 PASS  packing: placements with chains in contact or a bond through a ring are thrown away  4 placements tried
 PASS  distance between two chains: found when below the limit  1.0541821474489137
 PASS  distance between two chains: none when apart  
+PASS  lammps_eq2.in: the restraints are removed after kspace_style is set  line 56
+PASS  lammps_eq2_resume.in: the restraints are removed after kspace_style is set  line 20
+PASS  the restraint removal is in both eq2 inputs  2 places
 
 all checks passed

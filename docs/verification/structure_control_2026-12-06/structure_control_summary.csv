@@ -1,0 +1,260 @@
+run,task,pid,smiles,stage,status,n_chains,n_units,db_target,db_n,db_cis,db_trans,db_wrong,db_changed_vs_built,centers,centers_inverted_vs_built,dyads,meso,tacticity_rule,acyl,acyl_changed_vs_built,rings,rings_speared,bond_max_dev_A,contacts_below_limit,restraint_setting,restraint_dihedrals,restraints_used,growth_relaxation,growth_attempts,closest_contact_at_placement,linking_atoms_turned_back,pack_attempts,failures,warnings
+off,1,BG01,*CC(*)(C)C,build,PASS,6,50,,,,,,,,,,,atactic,,,0,0,0.068,0,off,0,False,md (before the option existed),1,0.93,0,1,,
+off,1,BG01,*CC(*)(C)C,eq1,PASS,6,50,,,,,,0,,0,,,atactic,,,0,0,0.256,0,off,0,False,md (before the option existed),1,0.93,0,1,,27 bond(s) more than 0.2 A from the force-field length
+off,1,BG01,*CC(*)(C)C,eq2,PASS,6,50,,,,,,0,,0,,,atactic,,,0,0,0.159,0,off,0,False,md (before the option existed),1,0.93,0,1,,
+off,2,BG02,*CC(*)C,build,PASS,6,67,,,,,,,396,,65,35,atactic,,,0,0,0.036,0,off,0,False,md (before the option existed),5,0.57,18,6,,
+off,2,BG02,*CC(*)C,eq1,PASS,6,67,,,,,,0,396,0,65,35,atactic,,,0,0,0.213,0,off,0,False,md (before the option existed),5,0.57,18,6,,5 bond(s) more than 0.2 A from the force-field length
+off,2,BG02,*CC(*)C,eq2,PASS,6,67,,,,,,0,396,0,65,35,atactic,,,0,0,0.143,0,off,0,False,md (before the option existed),5,0.57,18,6,,
+off,3,BG03,*C/C(C)=C\C*,build,PASS,6,46,cis,276,276,0,0,,,,,,atactic,,,0,0,0.024,0,off,0,False,md (before the option existed),1,1.27,0,1,,
+off,3,BG03,*C/C(C)=C\C*,eq1,FAIL,6,46,cis,276,275,1,1,1,,0,,,atactic,,,0,0,0.213,0,off,0,False,md (before the option existed),1,1.27,0,1,double bond C=C (backbone): 1 of 276 are not cis | 1 of 276 double bonds changed between cis and trans since the build,double bond C=C: 1 twisted by more than 45 degrees | 3 bond(s) more than 0.2 A from the force-field length
+off,3,BG03,*C/C(C)=C\C*,eq2,FAIL,6,46,cis,276,275,1,1,1,,0,,,atactic,,,0,0,0.119,0,off,0,False,md (before the option existed),1,1.27,0,1,double bond C=C (backbone): 1 of 276 are not cis | 1 of 276 double bonds changed between cis and trans since the build,
+off,4,BG04,*C/C=C\C*,build,PASS,6,60,cis,360,360,0,0,,,,,,atactic,,,0,0,0.023,0,off,0,False,md (before the option existed),1,1.71,0,2,,
+off,4,BG04,*C/C=C\C*,eq1,PASS,6,60,cis,360,360,0,0,0,,0,,,atactic,,,0,0,0.246,0,off,0,False,md (before the option existed),1,1.71,0,2,,double bond C=C: 1 twisted by more than 45 degrees | 2 bond(s) more than 0.2 A from the force-field length
+off,4,BG04,*C/C=C\C*,eq2,PASS,6,60,cis,360,360,0,0,0,,0,,,atactic,,,0,0,0.144,0,off,0,False,md (before the option existed),1,1.71,0,2,,
+off,5,BG05,*CC(*)c1ccccc1,build,PASS,6,38,,,,,,,228,,37,19,atactic,,,228,0,0.034,0,off,0,False,md (before the option existed),1,0.84,2,2,,
+off,5,BG05,*CC(*)c1ccccc1,eq1,PASS,6,38,,,,,,0,228,0,37,19,atactic,,,228,0,0.205,0,off,0,False,md (before the option existed),1,0.84,2,2,,2 bond(s) more than 0.2 A from the force-field length
+off,5,BG05,*CC(*)c1ccccc1,eq2,PASS,6,38,,,,,,0,228,0,37,19,atactic,,,228,0,0.155,0,off,0,False,md (before the option existed),1,0.84,2,2,,
+off,6,BG06,*CC(*)(C)C(=O)OC,build,PASS,6,40,,,,,,,234,,38,17,atactic,ester 0/240 not Z,,0,0,0.068,0,off,0,False,md (before the option existed),5,0.45,17,2,,
+off,6,BG06,*CC(*)(C)C(=O)OC,eq1,PASS,6,40,,,,,,0,234,0,38,17,atactic,ester 2/240 not Z,ester 2/240,0,0,0.251,0,off,0,False,md (before the option existed),5,0.45,17,2,,ester: 2 of 240 not Z (0.8%) | 8 bond(s) more than 0.2 A from the force-field length
+off,6,BG06,*CC(*)(C)C(=O)OC,eq2,PASS,6,40,,,,,,0,234,0,38,17,atactic,ester 0/240 not Z,ester 0/240,0,0,0.168,0,off,0,False,md (before the option existed),5,0.45,17,2,,
+off,7,BG07,*CC(*)(C)C(=O)OCC,build,PASS,6,33,,,,,,,192,,31,16,atactic,ester 0/198 not Z,,0,0,0.07,0,off,0,False,md (before the option existed),3,0.85,10,1,,
+off,7,BG07,*CC(*)(C)C(=O)OCC,eq1,PASS,6,33,,,,,,0,192,0,31,16,atactic,ester 0/198 not Z,ester 0/198,0,0,0.288,0,off,0,False,md (before the option existed),3,0.85,10,1,,12 bond(s) more than 0.2 A from the force-field length
+off,7,BG07,*CC(*)(C)C(=O)OCC,eq2,PASS,6,33,,,,,,0,192,0,31,16,atactic,ester 0/198 not Z,ester 0/198,0,0,0.177,0,off,0,False,md (before the option existed),3,0.85,10,1,,
+off,8,BG08,*CC(*)C(=O)OCCCC,build,PASS,6,29,,,,,,,174,,28,14,atactic,ester 0/174 not Z,,0,0,0.04,0,off,0,False,md (before the option existed),1,0.83,7,2,,
+off,8,BG08,*CC(*)C(=O)OCCCC,eq1,PASS,6,29,,,,,,0,174,0,28,14,atactic,ester 5/174 not Z,ester 5/174,0,0,0.232,0,off,0,False,md (before the option existed),1,0.83,7,2,,ester: 5 of 174 not Z (2.9%) | 4 bond(s) more than 0.2 A from the force-field length
+off,8,BG08,*CC(*)C(=O)OCCCC,eq2,PASS,6,29,,,,,,0,174,0,28,14,atactic,ester 0/174 not Z,ester 0/174,0,0,0.149,0,off,0,False,md (before the option existed),1,0.83,7,2,,
+off,9,BG09,*CC(*)Cl,build,PASS,6,100,,,,,,,600,,99,51,atactic,,,0,0,0.029,0,off,0,False,md (before the option existed),1,0.91,7,1,,
+off,9,BG09,*CC(*)Cl,eq1,PASS,6,100,,,,,,0,600,0,99,51,atactic,,,0,0,0.243,0,off,0,False,md (before the option existed),1,0.91,7,1,,7 bond(s) more than 0.2 A from the force-field length
+off,9,BG09,*CC(*)Cl,eq2,PASS,6,100,,,,,,0,600,0,99,51,atactic,,,0,0,0.153,0,off,0,False,md (before the option existed),1,0.91,7,1,,
+off,10,BG10,*CC(*)OC(C)=O,build,PASS,6,50,,,,,,,300,,49,27,atactic,ester 0/300 not Z,,0,0,0.032,0,off,0,False,md (before the option existed),5,0.41,17,27,,
+off,10,BG10,*CC(*)OC(C)=O,eq1,PASS,6,50,,,,,,0,300,0,49,27,atactic,ester 21/300 not Z,ester 21/300,0,0,0.222,0,off,0,False,md (before the option existed),5,0.41,17,27,,"ester: 21 of 300 not Z (7.0%), above the 5% limit for a cell at room temperature (hot cell: reported only) | 4 bond(s) more than 0.2 A from the force-field length"
+off,10,BG10,*CC(*)OC(C)=O,eq2,PASS,6,50,,,,,,0,300,0,49,27,atactic,ester 0/300 not Z,ester 0/300,0,0,0.13,0,off,0,False,md (before the option existed),5,0.41,17,27,,
+off,11,BG11,,,no structure file,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+off,12,BG12,*CC(C)O*,build,PASS,6,60,,,,,,,360,,59,27,atactic,,,0,0,0.028,0,off,0,False,md (before the option existed),1,0.96,0,1,,
+off,12,BG12,*CC(C)O*,eq1,PASS,6,60,,,,,,0,360,0,59,27,atactic,,,0,0,0.216,0,off,0,False,md (before the option existed),1,0.96,0,1,,2 bond(s) more than 0.2 A from the force-field length
+off,12,BG12,*CC(C)O*,eq2,PASS,6,60,,,,,,0,360,0,59,27,atactic,,,0,0,0.129,0,off,0,False,md (before the option existed),1,0.96,0,1,,
+off,13,BG13,*Oc1c(C)cc(*)cc1C,build,PASS,6,35,,,,,,,,,,,atactic,,,210,0,0.037,0,off,0,False,md (before the option existed),2,1.41,0,1,,
+off,13,BG13,*Oc1c(C)cc(*)cc1C,eq1,PASS,6,35,,,,,,0,,0,,,atactic,,,210,0,0.279,0,off,0,False,md (before the option existed),2,1.41,0,1,,3 bond(s) more than 0.2 A from the force-field length | 30 pyramidal sp2 carbon(s)
+off,13,BG13,*Oc1c(C)cc(*)cc1C,eq2,PASS,6,35,,,,,,0,,0,,,atactic,,,210,0,0.109,0,off,0,False,md (before the option existed),2,1.41,0,1,,10 pyramidal sp2 carbon(s)
+off,14,BG14,*OC(C)C(*)=O,build,PASS,6,67,,,,,,,402,,66,37,atactic,ester 0/396 not Z,,0,0,0.027,0,off,0,False,md (before the option existed),2,1.14,0,22,,
+off,14,BG14,*OC(C)C(*)=O,eq1,PASS,6,67,,,,,,0,402,0,66,37,atactic,ester 12/396 not Z,ester 12/396,0,0,0.226,0,off,0,False,md (before the option existed),2,1.14,0,22,,ester: 12 of 396 not Z (3.0%) | 4 bond(s) more than 0.2 A from the force-field length | 1 pyramidal sp2 carbon(s)
+off,14,BG14,*OC(C)C(*)=O,eq2,PASS,6,67,,,,,,0,402,0,66,37,atactic,ester 0/396 not Z,ester 0/396,0,0,0.136,0,off,0,False,md (before the option existed),2,1.14,0,22,,
+off,15,BG15,*OCCOC(=O)c1ccc(cc1)C(*)=O,build,PASS,6,27,,,,,,,,,,,atactic,ester 0/318 not Z,,162,0,0.023,0,off,0,False,md (before the option existed),1,2.36,0,1,,
+off,15,BG15,*OCCOC(=O)c1ccc(cc1)C(*)=O,eq1,PASS,6,27,,,,,,0,,0,,,atactic,ester 4/318 not Z,ester 4/318,162,0,0.205,0,off,0,False,md (before the option existed),1,2.36,0,1,,ester: 4 of 318 not Z (1.3%) | 1 bond(s) more than 0.2 A from the force-field length | 2 pyramidal sp2 carbon(s)
+off,15,BG15,*OCCOC(=O)c1ccc(cc1)C(*)=O,eq2,PASS,6,27,,,,,,0,,0,,,atactic,ester 0/318 not Z,ester 0/318,162,0,0.122,0,off,0,False,md (before the option existed),1,2.36,0,1,,
+off,16,BG16,*Oc1ccc(cc1)C(C)(C)c1ccc(cc1)OC(*)=O,build,PASS,6,18,,,,,,,,,,,atactic,carbonate 0/204 not Z; ester (chain end) 0/6 not Z,,216,0,0.039,0,off,0,False,md (before the option existed),1,2.81,0,106,,
+off,16,BG16,*Oc1ccc(cc1)C(C)(C)c1ccc(cc1)OC(*)=O,eq1,PASS,6,18,,,,,,0,,0,,,atactic,carbonate 63/204 not Z; ester (chain end) 2/6 not Z,carbonate 63/204; ester (chain end) 2/6,216,0,0.222,0,off,0,False,md (before the option existed),1,2.81,0,106,,carbonate: 63 of 204 not Z (30.9%) | ester (chain end): 2 of 6 not Z (33.3%) | 3 bond(s) more than 0.2 A from the force-field length | 48 pyramidal sp2 carbon(s)
+off,16,BG16,*Oc1ccc(cc1)C(C)(C)c1ccc(cc1)OC(*)=O,eq2,PASS,6,18,,,,,,0,,0,,,atactic,carbonate 52/204 not Z; ester (chain end) 3/6 not Z,carbonate 52/204; ester (chain end) 3/6,216,0,0.129,0,off,0,False,md (before the option existed),1,2.81,0,106,,carbonate: 52 of 204 not Z (25.5%) | ester (chain end): 3 of 6 not Z (50.0%) | 16 pyramidal sp2 carbon(s)
+off,17,BG17,*CCCCCC(=O)N*,build,PASS,6,32,,,,,,,,,,,atactic,secondary amide 0/192 not trans,,0,0,0.024,0,off,0,False,md (before the option existed),2,1.9,0,1,,
+off,17,BG17,*CCCCCC(=O)N*,eq1,PASS,6,32,,,,,,0,,0,,,atactic,secondary amide 1/192 not trans,secondary amide 1/192,0,0,0.266,0,off,0,False,md (before the option existed),2,1.9,0,1,,secondary amide: 1 of 192 not trans (0.5%) | 3 bond(s) more than 0.2 A from the force-field length
+off,17,BG17,*CCCCCC(=O)N*,eq2,PASS,6,32,,,,,,0,,0,,,atactic,secondary amide 1/192 not trans,secondary amide 1/192,0,0,0.144,0,off,0,False,md (before the option existed),2,1.9,0,1,,secondary amide: 1 of 192 not trans (0.5%)
+off,18,BG18,*Oc1ccc(S(=O)(=O)c2ccc(Oc3ccc(C(C)(C)c4ccc(*)cc4)cc3)cc2)cc1,build,PASS,6,11,,,,,,,,,,,atactic,,,264,0,0.043,0,off,0,False,md (before the option existed),1,1.24,0,1,,72 pyramidal sp2 carbon(s)
+off,18,BG18,*Oc1ccc(S(=O)(=O)c2ccc(Oc3ccc(C(C)(C)c4ccc(*)cc4)cc3)cc2)cc1,eq1,PASS,6,11,,,,,,0,,0,,,atactic,,,264,0,0.215,0,off,0,False,md (before the option existed),1,1.24,0,1,,1 bond(s) more than 0.2 A from the force-field length | 83 pyramidal sp2 carbon(s)
+off,18,BG18,*Oc1ccc(S(=O)(=O)c2ccc(Oc3ccc(C(C)(C)c4ccc(*)cc4)cc3)cc2)cc1,eq2,PASS,6,11,,,,,,0,,0,,,atactic,,,264,0,0.13,0,off,0,False,md (before the option existed),1,1.24,0,1,,40 pyramidal sp2 carbon(s)
+off,19,BG19,,,no structure file,,,,,,,,,,,,,,,,,,,,,,,,1,,,,ring spearing: 1 bond(s) pass through a ring | 7 bond(s) more than 0.3 A from the force-field length,
+off,20,BG20,*O[Si](*)(C)C,build,PASS,6,60,,,,,,,,,,,atactic,,,0,0,0.027,0,off,0,False,md (before the option existed),3,0.94,0,82,,
+off,21,BG21,*CC*,build,PASS,6,100,,,,,,,,,,,atactic,,,0,0,0.019,0,off,0,False,md (before the option existed),1,1.86,0,201,,
+off,21,BG21,*CC*,eq1,PASS,6,100,,,,,,0,,0,,,atactic,,,0,0,0.238,0,off,0,False,md (before the option existed),1,1.86,0,201,,5 bond(s) more than 0.2 A from the force-field length
+off,22,BG22,*CC(*)C(=O)OC,build,PASS,6,50,,,,,,,300,,49,28,atactic,ester 0/300 not Z,,0,0,0.042,0,off,0,False,md (before the option existed),1,1.01,9,4,,
+off,22,BG22,*CC(*)C(=O)OC,eq1,PASS,6,50,,,,,,0,300,0,49,28,atactic,ester 8/300 not Z,ester 8/300,0,0,0.215,0,off,0,False,md (before the option existed),1,1.01,9,4,,ester: 8 of 300 not Z (2.7%) | 5 bond(s) more than 0.2 A from the force-field length
+off,22,BG22,*CC(*)C(=O)OC,eq2,PASS,6,50,,,,,,0,300,0,49,28,atactic,ester 0/300 not Z,ester 0/300,0,0,0.129,0,off,0,False,md (before the option existed),1,1.01,9,4,,
+off,23,BG23,*Oc1ccc(S(=O)(=O)c2ccc(*)cc2)cc1,build,PASS,6,25,,,,,,,,,,,atactic,,,300,0,0.018,0,off,0,False,md (before the option existed),1,1.83,0,1,,168 pyramidal sp2 carbon(s)
+off,23,BG23,*Oc1ccc(S(=O)(=O)c2ccc(*)cc2)cc1,eq1,PASS,6,25,,,,,,0,,0,,,atactic,,,300,0,0.235,0,off,0,False,md (before the option existed),1,1.83,0,1,,3 bond(s) more than 0.2 A from the force-field length | 88 pyramidal sp2 carbon(s)
+off,23,BG23,*Oc1ccc(S(=O)(=O)c2ccc(*)cc2)cc1,eq2,PASS,6,25,,,,,,0,,0,,,atactic,,,300,0,0.125,0,off,0,False,md (before the option existed),1,1.83,0,1,,65 pyramidal sp2 carbon(s)
+off,24,BG24,*CCO*,build,PASS,6,86,,,,,,,,,,,atactic,,,0,0,0.025,0,off,0,False,md (before the option existed),1,1.54,0,1,,
+off,24,BG24,*CCO*,eq1,PASS,6,86,,,,,,0,,0,,,atactic,,,0,0,0.21,0,off,0,False,md (before the option existed),1,1.54,0,1,,1 bond(s) more than 0.2 A from the force-field length
+off,24,BG24,*CCO*,eq2,PASS,6,86,,,,,,0,,0,,,atactic,,,0,0,0.11,0,off,0,False,md (before the option existed),1,1.54,0,1,,
+off,25,BG25,*C/C=C(/C)C*,build,PASS,6,46,cis,276,276,0,0,,,,,,atactic,,,0,0,0.026,0,off,0,False,md (before the option existed),1,1.8,0,2,,
+off,25,BG25,*C/C=C(/C)C*,eq1,PASS,6,46,cis,276,276,0,0,0,,0,,,atactic,,,0,0,0.218,0,off,0,False,md (before the option existed),1,1.8,0,2,,double bond C=C: 1 twisted by more than 45 degrees | 3 bond(s) more than 0.2 A from the force-field length
+off,25,BG25,*C/C=C(/C)C*,eq2,PASS,6,46,cis,276,276,0,0,0,,0,,,atactic,,,0,0,0.145,0,off,0,False,md (before the option existed),1,1.8,0,2,,
+off,26,BG26,*C/C=C(/[H])C*,build,PASS,6,60,cis,360,360,0,0,,,,,,atactic,,,0,0,0.021,0,off,0,False,md (before the option existed),1,0.95,0,3,,
+off,26,BG26,*C/C=C(/[H])C*,eq1,PASS,6,60,cis,360,360,0,0,0,,0,,,atactic,,,0,0,0.227,0,off,0,False,md (before the option existed),1,0.95,0,3,,double bond C=C: 3 twisted by more than 45 degrees | 3 bond(s) more than 0.2 A from the force-field length
+off,26,BG26,*C/C=C(/[H])C*,eq2,PASS,6,60,cis,360,360,0,0,0,,0,,,atactic,,,0,0,0.116,0,off,0,False,md (before the option existed),1,0.95,0,3,,
+off,53,BG27,*CC(*)C,build,PASS,6,67,,,,,,,396,,65,65,isotactic,,,0,0,0.037,0,off,0,False,md (before the option existed),5,0.71,17,2,,
+off,53,BG27,*CC(*)C,eq1,PASS,6,67,,,,,,0,396,0,65,65,isotactic,,,0,0,0.243,0,off,0,False,md (before the option existed),5,0.71,17,2,,5 bond(s) more than 0.2 A from the force-field length
+off,53,BG27,*CC(*)C,eq2,PASS,6,67,,,,,,0,396,0,65,65,isotactic,,,0,0,0.147,0,off,0,False,md (before the option existed),5,0.71,17,2,,
+off,54,BG28,*CC(*)c1ccccc1,build,PASS,6,38,,,,,,,228,,37,0,syndiotactic,,,228,0,0.033,0,off,0,False,md (before the option existed),1,1.01,14,21,,
+off,54,BG28,*CC(*)c1ccccc1,eq1,PASS,6,38,,,,,,0,228,0,37,0,syndiotactic,,,228,0,0.227,0,off,0,False,md (before the option existed),1,1.01,14,21,,2 bond(s) more than 0.2 A from the force-field length
+off,54,BG28,*CC(*)c1ccccc1,eq2,PASS,6,38,,,,,,0,228,0,37,0,syndiotactic,,,228,0,0.13,0,off,0,False,md (before the option existed),1,1.01,14,21,,
+off,55,BG29,*C/C=C/C*,build,PASS,6,60,trans,360,0,360,0,,,,,,atactic,,,0,0,0.018,0,off,0,False,md (before the option existed),1,1.55,0,2,,
+off,55,BG29,*C/C=C/C*,eq1,PASS,6,60,trans,360,0,360,0,0,,0,,,atactic,,,0,0,0.203,0,off,0,False,md (before the option existed),1,1.55,0,2,,double bond C=C: 1 twisted by more than 45 degrees | 1 bond(s) more than 0.2 A from the force-field length
+off,55,BG29,*C/C=C/C*,eq2,PASS,6,60,trans,360,0,360,0,0,,0,,,atactic,,,0,0,0.124,0,off,0,False,md (before the option existed),1,1.55,0,2,,
+off,56,BG30,*CC(*)(C)C(=O)OC,build,PASS,6,40,,,,,,,234,,38,11,0.2,ester 0/240 not Z,,0,0,0.071,0,off,0,False,md (before the option existed),1,1.08,24,1,,
+off,56,BG30,*CC(*)(C)C(=O)OC,eq1,PASS,6,40,,,,,,0,234,0,38,11,0.2,ester 0/240 not Z,ester 0/240,0,0,0.253,0,off,0,False,md (before the option existed),1,1.08,24,1,,6 bond(s) more than 0.2 A from the force-field length
+off,56,BG30,*CC(*)(C)C(=O)OC,eq2,PASS,6,40,,,,,,0,234,0,38,11,0.2,ester 0/240 not Z,ester 0/240,0,0,0.179,0,off,0,False,md (before the option existed),1,1.08,24,1,,
+def,1,BG01,*CC(*)(C)C,build,PASS,6,50,,,,,,,,,,,atactic,,,0,0,0.068,0,double_bonds,0,False,min,1,1.08,0,34,,
+def,1,BG01,*CC(*)(C)C,eq1,PASS,6,50,,,,,,0,,0,,,atactic,,,0,0,0.276,0,double_bonds,0,False,min,1,1.08,0,34,,13 bond(s) more than 0.2 A from the force-field length
+def,1,BG01,*CC(*)(C)C,eq2,PASS,6,50,,,,,,0,,0,,,atactic,,,0,0,0.17,0,double_bonds,0,False,min,1,1.08,0,34,,
+def,2,BG02,*CC(*)C,build,PASS,6,67,,,,,,,396,,65,26,atactic,,,0,0,0.044,0,double_bonds,0,False,min,1,1.28,0,30,,
+def,2,BG02,*CC(*)C,eq1,PASS,6,67,,,,,,0,396,0,65,26,atactic,,,0,0,0.275,0,double_bonds,0,False,min,1,1.28,0,30,,6 bond(s) more than 0.2 A from the force-field length
+def,2,BG02,*CC(*)C,eq2,PASS,6,67,,,,,,0,396,0,65,26,atactic,,,0,0,0.161,0,double_bonds,0,False,min,1,1.28,0,30,,
+"def (fix restrain, superseded)",3,BG03,*C/C(C)=C\C*,build,PASS,6,46,cis,276,276,0,0,,,,,,atactic,,,0,0,0.025,0,double_bonds,276,True,min,1,1.92,0,103,,
+"def (fix restrain, superseded)",3,BG03,*C/C(C)=C\C*,eq1,FAIL,6,46,cis,276,0,276,276,276,,0,,,atactic,,,0,0,0.224,0,double_bonds,276,True,min,1,1.92,0,103,double bond C=C (backbone): 276 of 276 are not cis | 276 of 276 double bonds changed between cis and trans since the build,4 bond(s) more than 0.2 A from the force-field length
+"def (fix restrain, superseded)",4,BG04,*C/C=C\C*,build,PASS,6,60,cis,360,360,0,0,,,,,,atactic,,,0,0,0.026,0,double_bonds,360,True,min,1,1.71,0,5,,
+"def (fix restrain, superseded)",4,BG04,*C/C=C\C*,eq1,FAIL,6,60,cis,360,0,360,360,360,,0,,,atactic,,,0,0,0.228,0,double_bonds,360,True,min,1,1.71,0,5,double bond C=C (backbone): 360 of 360 are not cis | 360 of 360 double bonds changed between cis and trans since the build,3 bond(s) more than 0.2 A from the force-field length
+def,5,BG05,*CC(*)c1ccccc1,build,PASS,6,38,,,,,,,228,,37,19,atactic,,,228,0,0.036,0,double_bonds,0,False,min,1,1.57,0,2,,
+def,5,BG05,*CC(*)c1ccccc1,eq1,PASS,6,38,,,,,,0,228,0,37,19,atactic,,,228,0,0.229,0,double_bonds,0,False,min,1,1.57,0,2,,3 bond(s) more than 0.2 A from the force-field length
+def,5,BG05,*CC(*)c1ccccc1,eq2,PASS,6,38,,,,,,0,228,0,37,19,atactic,,,228,0,0.147,0,double_bonds,0,False,min,1,1.57,0,2,,
+def,6,BG06,*CC(*)(C)C(=O)OC,build,PASS,6,40,,,,,,,234,,38,20,atactic,ester 0/240 not Z,,0,0,0.084,0,double_bonds,0,False,min,1,1.12,0,6,,
+def,6,BG06,*CC(*)(C)C(=O)OC,eq1,PASS,6,40,,,,,,0,234,0,38,20,atactic,ester 1/240 not Z,ester 1/240,0,0,0.278,0,double_bonds,0,False,min,1,1.12,0,6,,ester: 1 of 240 not Z (0.4%) | 11 bond(s) more than 0.2 A from the force-field length
+def,6,BG06,*CC(*)(C)C(=O)OC,eq2,PASS,6,40,,,,,,0,234,0,38,20,atactic,ester 0/240 not Z,ester 0/240,0,0,0.152,0,double_bonds,0,False,min,1,1.12,0,6,,
+def,7,BG07,*CC(*)(C)C(=O)OCC,build,PASS,6,33,,,,,,,192,,31,21,atactic,ester 0/198 not Z,,0,0,0.072,0,double_bonds,0,False,min,1,1.17,0,6,,
+def,7,BG07,*CC(*)(C)C(=O)OCC,eq1,PASS,6,33,,,,,,0,192,0,31,21,atactic,ester 0/198 not Z,ester 0/198,0,0,0.273,0,double_bonds,0,False,min,1,1.17,0,6,,14 bond(s) more than 0.2 A from the force-field length
+def,7,BG07,*CC(*)(C)C(=O)OCC,eq2,PASS,6,33,,,,,,0,192,0,31,21,atactic,ester 0/198 not Z,ester 0/198,0,0,0.163,0,double_bonds,0,False,min,1,1.17,0,6,,
+def,8,BG08,*CC(*)C(=O)OCCCC,build,PASS,6,29,,,,,,,174,,28,14,atactic,ester 0/174 not Z,,0,0,0.053,0,double_bonds,0,False,min,3,1.19,0,4,,
+def,8,BG08,*CC(*)C(=O)OCCCC,eq1,PASS,6,29,,,,,,0,174,0,28,14,atactic,ester 2/174 not Z,ester 2/174,0,0,0.231,0,double_bonds,0,False,min,3,1.19,0,4,,ester: 2 of 174 not Z (1.1%) | 4 bond(s) more than 0.2 A from the force-field length
+def,8,BG08,*CC(*)C(=O)OCCCC,eq2,PASS,6,29,,,,,,0,174,0,28,14,atactic,ester 0/174 not Z,ester 0/174,0,0,0.144,0,double_bonds,0,False,min,3,1.19,0,4,,
+def,9,BG09,*CC(*)Cl,build,PASS,6,100,,,,,,,600,,99,57,atactic,,,0,0,0.031,0,double_bonds,0,False,min,1,1.51,0,27,,
+def,9,BG09,*CC(*)Cl,eq1,PASS,6,100,,,,,,0,600,0,99,57,atactic,,,0,0,0.251,0,double_bonds,0,False,min,1,1.51,0,27,,9 bond(s) more than 0.2 A from the force-field length
+def,9,BG09,*CC(*)Cl,eq2,PASS,6,100,,,,,,0,600,0,99,57,atactic,,,0,0,0.155,0,double_bonds,0,False,min,1,1.51,0,27,,
+def,10,BG10,*CC(*)OC(C)=O,build,PASS,6,50,,,,,,,300,,49,23,atactic,ester 0/300 not Z,,0,0,0.035,0,double_bonds,0,False,min,1,1.49,0,2,,
+def,10,BG10,*CC(*)OC(C)=O,eq1,PASS,6,50,,,,,,0,300,0,49,23,atactic,ester 13/300 not Z,ester 13/300,0,0,0.258,0,double_bonds,0,False,min,1,1.49,0,2,,ester: 13 of 300 not Z (4.3%) | 3 bond(s) more than 0.2 A from the force-field length
+def,10,BG10,*CC(*)OC(C)=O,eq2,PASS,6,50,,,,,,0,300,0,49,23,atactic,ester 0/300 not Z,ester 0/300,0,0,0.134,0,double_bonds,0,False,min,1,1.49,0,2,,
+def,11,BG11,*C(F)(F)C(*)(F)Cl,build,PASS,6,100,,,,,,,600,,99,46,atactic,,,0,0,0.078,0,double_bonds,0,False,min,3,1.52,0,2,,
+def,11,BG11,*C(F)(F)C(*)(F)Cl,eq1,PASS,6,100,,,,,,0,600,0,99,46,atactic,,,0,0,0.266,0,double_bonds,0,False,min,3,1.52,0,2,,38 bond(s) more than 0.2 A from the force-field length
+def,11,BG11,*C(F)(F)C(*)(F)Cl,eq2,PASS,6,100,,,,,,0,600,0,99,46,atactic,,,0,0,0.182,0,double_bonds,0,False,min,3,1.52,0,2,,
+def,12,BG12,*CC(C)O*,build,PASS,6,60,,,,,,,360,,59,28,atactic,,,0,0,0.024,0,double_bonds,0,False,min,1,1.87,0,27,,
+def,12,BG12,*CC(C)O*,eq1,PASS,6,60,,,,,,0,360,0,59,28,atactic,,,0,0,0.205,0,double_bonds,0,False,min,1,1.87,0,27,,2 bond(s) more than 0.2 A from the force-field length
+def,12,BG12,*CC(C)O*,eq2,PASS,6,60,,,,,,0,360,0,59,28,atactic,,,0,0,0.117,0,double_bonds,0,False,min,1,1.87,0,27,,
+def,13,BG13,*Oc1c(C)cc(*)cc1C,build,PASS,6,35,,,,,,,,,,,atactic,,,210,0,0.035,0,double_bonds,0,False,min,1,2.45,0,2,,
+def,13,BG13,*Oc1c(C)cc(*)cc1C,eq1,PASS,6,35,,,,,,0,,0,,,atactic,,,210,0,0.215,0,double_bonds,0,False,min,1,2.45,0,2,,1 bond(s) more than 0.2 A from the force-field length | 33 pyramidal sp2 carbon(s)
+def,13,BG13,*Oc1c(C)cc(*)cc1C,eq2,PASS,6,35,,,,,,0,,0,,,atactic,,,210,0,0.103,0,double_bonds,0,False,min,1,2.45,0,2,,4 pyramidal sp2 carbon(s)
+def,14,BG14,*OC(C)C(*)=O,build,PASS,6,67,,,,,,,402,,66,33,atactic,ester 0/396 not Z,,0,0,0.029,0,double_bonds,0,False,min,1,2.19,0,8,,
+def,14,BG14,*OC(C)C(*)=O,eq1,PASS,6,67,,,,,,0,402,0,66,33,atactic,ester 1/396 not Z,ester 1/396,0,0,0.212,0,double_bonds,0,False,min,1,2.19,0,8,,ester: 1 of 396 not Z (0.3%) | 2 bond(s) more than 0.2 A from the force-field length | 1 pyramidal sp2 carbon(s)
+def,14,BG14,*OC(C)C(*)=O,eq2,PASS,6,67,,,,,,0,402,0,66,33,atactic,ester 0/396 not Z,ester 0/396,0,0,0.127,0,double_bonds,0,False,min,1,2.19,0,8,,
+def,15,BG15,*OCCOC(=O)c1ccc(cc1)C(*)=O,build,PASS,6,27,,,,,,,,,,,atactic,ester 0/318 not Z,,162,0,0.022,0,double_bonds,0,False,min,1,2.34,0,102,,
+def,15,BG15,*OCCOC(=O)c1ccc(cc1)C(*)=O,eq1,PASS,6,27,,,,,,0,,0,,,atactic,ester 8/318 not Z,ester 8/318,162,0,0.208,0,double_bonds,0,False,min,1,2.34,0,102,,ester: 8 of 318 not Z (2.5%) | 2 bond(s) more than 0.2 A from the force-field length | 1 pyramidal sp2 carbon(s)
+def,15,BG15,*OCCOC(=O)c1ccc(cc1)C(*)=O,eq2,PASS,6,27,,,,,,0,,0,,,atactic,ester 0/318 not Z,ester 0/318,162,0,0.155,0,double_bonds,0,False,min,1,2.34,0,102,,
+def,16,BG16,*Oc1ccc(cc1)C(C)(C)c1ccc(cc1)OC(*)=O,build,PASS,6,18,,,,,,,,,,,atactic,carbonate 0/204 not Z; ester (chain end) 0/6 not Z,,216,0,0.039,0,double_bonds,0,False,min,1,2.99,0,82,,
+def,16,BG16,*Oc1ccc(cc1)C(C)(C)c1ccc(cc1)OC(*)=O,eq1,PASS,6,18,,,,,,0,,0,,,atactic,carbonate 52/204 not Z; ester (chain end) 3/6 not Z,carbonate 52/204; ester (chain end) 3/6,216,0,0.233,0,double_bonds,0,False,min,1,2.99,0,82,,carbonate: 52 of 204 not Z (25.5%) | ester (chain end): 3 of 6 not Z (50.0%) | 1 bond(s) more than 0.2 A from the force-field length | 43 pyramidal sp2 carbon(s)
+def,17,BG17,*CCCCCC(=O)N*,build,PASS,6,32,,,,,,,,,,,atactic,secondary amide 0/192 not trans,,0,0,0.021,0,double_bonds,0,False,min,1,1.74,0,19,,
+def,17,BG17,*CCCCCC(=O)N*,eq1,PASS,6,32,,,,,,0,,0,,,atactic,secondary amide 1/192 not trans,secondary amide 1/192,0,0,0.215,0,double_bonds,0,False,min,1,1.74,0,19,,secondary amide: 1 of 192 not trans (0.5%) | 3 bond(s) more than 0.2 A from the force-field length
+def,17,BG17,*CCCCCC(=O)N*,eq2,PASS,6,32,,,,,,0,,0,,,atactic,secondary amide 0/192 not trans,secondary amide 0/192,0,0,0.121,0,double_bonds,0,False,min,1,1.74,0,19,,
+def,18,BG18,*Oc1ccc(S(=O)(=O)c2ccc(Oc3ccc(C(C)(C)c4ccc(*)cc4)cc3)cc2)cc1,build,PASS,6,11,,,,,,,,,,,atactic,,,264,0,0.043,0,double_bonds,0,False,min,1,2.21,0,6,,
+def,18,BG18,*Oc1ccc(S(=O)(=O)c2ccc(Oc3ccc(C(C)(C)c4ccc(*)cc4)cc3)cc2)cc1,eq1,PASS,6,11,,,,,,0,,0,,,atactic,,,264,0,0.263,0,double_bonds,0,False,min,1,2.21,0,6,,3 bond(s) more than 0.2 A from the force-field length | 72 pyramidal sp2 carbon(s)
+def,18,BG18,*Oc1ccc(S(=O)(=O)c2ccc(Oc3ccc(C(C)(C)c4ccc(*)cc4)cc3)cc2)cc1,eq2,PASS,6,11,,,,,,0,,0,,,atactic,,,264,0,0.141,0,double_bonds,0,False,min,1,2.21,0,6,,40 pyramidal sp2 carbon(s)
+def,19,BG19,*c1cccc(N2C(=O)c3ccc(Oc4ccc(C(C)(C)c5ccc(Oc6ccc7c(c6)C(=O)N(*)C7=O)cc5)cc4)cc3C2=O)c1,build,PASS,6,9,,,,,,,,,,,atactic,"tertiary amide (in a ring, not measured) n=0 (no target)",,378,0,0.047,0,double_bonds,0,False,min,1,2.03,0,1,,
+def,19,BG19,*c1cccc(N2C(=O)c3ccc(Oc4ccc(C(C)(C)c5ccc(Oc6ccc7c(c6)C(=O)N(*)C7=O)cc5)cc4)cc3C2=O)c1,eq1,PASS,6,9,,,,,,0,,0,,,atactic,"tertiary amide (in a ring, not measured) n=0 (no target)",,378,0,0.226,0,double_bonds,0,False,min,1,2.03,0,1,,3 bond(s) more than 0.2 A from the force-field length | 46 pyramidal sp2 carbon(s)
+def,19,BG19,*c1cccc(N2C(=O)c3ccc(Oc4ccc(C(C)(C)c5ccc(Oc6ccc7c(c6)C(=O)N(*)C7=O)cc5)cc4)cc3C2=O)c1,eq2,PASS,6,9,,,,,,0,,0,,,atactic,"tertiary amide (in a ring, not measured) n=0 (no target)",,378,0,0.108,0,double_bonds,0,False,min,1,2.03,0,1,,14 pyramidal sp2 carbon(s)
+def,20,BG20,*O[Si](*)(C)C,build,PASS,6,60,,,,,,,,,,,atactic,,,0,0,0.026,0,double_bonds,0,False,min,1,1.77,0,25,,
+def,21,BG21,*CC*,build,PASS,6,100,,,,,,,,,,,atactic,,,0,0,0.019,0,double_bonds,0,False,min,1,1.95,0,202,,
+def,21,BG21,*CC*,eq1,PASS,6,100,,,,,,0,,0,,,atactic,,,0,0,0.254,0,double_bonds,0,False,min,1,1.95,0,202,,6 bond(s) more than 0.2 A from the force-field length
+def,21,BG21,*CC*,eq2,PASS,6,100,,,,,,0,,0,,,atactic,,,0,0,0.141,0,double_bonds,0,False,min,1,1.95,0,202,,
+def,22,BG22,*CC(*)C(=O)OC,build,PASS,6,50,,,,,,,300,,49,26,atactic,ester 0/300 not Z,,0,0,0.04,0,double_bonds,0,False,min,2,1.7,0,3,,
+def,22,BG22,*CC(*)C(=O)OC,eq1,PASS,6,50,,,,,,0,300,0,49,26,atactic,ester 6/300 not Z,ester 6/300,0,0,0.229,0,double_bonds,0,False,min,2,1.7,0,3,,ester: 6 of 300 not Z (2.0%) | 6 bond(s) more than 0.2 A from the force-field length
+def,22,BG22,*CC(*)C(=O)OC,eq2,PASS,6,50,,,,,,0,300,0,49,26,atactic,ester 0/300 not Z,ester 0/300,0,0,0.137,0,double_bonds,0,False,min,2,1.7,0,3,,
+def,23,BG23,*Oc1ccc(S(=O)(=O)c2ccc(*)cc2)cc1,build,PASS,6,25,,,,,,,,,,,atactic,,,300,0,0.013,0,double_bonds,0,False,min,1,2.6,0,52,,
+def,23,BG23,*Oc1ccc(S(=O)(=O)c2ccc(*)cc2)cc1,eq1,PASS,6,25,,,,,,0,,0,,,atactic,,,300,0,0.212,0,double_bonds,0,False,min,1,2.6,0,52,,4 bond(s) more than 0.2 A from the force-field length | 104 pyramidal sp2 carbon(s)
+def,23,BG23,*Oc1ccc(S(=O)(=O)c2ccc(*)cc2)cc1,eq2,PASS,6,25,,,,,,0,,0,,,atactic,,,300,0,0.133,0,double_bonds,0,False,min,1,2.6,0,52,,62 pyramidal sp2 carbon(s)
+def,24,BG24,*CCO*,build,PASS,6,86,,,,,,,,,,,atactic,,,0,0,0.021,0,double_bonds,0,False,min,1,2.0,0,103,,
+def,24,BG24,*CCO*,eq1,PASS,6,86,,,,,,0,,0,,,atactic,,,0,0,0.23,0,double_bonds,0,False,min,1,2.0,0,103,,4 bond(s) more than 0.2 A from the force-field length
+def,24,BG24,*CCO*,eq2,PASS,6,86,,,,,,0,,0,,,atactic,,,0,0,0.142,0,double_bonds,0,False,min,1,2.0,0,103,,
+"def (fix restrain, superseded)",25,BG25,*C/C=C(/C)C*,build,PASS,6,46,cis,276,276,0,0,,,,,,atactic,,,0,0,0.025,0,double_bonds,276,True,min,1,1.81,0,42,,
+"def (fix restrain, superseded)",26,BG26,*C/C=C(/[H])C*,build,PASS,6,60,cis,360,360,0,0,,,,,,atactic,,,0,0,0.025,0,double_bonds,360,True,min,1,1.72,0,9,,
+def,53,BG27,*CC(*)C,build,PASS,6,67,,,,,,,396,,65,65,isotactic,,,0,0,0.03,0,double_bonds,0,False,min,1,2.05,0,203,,
+def,53,BG27,*CC(*)C,eq1,PASS,6,67,,,,,,0,396,0,65,65,isotactic,,,0,0,0.242,0,double_bonds,0,False,min,1,2.05,0,203,,6 bond(s) more than 0.2 A from the force-field length
+def,53,BG27,*CC(*)C,eq2,PASS,6,67,,,,,,0,396,0,65,65,isotactic,,,0,0,0.148,0,double_bonds,0,False,min,1,2.05,0,203,,
+def,54,BG28,*CC(*)c1ccccc1,build,PASS,6,38,,,,,,,228,,37,0,syndiotactic,,,228,0,0.034,0,double_bonds,0,False,min,1,1.46,0,28,,
+def,54,BG28,*CC(*)c1ccccc1,eq1,PASS,6,38,,,,,,0,228,0,37,0,syndiotactic,,,228,0,0.287,0,double_bonds,0,False,min,1,1.46,0,28,,6 bond(s) more than 0.2 A from the force-field length
+def,54,BG28,*CC(*)c1ccccc1,eq2,PASS,6,38,,,,,,0,228,0,37,0,syndiotactic,,,228,0,0.135,0,double_bonds,0,False,min,1,1.46,0,28,,
+"def (fix restrain, superseded)",55,BG29,*C/C=C/C*,build,PASS,6,60,trans,360,0,360,0,,,,,,atactic,,,0,0,0.02,0,double_bonds,360,True,min,1,2.26,0,4,,
+def,56,BG30,*CC(*)(C)C(=O)OC,build,PASS,6,40,,,,,,,234,,38,5,0.2,ester 0/240 not Z,,0,0,0.064,0,double_bonds,0,False,min,1,1.24,0,5,,
+def,56,BG30,*CC(*)(C)C(=O)OC,eq1,PASS,6,40,,,,,,0,234,0,38,5,0.2,ester 0/240 not Z,ester 0/240,0,0,0.264,0,double_bonds,0,False,min,1,1.24,0,5,,19 bond(s) more than 0.2 A from the force-field length
+def,56,BG30,*CC(*)(C)C(=O)OC,eq2,PASS,6,40,,,,,,0,234,0,38,5,0.2,ester 0/240 not Z,ester 0/240,0,0,0.201,0,double_bonds,0,False,min,1,1.24,0,5,,1 bond(s) more than 0.2 A from the force-field length
+"defq (fix restrain, superseded)",29,BQ03,*C/C(C)=C\C*,build,PASS,6,46,cis,276,276,0,0,,,,,,atactic,,,0,0,0.033,0,double_bonds,276,True,min,1,1.82,0,30,,
+"defq (fix restrain, superseded)",30,BQ04,*C/C=C\C*,build,PASS,6,60,cis,360,360,0,0,,,,,,atactic,,,0,0,0.027,0,double_bonds,360,True,min,1,2.21,0,30,,
+defq,31,BQ05,*CC(*)c1ccccc1,build,PASS,6,38,,,,,,,228,,37,19,atactic,,,228,0,0.058,0,double_bonds,0,False,min,1,1.05,0,1,,
+defq,31,BQ05,*CC(*)c1ccccc1,eq1,PASS,6,38,,,,,,0,228,0,37,19,atactic,,,228,0,0.253,0,double_bonds,0,False,min,1,1.05,0,1,,7 bond(s) more than 0.2 A from the force-field length
+defq,31,BQ05,*CC(*)c1ccccc1,eq2,PASS,6,38,,,,,,0,228,0,37,19,atactic,,,228,0,0.125,0,double_bonds,0,False,min,1,1.05,0,1,,
+defq,40,BQ14,*OC(C)C(*)=O,build,PASS,6,67,,,,,,,402,,66,30,atactic,ester 0/396 not Z,,0,0,0.041,0,double_bonds,0,False,min,1,2.37,0,30,,
+defq,40,BQ14,*OC(C)C(*)=O,eq1,PASS,6,67,,,,,,0,402,0,66,30,atactic,ester 6/396 not Z,ester 6/396,0,0,0.223,0,double_bonds,0,False,min,1,2.37,0,30,,ester: 6 of 396 not Z (1.5%) | 4 bond(s) more than 0.2 A from the force-field length
+defq,40,BQ14,*OC(C)C(*)=O,eq2,PASS,6,67,,,,,,0,402,0,66,30,atactic,ester 0/396 not Z,ester 0/396,0,0,0.122,0,double_bonds,0,False,min,1,2.37,0,30,,
+defq,43,BQ17,*CCCCCC(=O)N*,build,PASS,6,32,,,,,,,,,,,atactic,secondary amide 0/192 not trans,,0,0,0.038,0,double_bonds,0,False,min,1,1.74,0,2,,
+defq,43,BQ17,*CCCCCC(=O)N*,eq1,PASS,6,32,,,,,,0,,0,,,atactic,secondary amide 3/192 not trans,secondary amide 3/192,0,0,0.24,0,double_bonds,0,False,min,1,1.74,0,2,,secondary amide: 3 of 192 not trans (1.6%) | 3 bond(s) more than 0.2 A from the force-field length
+defq,43,BQ17,*CCCCCC(=O)N*,eq2,FAIL,6,32,,,,,,0,,0,,,atactic,secondary amide 7/192 not trans,secondary amide 7/192,0,0,0.141,0,double_bonds,0,False,min,1,1.74,0,2,secondary amide: 7 of 192 not trans (3.6%),
+def2,16,BG16,*Oc1ccc(cc1)C(C)(C)c1ccc(cc1)OC(*)=O,build,PASS,6,18,,,,,,,,,,,atactic,carbonate 0/204 not Z; ester (chain end) 0/6 not Z,,216,0,0.039,0,double_bonds,0,False,min,1,2.81,0,9,,
+def2,16,BG16,*Oc1ccc(cc1)C(C)(C)c1ccc(cc1)OC(*)=O,eq1,PASS,6,18,,,,,,0,,0,,,atactic,carbonate 48/204 not Z; ester (chain end) 3/6 not Z,carbonate 48/204; ester (chain end) 3/6,216,0,0.22,0,double_bonds,0,False,min,1,2.81,0,9,,carbonate: 48 of 204 not Z (23.5%) | ester (chain end): 3 of 6 not Z (50.0%) | 3 bond(s) more than 0.2 A from the force-field length | 37 pyramidal sp2 carbon(s)
+def2,16,BG16,*Oc1ccc(cc1)C(C)(C)c1ccc(cc1)OC(*)=O,eq2,PASS,6,18,,,,,,0,,0,,,atactic,carbonate 49/204 not Z; ester (chain end) 2/6 not Z,carbonate 49/204; ester (chain end) 2/6,216,0,0.144,0,double_bonds,0,False,min,1,2.81,0,9,,carbonate: 49 of 204 not Z (24.0%) | ester (chain end): 2 of 6 not Z (33.3%) | 9 pyramidal sp2 carbon(s)
+"def3 (fix restrain, superseded)",3,BG03,*C/C(C)=C\C*,build,PASS,6,46,cis,276,276,0,0,,,,,,atactic,,,0,0,0.026,0,double_bonds,276,True,min,1,1.81,0,22,,
+"def3 (fix restrain, superseded)",3,BG03,*C/C(C)=C\C*,eq1,PASS,6,46,cis,276,276,0,0,0,,0,,,atactic,,,0,0,0.252,0,double_bonds,276,True,min,1,1.81,0,22,,2 bond(s) more than 0.2 A from the force-field length
+"def3 (fix restrain, superseded)",3,BG03,*C/C(C)=C\C*,eq2,PASS,6,46,cis,276,276,0,0,0,,0,,,atactic,,,0,0,0.111,0,double_bonds,276,True,min,1,1.81,0,22,,
+"def3 (fix restrain, superseded)",4,BG04,*C/C=C\C*,build,PASS,6,60,cis,360,360,0,0,,,,,,atactic,,,0,0,0.026,0,double_bonds,360,True,min,1,2.04,0,105,,
+"def3 (fix restrain, superseded)",4,BG04,*C/C=C\C*,eq1,PASS,6,60,cis,360,360,0,0,0,,0,,,atactic,,,0,0,0.228,0,double_bonds,360,True,min,1,2.04,0,105,,2 bond(s) more than 0.2 A from the force-field length
+"def3 (fix restrain, superseded)",4,BG04,*C/C=C\C*,eq2,PASS,6,60,cis,360,360,0,0,0,,0,,,atactic,,,0,0,0.125,0,double_bonds,360,True,min,1,2.04,0,105,,
+"def3 (fix restrain, superseded)",25,BG25,*C/C=C(/C)C*,build,PASS,6,46,cis,276,276,0,0,,,,,,atactic,,,0,0,0.024,0,double_bonds,276,True,min,1,1.92,0,2,,
+"def3 (fix restrain, superseded)",25,BG25,*C/C=C(/C)C*,eq1,PASS,6,46,cis,276,276,0,0,0,,0,,,atactic,,,0,0,0.241,0,double_bonds,276,True,min,1,1.92,0,2,,3 bond(s) more than 0.2 A from the force-field length
+"def3 (fix restrain, superseded)",25,BG25,*C/C=C(/C)C*,eq2,PASS,6,46,cis,276,276,0,0,0,,0,,,atactic,,,0,0,0.141,0,double_bonds,276,True,min,1,1.92,0,2,,
+"def3 (fix restrain, superseded)",26,BG26,*C/C=C(/[H])C*,build,PASS,6,60,cis,360,360,0,0,,,,,,atactic,,,0,0,0.028,0,double_bonds,360,True,min,1,1.71,0,4,,
+"def3 (fix restrain, superseded)",26,BG26,*C/C=C(/[H])C*,eq1,PASS,6,60,cis,360,360,0,0,0,,0,,,atactic,,,0,0,0.224,0,double_bonds,360,True,min,1,1.71,0,4,,3 bond(s) more than 0.2 A from the force-field length
+"def3 (fix restrain, superseded)",26,BG26,*C/C=C(/[H])C*,eq2,PASS,6,60,cis,360,360,0,0,0,,0,,,atactic,,,0,0,0.116,0,double_bonds,360,True,min,1,1.71,0,4,,
+"def3 (fix restrain, superseded)",55,BG29,*C/C=C/C*,build,PASS,6,60,trans,360,0,360,0,,,,,,atactic,,,0,0,0.02,0,double_bonds,360,True,min,1,2.25,0,127,,
+"def3 (fix restrain, superseded)",55,BG29,*C/C=C/C*,eq1,PASS,6,60,trans,360,0,360,0,0,,0,,,atactic,,,0,0,0.214,0,double_bonds,360,True,min,1,2.25,0,127,,2 bond(s) more than 0.2 A from the force-field length
+"def3 (fix restrain, superseded)",55,BG29,*C/C=C/C*,eq2,PASS,6,60,trans,360,0,360,0,0,,0,,,atactic,,,0,0,0.11,0,double_bonds,360,True,min,1,2.25,0,127,,
+"all3 (fix restrain, superseded)",3,BG03,*C/C(C)=C\C*,build,PASS,6,46,cis,276,276,0,0,,,,,,atactic,,,0,0,0.024,0,all,276,True,min,1,1.77,0,2,,
+"all3 (fix restrain, superseded)",4,BG04,*C/C=C\C*,build,PASS,6,60,cis,360,360,0,0,,,,,,atactic,,,0,0,0.026,0,all,360,True,min,1,1.73,0,120,,
+"all3 (fix restrain, superseded)",6,BG06,*CC(*)(C)C(=O)OC,build,PASS,6,40,,,,,,,234,,38,20,atactic,ester 0/240 not Z,,0,0,0.079,0,all,240,True,min,1,1.37,0,1,,
+"all3 (fix restrain, superseded)",7,BG07,*CC(*)(C)C(=O)OCC,build,PASS,6,33,,,,,,,192,,31,16,atactic,ester 0/198 not Z,,0,0,0.067,0,all,198,True,min,1,1.29,1,2,,
+"all3 (fix restrain, superseded)",8,BG08,*CC(*)C(=O)OCCCC,build,PASS,6,29,,,,,,,174,,28,15,atactic,ester 0/174 not Z,,0,0,0.049,0,all,174,True,min,2,1.29,0,7,,
+"all3 (fix restrain, superseded)",10,BG10,*CC(*)OC(C)=O,build,PASS,6,50,,,,,,,300,,49,24,atactic,ester 0/300 not Z,,0,0,0.04,0,all,300,True,min,1,1.11,0,2,,
+"all3 (fix restrain, superseded)",14,BG14,*OC(C)C(*)=O,build,PASS,6,67,,,,,,,402,,66,30,atactic,ester 0/396 not Z,,0,0,0.03,0,all,396,True,min,1,2.06,0,13,,
+"all3 (fix restrain, superseded)",15,BG15,*OCCOC(=O)c1ccc(cc1)C(*)=O,build,PASS,6,27,,,,,,,,,,,atactic,ester 0/318 not Z,,162,0,0.022,0,all,318,True,min,1,2.34,0,102,,
+"all3 (fix restrain, superseded)",17,BG17,*CCCCCC(=O)N*,build,PASS,6,32,,,,,,,,,,,atactic,secondary amide 0/192 not trans,,0,0,0.021,0,all,192,True,min,1,1.78,0,108,,
+"all3 (fix restrain, superseded)",22,BG22,*CC(*)C(=O)OC,build,PASS,6,50,,,,,,,300,,49,20,atactic,ester 0/300 not Z,,0,0,0.043,0,all,300,True,min,1,1.44,0,8,,
+"all3 (fix restrain, superseded)",25,BG25,*C/C=C(/C)C*,build,PASS,6,46,cis,276,276,0,0,,,,,,atactic,,,0,0,0.024,0,all,276,True,min,1,2.1,0,3,,
+"all3 (fix restrain, superseded)",26,BG26,*C/C=C(/[H])C*,build,PASS,6,60,cis,360,360,0,0,,,,,,atactic,,,0,0,0.029,0,all,360,True,min,1,1.75,0,34,,
+"all3 (fix restrain, superseded)",55,BG29,*C/C=C/C*,build,PASS,6,60,trans,360,0,360,0,,,,,,atactic,,,0,0,0.019,0,all,360,True,min,1,2.2,0,26,,
+"all3 (fix restrain, superseded)",56,BG30,*CC(*)(C)C(=O)OC,build,PASS,6,40,,,,,,,234,,38,7,0.2,ester 0/240 not Z,,0,0,0.091,0,all,240,True,min,1,1.09,2,2,,
+"defq3 (fix restrain, superseded)",29,BQ03,*C/C(C)=C\C*,build,PASS,6,46,cis,276,276,0,0,,,,,,atactic,,,0,0,0.03,0,double_bonds,276,True,min,1,1.8,0,1,,
+"defq3 (fix restrain, superseded)",29,BQ03,*C/C(C)=C\C*,eq1,PASS,6,46,cis,276,276,0,0,0,,0,,,atactic,,,0,0,0.248,0,double_bonds,276,True,min,1,1.8,0,1,,3 bond(s) more than 0.2 A from the force-field length
+"defq3 (fix restrain, superseded)",29,BQ03,*C/C(C)=C\C*,eq2,PASS,6,46,cis,276,276,0,0,0,,0,,,atactic,,,0,0,0.116,0,double_bonds,276,True,min,1,1.8,0,1,,
+"defq3 (fix restrain, superseded)",30,BQ04,*C/C=C\C*,build,PASS,6,60,cis,360,360,0,0,,,,,,atactic,,,0,0,0.025,0,double_bonds,360,True,min,1,1.73,0,18,,
+"defq3 (fix restrain, superseded)",30,BQ04,*C/C=C\C*,eq1,PASS,6,60,cis,360,360,0,0,0,,0,,,atactic,,,0,0,0.206,0,double_bonds,360,True,min,1,1.73,0,18,,1 bond(s) more than 0.2 A from the force-field length
+"defq3 (fix restrain, superseded)",30,BQ04,*C/C=C\C*,eq2,PASS,6,60,cis,360,360,0,0,0,,0,,,atactic,,,0,0,0.124,0,double_bonds,360,True,min,1,1.73,0,18,,
+def4,1,BG01,*CC(*)(C)C,build,PASS,6,50,,,,,,,,,,,atactic,,,0,0,0.067,0,double_bonds,0,False,min,1,1.03,0,8,,
+def4,1,BG01,*CC(*)(C)C,eq1,PASS,6,50,,,,,,0,,0,,,atactic,,,0,0,0.318,0,double_bonds,0,False,min,1,1.03,0,8,,1 bond(s) more than 0.3 A from the force-field length (hot cell: fails above 0.6 A)
+def4,1,BG01,*CC(*)(C)C,eq2,PASS,6,50,,,,,,0,,0,,,atactic,,,0,0,0.173,0,double_bonds,0,False,min,1,1.03,0,8,,
+def4,3,BG03,*C/C(C)=C\C*,build,PASS,6,46,cis,276,276,0,0,,,,,,atactic,,,0,0,0.031,0,double_bonds,276,True,min,1,1.93,0,3,,
+def4,3,BG03,*C/C(C)=C\C*,eq1,PASS,6,46,cis,276,276,0,0,0,,0,,,atactic,,,0,0,0.218,0,double_bonds,276,True,min,1,1.93,0,3,,1 bond(s) more than 0.2 A from the force-field length
+def4,4,BG04,*C/C=C\C*,build,PASS,6,60,cis,360,360,0,0,,,,,,atactic,,,0,0,0.026,0,double_bonds,360,True,min,1,1.74,0,1,,
+def4,4,BG04,*C/C=C\C*,eq1,PASS,6,60,cis,360,360,0,0,0,,0,,,atactic,,,0,0,0.204,0,double_bonds,360,True,min,1,1.74,0,1,,1 bond(s) more than 0.2 A from the force-field length
+def4,5,BG05,*CC(*)c1ccccc1,build,PASS,6,38,,,,,,,228,,37,17,atactic,,,228,0,0.034,0,double_bonds,0,False,min,1,1.4,0,4,,
+def4,5,BG05,*CC(*)c1ccccc1,eq1,PASS,6,38,,,,,,0,228,0,37,17,atactic,,,228,0,0.231,0,double_bonds,0,False,min,1,1.4,0,4,,3 bond(s) more than 0.2 A from the force-field length | 1 pyramidal sp2 carbon(s)
+def4,5,BG05,*CC(*)c1ccccc1,eq2,PASS,6,38,,,,,,0,228,0,37,17,atactic,,,228,0,0.131,0,double_bonds,0,False,min,1,1.4,0,4,,
+def4,25,BG25,*C/C=C(/C)C*,build,PASS,6,46,cis,276,276,0,0,,,,,,atactic,,,0,0,0.032,0,double_bonds,276,True,min,1,2.23,0,2,,
+def4,25,BG25,*C/C=C(/C)C*,eq1,PASS,6,46,cis,276,276,0,0,0,,0,,,atactic,,,0,0,0.237,0,double_bonds,276,True,min,1,2.23,0,2,,4 bond(s) more than 0.2 A from the force-field length
+def4,26,BG26,*C/C=C(/[H])C*,build,PASS,6,60,cis,360,360,0,0,,,,,,atactic,,,0,0,0.024,0,double_bonds,360,True,min,1,2.03,0,101,,
+def4,26,BG26,*C/C=C(/[H])C*,eq1,PASS,6,60,cis,360,360,0,0,0,,0,,,atactic,,,0,0,0.21,0,double_bonds,360,True,min,1,2.03,0,101,,3 bond(s) more than 0.2 A from the force-field length
+def4,55,BG29,*C/C=C/C*,build,PASS,6,60,trans,360,0,360,0,,,,,,atactic,,,0,0,0.019,0,double_bonds,360,True,min,1,2.25,0,101,,
+def4,55,BG29,*C/C=C/C*,eq1,PASS,6,60,trans,360,0,360,0,0,,0,,,atactic,,,0,0,0.291,0,double_bonds,360,True,min,1,2.25,0,101,,1 bond(s) more than 0.2 A from the force-field length
+all4,3,BG03,*C/C(C)=C\C*,build,PASS,6,46,cis,276,276,0,0,,,,,,atactic,,,0,0,0.034,0,all,276,True,min,1,1.76,0,3,,
+all4,3,BG03,*C/C(C)=C\C*,eq1,PASS,6,46,cis,276,276,0,0,0,,0,,,atactic,,,0,0,0.245,0,all,276,True,min,1,1.76,0,3,,3 bond(s) more than 0.2 A from the force-field length
+all4,4,BG04,*C/C=C\C*,build,PASS,6,60,cis,360,360,0,0,,,,,,atactic,,,0,0,0.026,0,all,360,True,min,1,1.71,0,175,,
+all4,4,BG04,*C/C=C\C*,eq1,PASS,6,60,cis,360,360,0,0,0,,0,,,atactic,,,0,0,0.207,0,all,360,True,min,1,1.71,0,175,,2 bond(s) more than 0.2 A from the force-field length
+all4,6,BG06,*CC(*)(C)C(=O)OC,build,PASS,6,40,,,,,,,234,,38,18,atactic,ester 0/240 not Z,,0,0,0.077,0,all,240,True,min,2,1.0,1,4,,
+all4,6,BG06,*CC(*)(C)C(=O)OC,eq1,PASS,6,40,,,,,,0,234,0,38,18,atactic,ester 0/240 not Z,ester 0/240,0,0,0.28,0,all,240,True,min,2,1.0,1,4,,14 bond(s) more than 0.2 A from the force-field length
+all4,7,BG07,*CC(*)(C)C(=O)OCC,build,PASS,6,33,,,,,,,192,,31,16,atactic,ester 0/198 not Z,,0,0,0.084,0,all,198,True,min,1,1.2,1,1,,
+all4,7,BG07,*CC(*)(C)C(=O)OCC,eq1,PASS,6,33,,,,,,0,192,0,31,16,atactic,ester 0/198 not Z,ester 0/198,0,0,0.299,0,all,198,True,min,1,1.2,1,1,,12 bond(s) more than 0.2 A from the force-field length
+all4,8,BG08,*CC(*)C(=O)OCCCC,build,PASS,6,29,,,,,,,174,,28,11,atactic,ester 0/174 not Z,,0,0,0.049,0,all,174,True,min,1,1.39,0,2,,
+all4,8,BG08,*CC(*)C(=O)OCCCC,eq1,PASS,6,29,,,,,,0,174,0,28,11,atactic,ester 0/174 not Z,ester 0/174,0,0,0.233,0,all,174,True,min,1,1.39,0,2,,3 bond(s) more than 0.2 A from the force-field length
+all4,10,BG10,*CC(*)OC(C)=O,build,PASS,6,50,,,,,,,300,,49,22,atactic,ester 0/300 not Z,,0,0,0.035,0,all,300,True,min,1,1.55,0,2,,
+all4,10,BG10,*CC(*)OC(C)=O,eq1,PASS,6,50,,,,,,0,300,0,49,22,atactic,ester 0/300 not Z,ester 0/300,0,0,0.204,0,all,300,True,min,1,1.55,0,2,,1 bond(s) more than 0.2 A from the force-field length
+all4,14,BG14,*OC(C)C(*)=O,build,PASS,6,67,,,,,,,402,,66,34,atactic,ester 0/396 not Z,,0,0,0.029,0,all,396,True,min,2,1.83,0,10,,
+all4,14,BG14,*OC(C)C(*)=O,eq1,PASS,6,67,,,,,,0,402,0,66,34,atactic,ester 0/396 not Z,ester 0/396,0,0,0.219,0,all,396,True,min,2,1.83,0,10,,2 bond(s) more than 0.2 A from the force-field length
+all4,15,BG15,*OCCOC(=O)c1ccc(cc1)C(*)=O,build,PASS,6,27,,,,,,,,,,,atactic,ester 0/318 not Z,,162,0,0.022,0,all,318,True,min,1,2.33,0,36,,
+all4,15,BG15,*OCCOC(=O)c1ccc(cc1)C(*)=O,eq1,PASS,6,27,,,,,,0,,0,,,atactic,ester 0/318 not Z,ester 0/318,162,0,0.211,0,all,318,True,min,1,2.33,0,36,,1 bond(s) more than 0.2 A from the force-field length
+all4,17,BG17,*CCCCCC(=O)N*,build,PASS,6,32,,,,,,,,,,,atactic,secondary amide 0/192 not trans,,0,0,0.02,0,all,192,True,min,1,1.74,0,125,,
+all4,17,BG17,*CCCCCC(=O)N*,eq1,PASS,6,32,,,,,,0,,0,,,atactic,secondary amide 0/192 not trans,secondary amide 0/192,0,0,0.226,0,all,192,True,min,1,1.74,0,125,,2 bond(s) more than 0.2 A from the force-field length
+all4,22,BG22,*CC(*)C(=O)OC,build,PASS,6,50,,,,,,,300,,49,31,atactic,ester 0/300 not Z,,0,0,0.041,0,all,300,True,min,1,1.7,0,1,,
+all4,22,BG22,*CC(*)C(=O)OC,eq1,PASS,6,50,,,,,,0,300,0,49,31,atactic,ester 0/300 not Z,ester 0/300,0,0,0.239,0,all,300,True,min,1,1.7,0,1,,7 bond(s) more than 0.2 A from the force-field length
+all4,25,BG25,*C/C=C(/C)C*,build,PASS,6,46,cis,276,276,0,0,,,,,,atactic,,,0,0,0.025,0,all,276,True,min,1,1.79,0,1,,
+all4,25,BG25,*C/C=C(/C)C*,eq1,PASS,6,46,cis,276,276,0,0,0,,0,,,atactic,,,0,0,0.257,0,all,276,True,min,1,1.79,0,1,,6 bond(s) more than 0.2 A from the force-field length
+all4,26,BG26,*C/C=C(/[H])C*,build,PASS,6,60,cis,360,360,0,0,,,,,,atactic,,,0,0,0.025,0,all,360,True,min,1,2.04,0,109,,
+all4,26,BG26,*C/C=C(/[H])C*,eq1,PASS,6,60,cis,360,360,0,0,0,,0,,,atactic,,,0,0,0.234,0,all,360,True,min,1,2.04,0,109,,4 bond(s) more than 0.2 A from the force-field length
+all4,55,BG29,*C/C=C/C*,build,PASS,6,60,trans,360,0,360,0,,,,,,atactic,,,0,0,0.021,0,all,360,True,min,1,2.16,0,6,,
+all4,55,BG29,*C/C=C/C*,eq1,PASS,6,60,trans,360,0,360,0,0,,0,,,atactic,,,0,0,0.207,0,all,360,True,min,1,2.16,0,6,,1 bond(s) more than 0.2 A from the force-field length | 1 pyramidal sp2 carbon(s)
+all4,56,BG30,*CC(*)(C)C(=O)OC,build,PASS,6,40,,,,,,,234,,38,9,0.2,ester 0/240 not Z,,0,0,0.073,0,all,240,True,min,1,1.1,0,3,,
+all4,56,BG30,*CC(*)(C)C(=O)OC,eq1,PASS,6,40,,,,,,0,234,0,38,9,0.2,ester 0/240 not Z,ester 0/240,0,0,0.27,0,all,240,True,min,1,1.1,0,3,,10 bond(s) more than 0.2 A from the force-field length
+defq4,29,BQ03,*C/C(C)=C\C*,build,PASS,6,46,cis,276,276,0,0,,,,,,atactic,,,0,0,0.031,0,double_bonds,276,True,min,1,1.71,0,40,,
+defq4,29,BQ03,*C/C(C)=C\C*,eq1,PASS,6,46,cis,276,276,0,0,0,,0,,,atactic,,,0,0,0.204,0,double_bonds,276,True,min,1,1.71,0,40,,1 bond(s) more than 0.2 A from the force-field length
+defq4,30,BQ04,*C/C=C\C*,build,PASS,6,60,cis,360,360,0,0,,,,,,atactic,,,0,0,0.022,0,double_bonds,360,True,min,1,1.95,0,26,,
+defq4,30,BQ04,*C/C=C\C*,eq1,PASS,6,60,cis,360,360,0,0,0,,0,,,atactic,,,0,0,0.22,0,double_bonds,360,True,min,1,1.95,0,26,,6 bond(s) more than 0.2 A from the force-field length

@@ -1,6 +1,6 @@
 # Verification record: structure control (builder, restraints, standing check)
 
-Date: December 6, 2026. Branch `adept2-structure-control`. Machines: Mac (tests without LAMMPS) and
+Dates: December 6 to 7 and December 22 to 23, 2026. Branch `adept2-structure-control`. Machines: Mac (tests without LAMMPS) and
 OSPool through ap40, container `adept-v4.sqsh` (builds and equilibrations). Raw output:
 [structure_control_2026-12-06/](structure_control_2026-12-06/).
 
@@ -166,7 +166,7 @@ OSPool container (`test_output_*.txt` in the output folder).
 | Test file | Checks | What has a known answer |
 |---|---|---|
 | `tests/test_check_structure.py` | 109 | hand-typed cis and trans 2-butene, (R)- and (S)-2-fluorobutane, a zigzag vinyl chain with chosen sides, a ring with a bond through it; RDKit-built oligomers with stereochemistry chosen unit by unit |
-| `tests/test_apg_stereo.py` | 69 | chains grown by the control with a stand-in for pysimm (the placement is the same code); the independent checker must find the planned double bonds, dyads, trans amides and Z esters, with no contact and no threaded ring; open linking atoms turned inside out on purpose must be turned back; the restraint file must name the right atoms with the right one of its two dihedral types, the check file must have the stop limit, the guard and remove files must stop on a structure without the restraint types; packing must reject cells in contact |
+| `tests/test_apg_stereo.py` | 72 | chains grown by the control with a stand-in for pysimm (the placement is the same code); the independent checker must find the planned double bonds, dyads, trans amides and Z esters, with no contact and no threaded ring; open linking atoms turned inside out on purpose must be turned back; the restraint file must name the right atoms with the right one of its two dihedral types, the check file must have the stop limit, the guard and remove files must stop on a structure without the restraint types; packing must reject cells in contact; every LAMMPS input removes the restraints after `kspace_style` is set (section 5.6) |
 | `tests/test_structure_step.py` | 30 | a small pipeline folder with a built cell that is right and "equilibrated" cells with one double bond turned, one stereocenter inverted, one amide turned cis (passes at eq1, fails at eq2), one carbonate torsion turned E (passes; fails with a limit), one bond 0.40 A from its length (passes at eq1, fails at eq2), or a bond through a ring: exit codes, result files, stored outcome, the shell hook under `set -e` |
 
 The builder and the checker share only the reading of the SMILES (which atom is which); the
@@ -384,13 +384,155 @@ Production runs with the new terms, at the checkpoint after the ramp (1000 K, st
 
 All 21 cells are inside the range of the 50 unrestrained cells of the earlier table (1.04 to 1.23).
 
+### 5.6 The restraint removal stopped the resumable eq2 input
+
+All 21 restrained cells of the runs with the new terms (`def4`, `all4`, `defq4`, section 7) finished
+eq1 and the cooling ramp of eq2 and then stopped at the start of the 300 K hold (step 5,000,000),
+three times each, with
+
+```
+System init for delete_bonds ...
+ERROR: Pair style requires a KSpace style (src/KSPACE/pair_lj_cut_coul_long.cpp:673)
+Last input line: delete_bonds all dihedral ${structT0}*${structT1} remove
+```
+
+`lammps_eq2_resume.in` included the remove file right after `read_restart` and before
+`kspace_style`. `delete_bonds` initializes the system, and a restart file restores the pair style
+(`lj/cut/coul/long`) but not the kspace style. `lammps_eq2.in` (one LAMMPS run for all of eq2) sets
+`kspace_style` first and was not affected; OSPool uses the resumable input. The LAMMPS test of
+section 5.5 (`run_real2.sh`) did not catch it: it removed the terms in an eq1-style session, whose
+pair style needs no kspace style, and not through the production eq2 input. The seven cells without
+restraints in the same runs finished eq2, since their remove file is empty.
+
+Fix (commit 057d64a): the remove file is included after `kspace_style`. Tested with the production
+input on the end-of-ramp restart files of seven of the stopped cells (`eq2_remove.sh`,
+`eq2_remove_test.txt`; four processors, 1000 steps of the hold, then a second start from the restart
+just written):
+
+| Cell | Restraint dihedrals | Dihedrals before and after the removal | Second start |
+|---|---|---|---|
+| cis-PI (`def4`) | 276 | 8886, 8610 | 8610, runs |
+| cis-PBD (`def4`) | 360 | 9414, 9054 | 9054, runs |
+| trans-PBD (`def4`) | 360 | 9414, 9054 | 9054, runs |
+| PA6 (`all4`) | 192 | 10230, 10038 | 10038, runs |
+| PVAc (`all4`) | 300 | 9054, 8754 | 8754, runs |
+| PLA (`all4`) | 396 | 8478, 8082 | 8082, runs |
+| cis-PBD, RESP (`defq4`) | 360 | 9414, 9054 | 9054, runs |
+
+`tests/test_apg_stereo.py` now also checks that every LAMMPS input includes the remove file after a
+`kspace_style` line (72 checks). The 21 cells were resubmitted with the fixed input; the pipeline
+resumed each from its end-of-ramp restart (section 7).
+
 ## 6. Anneal at 1000 K with and without restraints
 
-Runs in progress on OSPool (December 6, 2026); this section is filled in when they finish.
+Does the anneal change a structure that starts right? Every cell here was built with the structure
+control and passes the build check. eq1 heats from 100 to 1000 K in 1 ns and stays at 1000 K for
+1.05 ns; eq2 cools from 1000 to 300 K in 5 ns and holds 300 K for 8 ns. "Unrestrained" is the run
+with `ADEPT_STRUCTURE_RESTRAIN=off` (`off`) and the cells of the default-setting runs whose polymer
+has no restrained group (`def`, `def2`, `defq`, and PIB and PS of `def4`). "Restrained" is the runs
+with the new terms only (`def4`, `all4`, `defq4`); runs made with `fix restrain` are left out
+(section 5.5). Numbers: `structure_control_summary.csv`, `structure_control_tables.md`,
+`anneal_numbers.txt` in the output folder.
+
+**Double bonds** (cis or trans, compared with the built cell):
+
+| Polymer | Setting | Built | After eq1 | After eq2 |
+|---|---|---|---|---|
+| cis-PI | unrestrained | 276 cis | 275 cis, 1 trans | 275 cis, 1 trans (check fails) |
+| cis-PI, second spelling | unrestrained | 276 cis | 276 cis | 276 cis |
+| cis-PBD | unrestrained | 360 cis | 360 cis | 360 cis |
+| cis-PBD, second spelling | unrestrained | 360 cis | 360 cis | 360 cis |
+| trans-PBD | unrestrained | 360 trans | 360 trans | 360 trans |
+| the same five | restrained, default setting (`def4`) | 1632 | 1632 of 1632 unchanged | hold resumed December 22, not finished |
+| the same five | restrained, `all` (`all4`) | 1632 | 1632 of 1632 unchanged | hold resumed December 22, not finished |
+| cis-PI and cis-PBD, RESP | restrained, default setting (`defq4`) | 636 | 636 of 636 unchanged | hold resumed December 22, not finished |
+
+Without restraints 1 of 1632 double bonds changed, in eq1, and stayed changed. So the anneal does
+isomerize double bonds, rarely (one of five cells here). With restraints 0 of 3900 changed in eq1.
+
+**Stereocenters.** None inverted in any cell, restrained or not: 0 of 11,382 centers in 37 cells
+after eq1 and 0 of 9,546 in 30 cells after eq2. No restraint is needed for them.
+
+**Secondary amides (PA6, 192 per cell):**
+
+| Charges | Setting | Built | After eq1 (1000 K) | After eq2 (300 K) |
+|---|---|---|---|---|
+| Gasteiger | unrestrained (`off`) | 0 cis | 1 cis | 1 cis (0.5%, passes) |
+| Gasteiger | unrestrained (`def`) | 0 cis | 1 cis | 0 cis |
+| RESP | unrestrained (`defq`) | 0 cis | 3 cis | 7 cis (3.6%, **check fails**; limit 2%) |
+| Gasteiger | restrained, `all` (`all4`) | 0 cis | 0 cis | hold resumed December 22, not finished |
+
+The anneal turns amides cis and they do not all turn back on cooling; eq2 starts at 1000 K again,
+which is why the RESP cell has more cis amides after eq2 than after eq1. With the default setting a
+polyamide cell can therefore end with more cis amides than the 2% limit. The amide restraint of
+`all` prevents it in eq1.
+
+**Esters:**
+
+| Setting | Cells | Not Z after eq1 (1000 K) | Not Z after eq2 (300 K) |
+|---|---|---|---|
+| unrestrained | 17 (PMMA, PEMA, PnBA, PVAc, PLA, PET, PMA; 4728 esters) | 89 (1.9%); 0 to 7.0% per cell (PVAc 21 and 13 of 300) | 0 of 4728 |
+| restrained, `all` (`all4`) | 8 (2166 esters) | 0 of 2166 | hold resumed December 22, not finished |
+
+Esters open at 1000 K and all return to Z on cooling, so an ester restraint changes the path and not
+the equilibrated cell.
+
+**Carbonates (PC, 204 torsions per cell, never restrained):** 48 to 63 not Z after eq1 (24 to 31%)
+and 49 and 52 after eq2 (24 and 25%) in the two cells that finished eq2. This is the population of
+the force field (section 5.3).
+
+**Rings and bonds.** No bond passes through a ring in any cell with rings (19 after eq1, 17 after
+eq2).
+The largest distance of a bond from its force-field length is 0.32 A after eq1 (one PIB cell;
+reported, section 5.4) and 0.20 A after eq2 (limit 0.30 A). No cell has a contact below 0.9 A.
 
 ## 7. Final round with the standing check
 
-Runs in progress on OSPool (December 6, 2026); this section is filled in when they finish.
+Full pipeline runs on OSPool (build, eq1, eq2, with `structure_gate` after each), 600 atoms per
+chain, six chains, 16 processors. The standing check ran inside the jobs of every run but `off`; the
+table is the check repeated on the collected structures with the final code (`collect_all.sh`).
+
+| Run | Code | Setting | Cells built / pass | eq1 cells / pass | eq2 cells / pass |
+|---|---|---|---|---|---|
+| `off` | growth with dynamics, before the standing check existed | no restraints | 28 / 28 | 27 / 26 | 26 / 25 |
+| `def` | 9725c8a | default; cells without restrained groups | 25 / 25 | 24 / 24 | 23 / 23 |
+| `def2` | cd50b87 (final carbonate rule) | default; PC | 1 / 1 | 1 / 1 | 1 / 1 |
+| `defq` | 9725c8a | default, RESP; PS, PLA, PA6 | 3 / 3 | 3 / 3 | 3 / 2 |
+| `def4` | afde0ff, hold with 057d64a | default; five double-bond cells, PIB, PS | 7 / 7 | 7 / 7 | 2 / 2 (PIB, PS); five holds resumed |
+| `all4` | afde0ff, hold with 057d64a | `all`; five double-bond cells, eight ester cells, PA6 | 14 / 14 | 14 / 14 | 14 holds resumed |
+| `defq4` | afde0ff, hold with 057d64a | default, RESP; cis-PI, cis-PBD | 2 / 2 | 2 / 2 | 2 holds resumed |
+
+**The two cis polymers.** Built 100% cis and 100% cis after eq1 in every run with the new terms (cis-PI 276 of 276, cis-PBD 360 of 360; two SMILES spellings each, Gasteiger charges in `def4` and `all4`, RESP in `defq4`). The cells after eq2 are not in yet: the 300 K hold was resumed on December 22 (section 5.6) and this paragraph is completed when it ends.
+
+**The other 19 polymers of the test bed** (default setting, Gasteiger charges; no restrained group,
+so the restraint mechanism does not touch them):
+
+| Result | Polymers |
+|---|---|
+| Build, eq1 and eq2 pass (18) | PIB, aPP, PS, PMMA, PEMA, PnBA, PVC, PVAc, PCTFE, PPOX, PPE, PLA, PET, PA6, PSF, PEI, PE (`def`); PC (`def2`) |
+| Build passes, no equilibrated cell (1) | PDMS: LAMMPS cannot read the cell (below) |
+
+Also passing all three stages in `def`: PMA, PES, PEO, isotactic PP, syndiotactic PS, PMMA with meso
+probability 0.2. With RESP charges (`defq`): PS and PLA pass all three stages; PA6 fails after eq2.
+
+**Every failed check and every run that ended early:**
+
+| Run, cell | What happened | Reading |
+|---|---|---|
+| `off`, cis-PI | fails after eq1 and eq2: 1 of 276 double bonds trans | the unrestrained anneal isomerized it (section 6); the check caught it |
+| `defq`, PA6 (RESP) | fails after eq2: 7 of 192 amides cis (3.6%) | a real result of the default setting: amides are not restrained in it (section 6) |
+| `off`, PCTFE and PEI | no cell: the chain differed from the plan (PCTFE), a bond through a ring (PEI) | built with growth dynamics, before the fix of section 5.1; both build and pass all stages in `def` |
+| `off` and `def`, PDMS | eq1 stops in `read_data`: "Expected integer parameter instead of '0.111111'" | the Dreiding fallback cell has dihedral coefficients that `dihedral_style fourier` cannot read; not from this work, and not fixed here |
+| `off`, PE | eq1 passes; the job was held by OSPool in eq2 after 40 hours (59.7 hours on one node) | a stalled or slow node (my reading; the log of a held job is not returned); PE finished and passed in `def` |
+| `def`, PC | stopped after eq1 by the first form of the carbonate rule | section 5.3; rerun as `def2`, passes |
+| `def`, cis-PI and cis-PBD; `def3`, `all3`, `defq3` | made with `fix restrain` | sections 5.2 and 5.5; not used |
+| `def4`, `all4`, `defq4`, the 21 restrained cells | stopped at the start of the eq2 hold | section 5.6; resumed December 22 with the fixed input; not finished when this was written |
+
+One oddity that does not change a verdict: for the RESP PA6 cell the data file after eq2 is at step
+13,000,000, but the eq2 log, the density file and the progress file in the output end at step
+10,000,000. The job was evicted twice near its end. My reading is that the checkpoint of step
+10,000,000 was restored over the newer files of the finished run (the seed step copies only files
+that are missing); this is checkpoint handling of the pipeline, not of the structure control.
 
 ## 8. Limitations
 
@@ -430,3 +572,21 @@ Runs in progress on OSPool (December 6, 2026); this section is filled in when th
   rings and the sanity limits are checked, and the result says PARTIAL.
 - **Build-time contacts.** A unit is sometimes placed with a contact between 0.8 and 1.7 A when no
   clear place exists; the minimization that follows removes it, and the finished chain is checked.
+
+## 9. Test log
+
+| Date | What | Code | Machine | Raw output |
+|---|---|---|---|---|
+| December 6 | builds of 30 Gasteiger and 5 RESP cells, with growth dynamics and with minimization only | 81e4d01 to 9725c8a | OSPool, container `adept-v4.sqsh` | `structure_control_tables.md` (Builds) |
+| December 6 | angle convention of `fix restrain dihedral` | d6db752 | ap40, container | `lammps_restraint_convention/` |
+| December 6 to 7 | `fix restrain` in parallel: four-atom forces, energy drift, hot bonds, chain temperatures | a8fe67e | ap40 and OSPool, container | `lammps_restrain_parallel/` (`par.sh`, `fd.py`, `nve.*`, `diag2.*`, `chainT_1070000.csv`) |
+| December 7 | restraints as dihedral terms: four atoms, eight built cells, heating ramp of PVAc and PLA | afde0ff | ap40 and OSPool, container | `topo.sh`, `run_real2.sh`, `diag3b.*` in the same folder |
+| December 6 to 8 | full runs `off`, `def`, `def2`, `defq` (unrestrained cells) | growth with dynamics; 9725c8a; cd50b87 | OSPool, clusters 16248459, 16248474, 16248520, 16248475 | `structure_control_summary.csv`, `structure_control_tables.md`, `anneal_numbers.txt` |
+| December 7 to 8 | full runs `def4`, `all4`, `defq4` with the new terms, to the end of the eq2 ramp | afde0ff | OSPool, clusters 16248823, 16248824, 16248825 | the same files; `early4.csv`, `chainT4_1070000.csv` |
+| December 22 | results collected (the work was interrupted from December 7 to 22); removal defect found and fixed | 057d64a | ap40, container | `eq2_remove.sh`, `eq2_remove_test.txt` |
+| December 22 to 23 | 300 K hold of the 21 restrained cells, resumed from the end-of-ramp restart | afde0ff with `lammps_eq2_resume.in` of 057d64a | OSPool, clusters 16279165, 16279166, 16279167 | to be added when the runs end |
+| December 22 | all seven test files | 057d64a | Mac (Python 3, no LAMMPS) and OSPool container (Python 3.10.20, RDKit 2026.03.5, NumPy 2.2.6) | `test_output_mac_*.txt`, `test_output_container_*.txt` |
+
+The collection scripts are in `collection_scripts/` (`collect_all.sh` copies the structures of every
+run and repeats the check; `structure_tables.py` and `anneal_numbers.py` make the tables). The run
+folders are on ap40 under `~/ADEPT2_an`, `~/ADEPT2_fin`, `~/ADEPT2_fin2`, `~/ADEPT2_fin4`.
