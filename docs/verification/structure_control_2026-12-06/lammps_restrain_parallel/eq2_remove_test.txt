@@ -1,0 +1,14 @@
+def4 BG03 (276 restraint dihedrals) pass 1: exit 0; step 5001000; 8886 dihedrals;8610 total dihedrals, 8610 turned on, 0 turned off;
+def4 BG03 (276 restraint dihedrals) pass 2: exit 0; step 5002000; 8610 dihedrals;8610 total dihedrals, 8610 turned on, 0 turned off;
+def4 BG04 (360 restraint dihedrals) pass 1: exit 0; step 5001000; 9414 dihedrals;9054 total dihedrals, 9054 turned on, 0 turned off;
+def4 BG04 (360 restraint dihedrals) pass 2: exit 0; step 5002000; 9054 dihedrals;9054 total dihedrals, 9054 turned on, 0 turned off;
+def4 BG29 (360 restraint dihedrals) pass 1: exit 0; step 5001000; 9414 dihedrals;9054 total dihedrals, 9054 turned on, 0 turned off;
+def4 BG29 (360 restraint dihedrals) pass 2: exit 0; step 5002000; 9054 dihedrals;9054 total dihedrals, 9054 turned on, 0 turned off;
+all4 BG17 (192 restraint dihedrals) pass 1: exit 0; step 5001000; 10230 dihedrals;10038 total dihedrals, 10038 turned on, 0 turned off;
+all4 BG17 (192 restraint dihedrals) pass 2: exit 0; step 5002000; 10038 dihedrals;10038 total dihedrals, 10038 turned on, 0 turned off;
+all4 BG10 (300 restraint dihedrals) pass 1: exit 0; step 5001000; 9054 dihedrals;8754 total dihedrals, 8754 turned on, 0 turned off;
+all4 BG10 (300 restraint dihedrals) pass 2: exit 0; step 5002000; 8754 dihedrals;8754 total dihedrals, 8754 turned on, 0 turned off;
+all4 BG14 (396 restraint dihedrals) pass 1: exit 0; step 5001000; 8478 dihedrals;8082 total dihedrals, 8082 turned on, 0 turned off;
+all4 BG14 (396 restraint dihedrals) pass 2: exit 0; step 5002000; 8082 dihedrals;8082 total dihedrals, 8082 turned on, 0 turned off;
+defq4 BQ04 (360 restraint dihedrals) pass 1: exit 0; step 5001000; 9414 dihedrals;9054 total dihedrals, 9054 turned on, 0 turned off;
+defq4 BQ04 (360 restraint dihedrals) pass 2: exit 0; step 5002000; 9054 dihedrals;9054 total dihedrals, 9054 turned on, 0 turned off;

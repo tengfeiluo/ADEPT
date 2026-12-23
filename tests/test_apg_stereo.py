@@ -347,6 +347,23 @@ def test_pack():
     AS.CURRENT = None
 
 
+def test_input_order():
+    """The remove file calls delete_bonds, which initializes the system. A structure read from a restart file has
+    the pair style (lj/cut/coul/long) but no kspace style, so in every LAMMPS input the remove file has to be
+    included after a kspace_style line (found in OSPool runs: 'Pair style requires a KSpace style')."""
+    found = 0
+    for f in sorted((ROOT / "2.Simulations").glob("*.in")) + sorted((ROOT / "2.Simulations").glob("*.inc")):
+        lines = [ln.split("#")[0] for ln in f.read_text().splitlines()]
+        for n, ln in enumerate(lines):
+            if "${restr}.remove" not in ln:
+                continue
+            found += 1
+            before = [x.split() for x in lines[:n] if x.strip().startswith("kspace_style")]
+            check(f"{f.name}: the restraints are removed after kspace_style is set",
+                  bool(before) and before[-1][1] != "none", f"line {n + 1}")
+    check("the restraint removal is in both eq2 inputs", found == 2, f"{found} places")
+
+
 def main():
     with tempfile.TemporaryDirectory() as tmp:
         T.TMP = tmp
@@ -357,6 +374,7 @@ def main():
         test_no_overlap_and_rings()
         test_restraints()
         test_pack()
+        test_input_order()
     print(f"\n{len(FAILS)} failed" if FAILS else "\nall checks passed")
     return 1 if FAILS else 0
 

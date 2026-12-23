@@ -12,10 +12,12 @@ log             ${name}_eq2.log append
 if "${resume} == 0" then "include ${incdir}/eq2_fresh_read.inc" else "read_restart ${rstfile}"
 if "${restrain} > 1" then "print 'ERROR: the structure restraint file ${restr} is in the old fix restrain form; build the cell again'" "quit 1"
 if "${restrain} == 1 && ${phase} == 1" then "include ${restr}.guard"
-if "${restrain} == 1 && ${phase} == 2" then "include ${restr}.remove"
 neighbor        3.0 bin
 neigh_modify    delay 0 every 1 check yes
 kspace_style    pppm 1e-4
+# The removal (delete_bonds) initializes the system, so it has to come after kspace_style: a restart file
+# restores the pair style but not the kspace style ("Pair style requires a KSpace style" otherwise).
+if "${restrain} == 1 && ${phase} == 2" then "include ${restr}.remove"
 thermo          1000
 thermo_style    custom step temp press etotal ke pe ebond eangle edihed eimp evdwl ecoul elong vol density lx ly lz
 thermo_modify   flush yes
