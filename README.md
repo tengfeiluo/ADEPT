@@ -183,6 +183,9 @@ Environment variables (set in the submit `environment = "..."` string):
 | `DO_RESULT_BACKFILL` | `1` rewrites the ADEPT2 result files of the structure step from the saved NPT record even when they are usable (default `0`). `bash Files/backfill_results.sh [--force] POLYMER_DATA_DIR [PID ...]` does the same on the access point, without a job. |
 | `ADEPT_META_MISMATCH` | `stop` (default) or `keep`. What a restart does when its settings differ from the structure that is already built: stop with exit status 3, or continue with the as-built values (see [ADEPT2 framework](#adept2-framework-in-progress)). |
 | `ADEPT_CHARGES_FROM` | Folder (or file) with RESP/ESP charges fitted once per polymer; the replicas read them instead of running their own fit (see [Shared QM charges](#shared-qm-charges-for-the-replicas-of-one-polymer)). Not set: every build fits its own charges, as before. |
+| `ADEPT_FIT_CKPT_SEC` | Seconds of RESP/ESP fit time after which the build saves its geometry and exits 85 for an HTCondor checkpoint (default `14400`; only with `ADEPT_CHECKPOINT_MODE=exit85`). See [Checkpoint and restart of the charge fit](#checkpoint-and-restart-of-the-charge-fit). |
+| `ADEPT_FIT_MAX_STEPS` | Geometry-optimization steps of the charge fit over all stages and restarts (default `400`). |
+| `ADEPT_FIT_RESTART` | `0` ignores a saved geometry of the charge fit and starts from the built conformer (default `1`). |
 | `ADEPT_CHECKPOINT_MODE` | `exit85` enables self-checkpoint barriers |
 | `ADEPT_CKPT_BUDGET_SEC` | `0` = checkpoint after every completed step |
 | `ADEPT_TC_TOTAL_STEPS` | TC production length (default `20000000`) |
@@ -196,6 +199,7 @@ Environment variables (set in the submit `environment = "..."` string):
 
 - **Main pipeline:** after each finished stage, the job exits **85**; HTCondor stores `POLYMER_DATA` and requeues. Resume uses `step_done_*` markers (result CSVs / success files).
 - **Exit status 3 is not a checkpoint.** A restart whose settings differ from the structure that is already built stops with exit status 3 (see [Run settings and the frozen run identity](#run-settings-and-the-frozen-run-identity)). HTCondor does not requeue it: the job leaves the queue as a finished job and the reason is only in `Log_Files/full.<task>.out`.
+- **Charge fit (RESP/ESP):** the geometry optimization of the capped repeat unit saves its geometry after every step and, under `exit85`, exits 85 after `ADEPT_FIT_CKPT_SEC` of fit time; the next execution continues from the saved geometry (see [Checkpoint and restart of the charge fit](#checkpoint-and-restart-of-the-charge-fit)).
 - **Do not enable** `stream_output` / `stream_error` on APs where StreamHandler Holds jobs (`Invalid argument` on `*.err`).
 - **TC:** cannot rely on a single uninterrupted 20M-step run under a 40 h wall. `submit_TC.sub` runs **chunks**, writes LAMMPS restart files, offset-corrects Langevin tallies for `calc_TC.py`, and exit-85 checkpoints between chunks.
 
@@ -421,6 +425,47 @@ charges would then differ in the force field, not only in the starting structure
   poly(vinyl chloride): one fit build and three replicas each; see the verification record). Not
   yet used in a production run or for a large repeat unit.
 
+### Checkpoint and restart of the charge fit
+
+The RESP/ESP fit first optimizes the hydrogen-capped repeat unit (ωB97M-D3BJ/6-31G(d,p)). For a
+large repeat unit this takes hours, and it used to be one uninterrupted Psi4 call: an evicted job
+started from zero, and an optimizer that got stuck used up its 200 steps and failed. Both happened
+to polysulfone and polyetherimide in the build test of December 6, 2026. The optimizer was stuck,
+not slow: for polysulfone every step from step 5 on raised "Back transformation failed" and Psi4
+recomputed the gradient at the same geometry 195 times; for polyetherimide the geometry moved by
+less than 0.0007 Å per step from step 10 on while the forces stayed above the limit.
+
+`1.AmorphousGeneration/apg_fit.py` now runs the optimization one step at a time, with the same
+optking calls as `psi4.optimize()`:
+
+- **Checkpoint.** After every step the geometry, the stage and the step history are written to
+  `POLYMER_DATA/MODEL/<PID>/<PID>_fit_checkpoint.json`. A later start of the same build continues
+  from that geometry. Only the geometry is restored; the optimizer rebuilds its coordinates and
+  model Hessian. A checkpoint for another SMILES, element list or method is not used, and neither
+  is one of a fit that failed in every stage.
+- **Self-checkpoint under HTCondor.** With `ADEPT_CHECKPOINT_MODE=exit85` the build exits 85 after
+  `ADEPT_FIT_CKPT_SEC` seconds of fit time (default 4 hours), so HTCondor stores `POLYMER_DATA` and
+  an eviction loses at most that much. On other systems the build never exits by itself; a
+  resubmitted job finds the checkpoint in `POLYMER_DATA`.
+- **Stuck optimizer.** A stage is given up when the optimizer raises two coordinate errors in a
+  row, when eight steps in a row move no atom by 0.001 Å, or when 20 steps lower the energy by less
+  than 1e-4 hartree. The next stage starts from the current geometry in other coordinates:
+  redundant internals (the optking default, as before), then internals plus Cartesians
+  (`opt_coordinates both`), then Cartesians. These are the remedies the Psi4 manual gives for
+  this failure.
+- **What is not changed.** The convergence criteria are optking's defaults, and a geometry is
+  accepted only when optking reports convergence. When no stage converges within
+  `ADEPT_FIT_MAX_STEPS` steps the fit fails as before, with a FAIL marker. A fit that converges in
+  the first stage takes the same steps as with `psi4.optimize()`.
+- **Record.** The charge file gains `opt_coordinates` (the stage that converged), `opt_steps`,
+  `opt_stage_changes` (with the reason for each) and `opt_resumes` in its `qm` block, so a fit that
+  needed another coordinate system or was restarted can be told from the others.
+
+Limits: each restart (checkpoint exit or eviction) starts the optimizer with a new model Hessian,
+which costs some extra steps; the RESP step after the optimization has no checkpoint of its own
+(it takes minutes); a different coordinate system can end in a different nearby minimum of a
+floppy molecule, exactly as a different starting conformer can.
+
 ### Run settings and the frozen run identity
 
 `adept2.conf` holds one `KEY=VALUE` per line (`ADEPT_ENGINE`, `ADEPT_FORCE_FIELD`, `CHARGE_METHOD`,
@@ -534,6 +579,8 @@ python 3.Analysis/collect_results.py POLYMER_DATA_full [--replicas replicas.csv]
 python3 -B -W ignore tests/test_adept_stats.py     # statistics, known-answer series (about a minute)
 python3 -B -W ignore tests/test_adept2_tools.py    # calculators, replica tool, collector, full chain
 python3 -B tests/test_shared_charges.py            # shared QM charges
+python3 -B tests/test_fit_checkpoint.py            # checkpoint and restart of the charge fit (stand-in optimizer)
+python3 -B tests/test_fit_psi4.py 4                # the same with real Psi4; skips itself outside the container
 bash tests/test_config.sh                          # adept2.conf, replica map, run record
 bash tests/test_pipeline_glue.sh                   # run_adept.sh and Files/*.sh with the real builder scripts
 bash tests/test_seed_handoff_mutations.sh          # do the tests notice a broken seed hand-off?
