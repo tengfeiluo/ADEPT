@@ -49,6 +49,12 @@ def assign_rdkit_gasteiger_charges(s, stage):
 def assign_resp_charges(pysimm_obj=None, **kwargs):
     if os.environ.get("FAKE_QM_FAIL"):
         return None
+    # FAKE_QM_EXIT85_ONCE names a marker file: the first fit that finds no marker writes it and
+    # leaves the way the real fit does for a self-checkpoint (apg_fit.optimize_geometry: SystemExit(85))
+    marker = os.environ.get("FAKE_QM_EXIT85_ONCE")
+    if marker and not os.path.exists(marker):
+        open(marker, "w").write(f"checkpoint={kwargs.get('checkpoint')} smiles={kwargs.get('smiles')}\n")
+        raise SystemExit(85)
     # Like a real fit: neutral, and not the same from one run to the next. The values come from a
     # generator of their own (seeded with ADEPT_SEED when it is set, else from the system), so two
     # builds with different seeds get different charges and the global `random` stream, which the

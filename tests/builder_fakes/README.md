@@ -21,4 +21,5 @@ Switches (environment variables, for tests only):
 - `FAKE_QM_FAIL=1`      the RESP/ESP fit returns nothing
 - `FAKE_QM_BAD_SUM=1`   the RESP/ESP fit returns charges that do not sum to zero
 - `FAKE_QM_LOG=<file>`  one line is appended to the file for every RESP/ESP fit (to count QM runs)
+- `FAKE_QM_EXIT85_ONCE=<file>`  the first RESP/ESP fit writes the file and exits with code 85, as the real fit does for a self-checkpoint; later fits run
 - `FAKE_GAFF2_FAIL=1`   GAFF2 typing raises, so the builder falls back to Dreiding

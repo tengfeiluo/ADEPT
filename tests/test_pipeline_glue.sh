@@ -3,7 +3,7 @@
 #
 #     bash tests/test_pipeline_glue.sh [section ...]
 #
-# Sections (default: all): builder handoff restart results backfill entry submit emd pid
+# Sections (default: all): builder handoff restart fit results backfill entry submit emd pid
 #
 # What is real and what is not. Every start runs the repository's run_adept.sh in a scratch copy
 # ("sandbox") with /bin/bash. The builder scripts APG_gas.py / APG_qm.py / APG_resp.py are the real
@@ -23,7 +23,7 @@ work="$(mktemp -d)"; work="$(cd "$work" && pwd -P)"
 trap 'rm -rf "$work"' EXIT
 mkdir -p "$work/home" "$work/tmp" "$work/shims"
 fails=0
-sections="${*:-builder handoff restart results backfill entry submit emd pid}"
+sections="${*:-builder handoff restart fit results backfill entry submit emd pid}"
 want() { case " $sections " in *" $1 "*) return 0 ;; *) return 1 ;; esac; }
 
 # ---------------------------------------------------------------- helpers
@@ -556,6 +556,36 @@ if want pid; then
     hasnt "the finished row of PID 0012 does not make PID 12 look finished" "$work/p2.log" "[SKIP] Structure analysis already complete for 12"
     isfile "PID 12 got its own result file" "$s/POLYMER_DATA/STRUCTURE/12/12_DENSITY.result.json"
     eq "QPEAK table: one row for 0012 and one for 12" "$(grep -c '^0012,' "$s/POLYMER_DATA/RESULTS/QPEAK_MD.csv") $(grep -c '^12,' "$s/POLYMER_DATA/RESULTS/QPEAK_MD.csv")" "1 1"
+fi
+
+# ================================================================ fit
+# A charge fit that leaves with code 85 (self-checkpoint, apg_fit.py) must reach HTCondor as 85,
+# leave no FAIL marker, and the next execution of the same job must finish the build.
+if want fit; then
+    echo "--- fit: checkpoint exit of the charge fit and the next execution"
+    s="$work/fit"; mk_sbx "$s"
+    m="$s/POLYMER_DATA/MODEL/P1R1"
+    start "$s" "$work/f1.log" DO_APG=1 DO_STRUCT=0 CHARGE_METHOD=RESP ADEPT_CHECKPOINT_MODE=exit85 ADEPT_CODE_COMMIT=c1 FAKE_QM_EXIT85_ONCE="$work/fit85.marker"
+    eq "execution 1: the job ends with the checkpoint code 85" "$RC" "85"
+    has "execution 1: the fit was given the checkpoint file of the PID and the SMILES" "$work/fit85.marker" "checkpoint=P1R1_fit_checkpoint.json smiles=*CC*"
+    nofile "execution 1: no FAIL marker" "$m/P1R1_FAIL"
+    nofile "execution 1: no SUCCESS marker" "$m/P1R1_SUCCESS"
+    nofile "execution 1: no structure yet" "$m/amorphous_polymer_P1R1.lmps"
+    isfile "execution 1: the checkpoint status file HTCondor transfers was written" "$s/checkpoint_status.1.txt"
+    has "execution 1: status says the build is not done" "$s/checkpoint_status.1.txt" "apg=no"
+    rec1="$(cat "$s/POLYMER_DATA/RESULTS/run_meta.P1R1.json" 2> /dev/null)"
+    start "$s" "$work/f2.log" DO_APG=1 DO_STRUCT=0 CHARGE_METHOD=RESP ADEPT_CHECKPOINT_MODE=exit85 ADEPT_CODE_COMMIT=c1 FAKE_QM_EXIT85_ONCE="$work/fit85.marker"
+    eq "execution 2: exit 0" "$RC" "0"
+    isfile "execution 2: structure built" "$m/amorphous_polymer_P1R1.lmps"
+    isfile "execution 2: SUCCESS marker" "$m/P1R1_SUCCESS"
+    isfile "execution 2: charge file of the fit written" "$m/P1R1_monomer_charges.json"
+    eq "execution 2: run record unchanged by the restart" "$(cat "$s/POLYMER_DATA/RESULTS/run_meta.P1R1.json" 2> /dev/null)" "$rec1"
+    hasnt "execution 2: no ERROR" "$work/f2.log" "[ERROR]"
+    # without exit85 (CRC, Anvil, a workstation) the same switch is never reached by the real fit;
+    # here it only shows that a code 85 from the builder is not swallowed in any mode
+    s="$work/fit_off"; mk_sbx "$s"
+    start "$s" "$work/f3.log" DO_APG=1 DO_STRUCT=0 CHARGE_METHOD=RESP ADEPT_CHECKPOINT_MODE=off ADEPT_CODE_COMMIT=c1 FAKE_QM_EXIT85_ONCE="$work/fit85_off.marker"
+    eq "a builder that leaves with 85 ends the job with 85 whatever the checkpoint mode" "$RC" "85"
 fi
 
 echo

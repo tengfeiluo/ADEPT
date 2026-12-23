@@ -22,6 +22,7 @@ gen_pid = sys.argv[1]  # Command-line argument to capture single gen_pid
 
 import apg_meta  # ADEPT2: replica seed, force-field and charge bookkeeping
 import apg_charges  # ADEPT2: charges fitted once per polymer and shared by its replicas
+import apg_fit  # ADEPT2: checkpointed geometry optimization before the charge fit
 apg_meta.apply_seed()
 SMILES_OF = {}  # PID -> SMILES text of SMILES.csv, filled where the MOL file is generated
 
@@ -522,7 +523,9 @@ def assign_resp_charges(
     charge_basis='6-31G(d)',
     total_charge=0,
     total_multiplicity=1,
-    log_name='charge'
+    log_name='charge',
+    checkpoint=None,   # ADEPT2: file that holds the geometry after every optimization step (apg_fit.py)
+    smiles=''
 ):
     """
     Assign RESP charges and optionally optimized geometry to a PySIMM object using Psi4 and the RESP plugin.
@@ -536,6 +539,18 @@ def assign_resp_charges(
     psi4.set_memory('4 GB')
 
     try:
+        # ADEPT2: a checkpoint of an earlier start of this fit replaces the built conformer, so the
+        # optimization goes on from the last saved geometry (or is skipped when it had converged)
+        fit_ck = None
+        if opt:
+            fit_ck = apg_fit.FitCheckpoint.open(checkpoint, apg_fit.FitCheckpoint.make_identity(
+                smiles, [p.elem for p in pysimm_obj.particles], opt_method, opt_basis, total_charge, total_multiplicity))
+            if fit_ck.note:
+                print(f"[fit] {fit_ck.note}", flush=True)
+            if fit_ck.resumed:
+                for particle, pos in zip(pysimm_obj.particles, fit_ck.geometry):
+                    particle.x, particle.y, particle.z = pos
+
         # Step 1: Write XYZ file from PySIMM object
         pysimm_obj.write_xyz(output_xyz)
         print(f"XYZ file written to: {output_xyz}")
@@ -565,8 +580,17 @@ def assign_resp_charges(
 
         # Step 4: Geometry Optimization and Update (if opt=True)
         if opt:
-            psi4.set_options({'geom_maxiter': geom_iter})
-            psi4.optimize(f"{opt_method}/{opt_basis}", molecule=psi4_mol)
+            # ADEPT2: the optking sequence of Psi4's optimize(), one step at a time, with the geometry
+            # saved after every step and a restart in other coordinates when the optimizer is stuck
+            # (apg_fit.py). The convergence criteria are optking's defaults, as before.
+            if fit_ck.status != "optimized":
+                backend = apg_fit.Psi4Backend(psi4, psi4_mol, f"{opt_method}/{opt_basis}")
+                try:
+                    apg_fit.optimize_geometry(backend, fit_ck, log=lambda text: print(text, flush=True))
+                except apg_fit.FitError:
+                    backend.close()
+                    raise
+            pysimm_obj._fit_summary = fit_ck.summary()
 
             # Update PySIMM object with optimized geometry
             optimized_geometry = psi4_mol.save_string_xyz()
@@ -660,7 +684,8 @@ def PolymerGen(mol_file, head, tail, length=20, natoms=None, density=0.1, nproc=
                              geometry=shared.get('geometry_xyz'), source_file=charge_file, source_sha256=file_hash,
                              code_commit=shared.get('code_commit', ''))
     else:
-        s = assign_resp_charges(pysimm_obj=s, output_xyz="monomer_capped.xyz", nproc=nproc, opt=True, total_multiplicity=1)
+        s = assign_resp_charges(pysimm_obj=s, output_xyz="monomer_capped.xyz", nproc=nproc, opt=True, total_multiplicity=1,
+                                checkpoint=apg_fit.file_name(pid or "monomer"), smiles=smiles_text)
         if s is None:
             raise RuntimeError(f"{CHARGE_SCHEME} charge fit failed on the capped monomer")
         # ADEPT2: the fitted monomer charges are carried through the whole build (the CH3 caps use fixed
@@ -673,7 +698,8 @@ def PolymerGen(mol_file, head, tail, length=20, natoms=None, density=0.1, nproc=
         try:
             apg_charges.save(own_record, smiles_text, CHARGE_SCHEME, elements, [pp.charge for pp in s.particles], 'fit',
                              fit_pid=pid or "", fit_seed="" if apg_meta.SEED is None else apg_meta.SEED,
-                             qm=dict(SCHEME_QM, opt_method='wb97m-d3bj', opt_basis='6-31G(d,p)'),
+                             qm=dict(SCHEME_QM, opt_method='wb97m-d3bj', opt_basis='6-31G(d,p)',
+                                     **getattr(s, '_fit_summary', {})),
                              geometry=[(pp.x, pp.y, pp.z) for pp in s.particles])
             print(f"[{CHARGE_SCHEME}] fitted charges written to {own_record}", flush=True)
         except apg_charges.ChargeFileError as exc:
