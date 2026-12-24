@@ -1,0 +1,17 @@
+PASS  no file: defaults
+PASS  shipped adept2.conf loads
+PASS  spaces, case, comments, CRLF
+PASS  environment wins over the file
+PASS  openmm stops the run
+PASS  unknown engine
+PASS  planned force field
+PASS  unknown force field
+PASS  bad charge method
+PASS  unknown key
+PASS  malformed line
+PASS  missing ADEPT_CONFIG file
+PASS  run meta: replica from the map
+PASS  run meta: PID not in the map
+PASS  run meta: valid JSON read by adept_stats
+
+ALL PASS

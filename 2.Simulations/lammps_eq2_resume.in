@@ -12,6 +12,10 @@ log             ${name}_eq2.log append
 if "${resume} == 0" then "include ${incdir}/eq2_fresh_read.inc" else "read_restart ${rstfile}"
 if "${restrain} > 1" then "print 'ERROR: the structure restraint file ${restr} is in the old fix restrain form; build the cell again'" "quit 1"
 if "${restrain} == 1 && ${phase} == 1" then "include ${restr}.guard"
+# Remove center-of-mass drift: nothing else in this run conserves or resets linear momentum,
+# and the drift builds up to tens of m/s over nanoseconds (it also biases the temperature).
+velocity        all zero linear
+fix             MOMZERO all momentum 1000 linear 1 1 1
 neighbor        3.0 bin
 neigh_modify    delay 0 every 1 check yes
 kspace_style    pppm 1e-4

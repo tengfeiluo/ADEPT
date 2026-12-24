@@ -1,0 +1,15 @@
+def4 BG04 (360 restraints) A eq1 fresh: exit 0; step 20000 T 102 K; ok-file 20000; 1 9054 dihedrals;
+def4 BG04 B eq1 ramp from restart: exit 0; step 21000 T 98 K; ok-file 21000; 1 9414 dihedrals;
+def4 BG04 C eq2 ramp from eq1.data: exit 0; step 1000 T 989 K; progress 1000; 1 9414 dihedrals;
+def4 BG04 D1 eq2 hold from end-of-ramp restart: exit 0; step 5001000 T 299 K; progress 5001000; 1 9414 dihedrals;1 Deleting bonds ...;
+def4 BG04 D2 eq2 hold from end-of-ramp restart: exit 0; step 5002000 T 300 K; progress 5002000; 1 9054 dihedrals;1 Deleting bonds ...;
+all4 BG17 (192 restraints) A eq1 fresh: exit 0; step 20000 T 99 K; ok-file 20000; 1 10038 dihedrals;
+all4 BG17 B eq1 ramp from restart: exit 0; step 21000 T 106 K; ok-file 21000; 1 10230 dihedrals;
+all4 BG17 C eq2 ramp from eq1.data: exit 0; step 1000 T 1006 K; progress 1000; 1 10230 dihedrals;
+all4 BG17 D1 eq2 hold from end-of-ramp restart: exit 0; step 5001000 T 296 K; progress 5001000; 1 10230 dihedrals;1 Deleting bonds ...;
+all4 BG17 D2 eq2 hold from end-of-ramp restart: exit 0; step 5002000 T 306 K; progress 5002000; 1 10038 dihedrals;1 Deleting bonds ...;
+all4 BG10 (300 restraints) A eq1 fresh: exit 0; step 20000 T 100 K; ok-file 20000; 1 8754 dihedrals;
+all4 BG10 B eq1 ramp from restart: exit 0; step 21000 T 104 K; ok-file 21000; 1 9054 dihedrals;
+all4 BG10 C eq2 ramp from eq1.data: exit 0; step 1000 T 970 K; progress 1000; 1 9054 dihedrals;
+all4 BG10 D1 eq2 hold from end-of-ramp restart: exit 0; step 5001000 T 302 K; progress 5001000; 1 9054 dihedrals;1 Deleting bonds ...;
+all4 BG10 D2 eq2 hold from end-of-ramp restart: exit 0; step 5002000 T 296 K; progress 5002000; 1 8754 dihedrals;1 Deleting bonds ...;

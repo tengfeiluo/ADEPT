@@ -1,0 +1,49 @@
+PASS  replicas: 2 polymers x 3 -> 6 rows  
+PASS  replicas: names and SMILES  
+PASS  replicas: map base and number  
+PASS  replicas: seeds distinct, in 1..2^31-1  
+PASS  replicas: regenerating gives the same seeds  
+PASS  replicas: duplicate PID rejected  
+PASS  series P1R1: value equals the direct mean  
+PASS  series P1R2: value equals the direct mean  
+PASS  series P1R3: value equals the direct mean  
+PASS  series P2R1: value equals the direct mean  
+PASS  series P2R2: value equals the direct mean  
+PASS  series P2R3: value equals the direct mean  
+PASS  series: error bars scatter around the exact standard error (9 dof: each within 0.4-1.7, mean within 0.75-1.25)  ratios [0.85 0.85 1.33 0.77 1.36 0.79]
+PASS  series: all six values within 4 error bars of the truth  z [-1.52  1.5  -0.02  1.44  0.46  0.41]
+PASS  series: stationary records marked converged  
+PASS  series: meta copied from ADEPT_RUN_META  
+PASS  series: details hold the autocorrelation time  tau 0.92 ps (exact 0.95)
+PASS  series: column out of range rejected  
+PASS  builder: no ADEPT_SEED leaves the builder unseeded  
+[WARN] ADEPT_SEED='abc' is not a positive integer; builder left unseeded
+PASS  builder: non-numeric ADEPT_SEED rejected  
+[INFO] builder seeded with ADEPT_SEED=254381842
+[INFO] builder seeded with ADEPT_SEED=254381842
+[INFO] builder seeded with ADEPT_SEED=547221543
+PASS  builder: same seed gives the same random and numpy.random draws  
+PASS  builder: another replica's seed gives different draws  
+[INFO] builder seeded with ADEPT_SEED=254381842
+[INFO] builder seeded with ADEPT_SEED=254381842
+[INFO] builder seeded with ADEPT_SEED=547221543
+PASS  builder: same seed gives the same RDKit monomer conformer  
+PASS  builder: another seed gives a different conformer  
+[INFO] builder seeded with ADEPT_SEED=254381842
+PASS  builder: result meta keeps the requested force field and adds the one used  {'engine': 'lammps', 'force_field': 'gaff2', 'charge_method': 'GASTEIGER', 'replica': '1', 'seed': '254381842', 'base_pid': 'P9', 'code_commit': 'x', 'force_field_used': 'dreiding', 'seed_applied': '254381842'}
+PASS  builder: result meta records the seed applied  
+PASS  builder: missing builder record gives empty fields, not an error  
+PASS  collect: Dreiding fallback run kept out of the GAFF2 ensemble  {'dreiding': ('1', '1.2'), 'gaff2': ('2', '1.01')}
+PASS  collect: run table shows requested and used force field  
+PASS  collect: 6 run rows, 2 ensemble rows  
+PASS  collect: replica and seed from the map  
+PASS  collect P1: mean, std, sem, ci95 match a direct calculation  
+PASS  collect P2: mean, std, sem, ci95 match a direct calculation  
+PASS  collect P1: scatter explained by single-run errors  p 0.10185398, ratio 1.2381528
+PASS  collect P2: scatter not explained (true sample differences)  p 0, ratio 107.43281
+PASS  collect: n_converged counted  
+PASS  collect: no map -> 6 ensembles of one, blank errors  
+PASS  collect: a folder given twice is counted once  
+PASS  collect: empty folder is an error  
+
+ALL PASS

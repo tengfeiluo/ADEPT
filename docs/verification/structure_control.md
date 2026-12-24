@@ -423,6 +423,30 @@ just written):
 `kspace_style` line (72 checks). The 21 cells were resubmitted with the fixed input; the pipeline
 resumed each from its end-of-ramp restart (section 7).
 
+### 5.7 Merge with `main` (momentum removal)
+
+`main` moved on December 23 (e13ebcb: center-of-mass drift is removed in every MD stage with
+`velocity all zero linear` and `fix momentum`). It changes the same places of three inputs as the
+structure control (`lammps_eq1_resume.in`, `lammps_eq2.in`, `lammps_eq2_resume.in`), so `main` was
+merged into this branch, with both sides kept in each place: the guard first, then the momentum
+lines, and the removal still after `kspace_style`. The OSPool runs of sections 6 and 7 were made
+before this merge, without the momentum removal.
+
+Checked on the merged tree: all seven test files pass on the Mac and in the OSPool container, and
+the production inputs run in LAMMPS on three cells of the OSPool runs (`merge_with_main/`,
+`merged_inputs.sh`; four processors, 1000 steps after each start): eq1 from the built cell
+(restraints added and checked, minimization, 20,000 steps), eq1 from the restart just written, eq2
+from the eq1 data file, and the eq2 hold twice from the end-of-ramp restart. All 15 runs end with
+exit code 0, and the dihedral counts are those of section 5.6:
+
+| Cell | Built cell | With the restraint terms (eq1, eq2 ramp) | After the removal |
+|---|---|---|---|
+| cis-PBD (`def4`), 360 restraints | 9054 | 9414 | 9054 |
+| PA6 (`all4`), 192 restraints | 10038 | 10230 | 10038 |
+| PVAc (`all4`), 300 restraints | 8754 | 9054 | 8754 |
+
+A full equilibration with the merged tree has not been run.
+
 ## 6. Anneal at 1000 K with and without restraints
 
 Does the anneal change a structure that starts right? Every cell here was built with the structure
@@ -597,6 +621,7 @@ that are missing); this is checkpoint handling of the pipeline, not of the struc
 | December 22 | results collected (the work was interrupted from December 7 to 22); removal defect found and fixed | 057d64a | ap40, container | `eq2_remove.sh`, `eq2_remove_test.txt` |
 | December 22 to 23 | 300 K hold of the 21 restrained cells, resumed from the end-of-ramp restart | afde0ff with `lammps_eq2_resume.in` of 057d64a | OSPool, clusters 16279165, 16279166, 16279167 | `hold_check.txt`; `structure_control_summary.csv`, `structure_control_tables.md`, `anneal_numbers.txt` (collected December 24) |
 | December 22 | all seven test files | 057d64a | Mac (Python 3, no LAMMPS) and OSPool container (Python 3.10.20, RDKit 2026.03.5, NumPy 2.2.6) | `test_output_mac_*.txt`, `test_output_container_*.txt` |
+| December 24 | merge with `main` e13ebcb: all seven test files; production eq1 and eq2 inputs in LAMMPS on three cells | the merge commit | Mac, OSPool container, ap40 (container) | `merge_with_main/` |
 
 The collection scripts are in `collection_scripts/` (`collect_all.sh` copies the structures of every
 run and repeats the check; `structure_tables.py` and `anneal_numbers.py` make the tables; `hold_check.sh` and `dens_compare.sh`

@@ -25,6 +25,10 @@ variable        restrain index 0
 # ADEPT2 structure control: the restraint terms come with the eq1 structure (dihedral terms of the topology)
 if "${restrain} > 1" then "print 'ERROR: the structure restraint file ${restr} is in the old fix restrain form; build the cell again'" "quit 1"
 if "${restrain} == 1" then "include ${restr}.guard"
+# Remove center-of-mass drift: nothing else in this run conserves or resets linear momentum,
+# and the drift builds up to tens of m/s over nanoseconds (it also biases the temperature).
+velocity        all zero linear
+fix             MOMZERO all momentum 1000 linear 1 1 1
 
 #dump            2 all xtc 1000 ${name}_lmp_eq2_i.xtc
 #dump_modify     2 unwrap yes
