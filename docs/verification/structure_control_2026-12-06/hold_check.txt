@@ -1,4 +1,4 @@
-Resumed 300 K holds (clusters 16279165, 16279166, 16279167), read December 23, 2026, 11:52 PM CST
+Resumed 300 K holds (clusters 16279165, 16279166, 16279167), read December 24, 2026, 12:33 AM CST
 dih_eq1 = dihedrals in the eq1 data file (with the restraint terms), dih_eq2 = in the eq2 data file (after the removal)
 run    task  pid    step       dih_eq1   dih_eq2   types  progress  density starts verdict
 def4   3     BG03   13000000   8886      8610      9      13000000  8082    2      PASS err_lines=0
@@ -21,6 +21,7 @@ all4   26    BG26   13000000   9414      9054      8      13000000  8082    2   
 all4   55    BG29   13000000   9414      9054      8      13000000  8082    2      PASS err_lines=0
 all4   56    BG30   13000000   9414      9174      12     13000000  8082    2      PASS err_lines=0
 defq4  29    BQ03   13000000   8886      8610      9      13000000  8081    2      PASS err_lines=0
+defq4  30    BQ04   13000000   9414      9054      8      13000000  8082    2      PASS err_lines=0
 
 Density (g/cm3) / Rg (A) after eq2, same polymer in the unrestrained (off, def) and restrained (def4, all4) runs; - = no finished cell
 task  off                def                def4               all4              
@@ -40,4 +41,4 @@ task  off                def                def4               all4
 56    1.029227/13.719633 1.009629/14.190800 -                  1.021543/13.293567
 RESP: task defq defq4
 29 - 0.882841/15.688783
-30 - -
+30 - 0.903371/16.059717

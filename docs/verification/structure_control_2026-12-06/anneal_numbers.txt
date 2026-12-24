@@ -4,13 +4,13 @@ unrestrained  eq1   cells  57 pass  56 fail 1
 unrestrained  eq2   cells  55 pass  53 fail 2
 restrained    build cells  21 pass  21 fail 0
 restrained    eq1   cells  21 pass  21 fail 0
-restrained    eq2   cells  20 pass  20 fail 0
+restrained    eq2   cells  21 pass  21 fail 0
 
 ## double bonds with a target: changed since the build / total
 unrestrained  eq1: cells 5, changed 1 of 1632
 unrestrained  eq2: cells 5, changed 1 of 1632
 restrained    eq1: cells 12, changed 0 of 3900
-restrained    eq2: cells 11, changed 0 of 3540
+restrained    eq2: cells 12, changed 0 of 3900
 
 ## stereocenters inverted since the build / total (all cells that have stereocenters)
 eq1: cells 37, inverted 0 of 11382
@@ -19,7 +19,7 @@ eq2: cells 37, inverted 0 of 11382
 ## rings: cells with rings, bonds through a ring; largest bond deviation
 build: cells 80, with rings 19, speared 0, largest bond deviation 0.084 A, cells with contacts 0
 eq1: cells 78, with rings 19, speared 0, largest bond deviation 0.318 A, cells with contacts 0
-eq2: cells 75, with rings 18, speared 0, largest bond deviation 0.201 A, cells with contacts 0
+eq2: cells 76, with rings 18, speared 0, largest bond deviation 0.201 A, cells with contacts 0
 
 ## esters not Z
 unrestrained  eq1: cells 17, 89 of 4728; PMMA [def] 1/240, PEMA [def] 0/198, PnBA [def] 2/174, PVAc [def] 13/300, PLA (PDLLA) [def] 1/396, PET [def] 8/318, PMA [def] 6/300, PMMA, meso 0.2 asked [def] 0/240, PLA (PDLLA) [defq] 6/396, PMMA [off] 2/240, PEMA [off] 0/198, PnBA [off] 5/174, PVAc [off] 21/300, PLA (PDLLA) [off] 12/396, PET [off] 4/318, PMA [off] 8/300, PMMA, meso 0.2 asked [off] 0/240
@@ -75,7 +75,7 @@ defq   BQ05 PS                       build=PASS eq1=PASS eq2=PASS
 defq   BQ14 PLA (PDLLA)              build=PASS eq1=PASS eq2=PASS
 defq   BQ17 PA6                      build=PASS eq1=PASS eq2=FAIL
 defq4  BQ03 cis-PI                   build=PASS eq1=PASS eq2=PASS  restrained
-defq4  BQ04 cis-PBD                  build=PASS eq1=PASS eq2=-     restrained
+defq4  BQ04 cis-PBD                  build=PASS eq1=PASS eq2=PASS  restrained
 all4   BG03 cis-PI                   build=PASS eq1=PASS eq2=PASS  restrained
 all4   BG04 cis-PBD                  build=PASS eq1=PASS eq2=PASS  restrained
 all4   BG06 PMMA                     build=PASS eq1=PASS eq2=PASS  restrained

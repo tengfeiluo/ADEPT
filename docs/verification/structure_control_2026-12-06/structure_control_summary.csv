@@ -278,3 +278,4 @@ defq4,29,BQ03,*C/C(C)=C\C*,eq1,PASS,6,46,cis,276,276,0,0,0,,0,,,atactic,,,0,0,0.
 defq4,29,BQ03,*C/C(C)=C\C*,eq2,PASS,6,46,cis,276,276,0,0,0,,0,,,atactic,,,0,0,0.134,0,double_bonds,276,True,min,1,1.71,0,40,,
 defq4,30,BQ04,*C/C=C\C*,build,PASS,6,60,cis,360,360,0,0,,,,,,atactic,,,0,0,0.022,0,double_bonds,360,True,min,1,1.95,0,26,,
 defq4,30,BQ04,*C/C=C\C*,eq1,PASS,6,60,cis,360,360,0,0,0,,0,,,atactic,,,0,0,0.22,0,double_bonds,360,True,min,1,1.95,0,26,,6 bond(s) more than 0.2 A from the force-field length
+defq4,30,BQ04,*C/C=C\C*,eq2,PASS,6,60,cis,360,360,0,0,0,,0,,,atactic,,,0,0,0.123,0,double_bonds,360,True,min,1,1.95,0,26,,

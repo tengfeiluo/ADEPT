@@ -33,7 +33,7 @@
 | all4 | eq2 | 14 | 14 | 0 | 0 |
 | defq4 | build | 2 | 2 | 0 | 0 |
 | defq4 | eq1 | 2 | 2 | 0 | 0 |
-| defq4 | eq2 | 1 | 1 | 0 | 0 |
+| defq4 | eq2 | 2 | 2 | 0 | 0 |
 
 ## Builds
 
@@ -187,7 +187,7 @@
 | all4 | BG26 | cisPBD_alt | cis | all (360) | 360/0 | 360/0 (0) | 360/0 (0) |
 | all4 | BG29 | trans-PBD | trans | all (360) | 0/360 | 0/360 (0) | 0/360 (0) |
 | defq4 | BQ03 | cis-PI | cis | double_bonds (276) | 276/0 | 276/0 (0) | 276/0 (0) |
-| defq4 | BQ04 | cis-PBD | cis | double_bonds (360) | 360/0 | 360/0 (0) | not yet |
+| defq4 | BQ04 | cis-PBD | cis | double_bonds (360) | 360/0 | 360/0 (0) | 360/0 (0) |
 
 ## Stereocenters: tacticity built, and inversions during equilibration
 
@@ -319,7 +319,7 @@
 | all4 | eq2 | 14 | 1 | 0 | 0.178 | 0 |
 | defq4 | build | 2 | 0 | 0 | 0.031 | 0 |
 | defq4 | eq1 | 2 | 0 | 0 | 0.22 | 0 |
-| defq4 | eq2 | 1 | 0 | 0 | 0.134 | 0 |
+| defq4 | eq2 | 2 | 0 | 0 | 0.134 | 0 |
 
 ## Every failed stage
 

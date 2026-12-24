@@ -6,7 +6,7 @@ counts as verified when its record has every section below filled in.
 | Record | Covers | Status |
 |---|---|---|
 | [00_common_statistics.md](00_common_statistics.md) | error bars, convergence checks, ensemble statistics, result files, replica list, configuration | verified November 28, 2026 (Mac only; not yet run in the OSPool container) |
-| [structure_control.md](structure_control.md) | structure of built and equilibrated cells: growth control, restraints for the hot stages, standing check | verified December 24, 2026 (tests on the Mac and in the OSPool container; builds and equilibrations on OSPool; PDMS cannot be equilibrated; one RESP cis-PBD hold still running) |
+| [structure_control.md](structure_control.md) | structure of built and equilibrated cells: growth control, restraints for the hot stages, standing check | verified December 24, 2026 (tests on the Mac and in the OSPool container; builds and equilibrations on OSPool; PDMS cannot be equilibrated) |
 
 ## Template for a property record
 
