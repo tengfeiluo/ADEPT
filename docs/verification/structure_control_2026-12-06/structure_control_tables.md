@@ -27,11 +27,13 @@
 | defq3 (fix restrain, superseded) | eq2 | 2 | 2 | 0 | 0 |
 | def4 | build | 7 | 7 | 0 | 0 |
 | def4 | eq1 | 7 | 7 | 0 | 0 |
-| def4 | eq2 | 2 | 2 | 0 | 0 |
+| def4 | eq2 | 7 | 7 | 0 | 0 |
 | all4 | build | 14 | 14 | 0 | 0 |
 | all4 | eq1 | 14 | 14 | 0 | 0 |
+| all4 | eq2 | 14 | 14 | 0 | 0 |
 | defq4 | build | 2 | 2 | 0 | 0 |
 | defq4 | eq1 | 2 | 2 | 0 | 0 |
+| defq4 | eq2 | 1 | 1 | 0 | 0 |
 
 ## Builds
 
@@ -174,17 +176,17 @@
 | all3 (fix restrain, superseded) | BG29 | trans-PBD | trans | all (360) | 0/360 | not yet | not yet |
 | defq3 (fix restrain, superseded) | BQ03 | cis-PI | cis | double_bonds (276) | 276/0 | 276/0 (0) | 276/0 (0) |
 | defq3 (fix restrain, superseded) | BQ04 | cis-PBD | cis | double_bonds (360) | 360/0 | 360/0 (0) | 360/0 (0) |
-| def4 | BG03 | cis-PI | cis | double_bonds (276) | 276/0 | 276/0 (0) | not yet |
-| def4 | BG04 | cis-PBD | cis | double_bonds (360) | 360/0 | 360/0 (0) | not yet |
-| def4 | BG25 | cisPI_alt | cis | double_bonds (276) | 276/0 | 276/0 (0) | not yet |
-| def4 | BG26 | cisPBD_alt | cis | double_bonds (360) | 360/0 | 360/0 (0) | not yet |
-| def4 | BG29 | trans-PBD | trans | double_bonds (360) | 0/360 | 0/360 (0) | not yet |
-| all4 | BG03 | cis-PI | cis | all (276) | 276/0 | 276/0 (0) | not yet |
-| all4 | BG04 | cis-PBD | cis | all (360) | 360/0 | 360/0 (0) | not yet |
-| all4 | BG25 | cisPI_alt | cis | all (276) | 276/0 | 276/0 (0) | not yet |
-| all4 | BG26 | cisPBD_alt | cis | all (360) | 360/0 | 360/0 (0) | not yet |
-| all4 | BG29 | trans-PBD | trans | all (360) | 0/360 | 0/360 (0) | not yet |
-| defq4 | BQ03 | cis-PI | cis | double_bonds (276) | 276/0 | 276/0 (0) | not yet |
+| def4 | BG03 | cis-PI | cis | double_bonds (276) | 276/0 | 276/0 (0) | 276/0 (0) |
+| def4 | BG04 | cis-PBD | cis | double_bonds (360) | 360/0 | 360/0 (0) | 360/0 (0) |
+| def4 | BG25 | cisPI_alt | cis | double_bonds (276) | 276/0 | 276/0 (0) | 276/0 (0) |
+| def4 | BG26 | cisPBD_alt | cis | double_bonds (360) | 360/0 | 360/0 (0) | 360/0 (0) |
+| def4 | BG29 | trans-PBD | trans | double_bonds (360) | 0/360 | 0/360 (0) | 0/360 (0) |
+| all4 | BG03 | cis-PI | cis | all (276) | 276/0 | 276/0 (0) | 276/0 (0) |
+| all4 | BG04 | cis-PBD | cis | all (360) | 360/0 | 360/0 (0) | 360/0 (0) |
+| all4 | BG25 | cisPI_alt | cis | all (276) | 276/0 | 276/0 (0) | 276/0 (0) |
+| all4 | BG26 | cisPBD_alt | cis | all (360) | 360/0 | 360/0 (0) | 360/0 (0) |
+| all4 | BG29 | trans-PBD | trans | all (360) | 0/360 | 0/360 (0) | 0/360 (0) |
+| defq4 | BQ03 | cis-PI | cis | double_bonds (276) | 276/0 | 276/0 (0) | 276/0 (0) |
 | defq4 | BQ04 | cis-PBD | cis | double_bonds (360) | 360/0 | 360/0 (0) | not yet |
 
 ## Stereocenters: tacticity built, and inversions during equilibration
@@ -228,13 +230,13 @@
 | all3 (fix restrain, superseded) | BG22 | PMA | atactic | 20/49 | 300 | not yet | not yet |
 | all3 (fix restrain, superseded) | BG30 | PMMA, meso 0.2 asked | 0.2 | 7/38 | 234 | not yet | not yet |
 | def4 | BG05 | PS | atactic | 17/37 | 228 | 0 | 0 |
-| all4 | BG06 | PMMA | atactic | 18/38 | 234 | 0 | not yet |
-| all4 | BG07 | PEMA | atactic | 16/31 | 192 | 0 | not yet |
-| all4 | BG08 | PnBA | atactic | 11/28 | 174 | 0 | not yet |
-| all4 | BG10 | PVAc | atactic | 22/49 | 300 | 0 | not yet |
-| all4 | BG14 | PLA (PDLLA) | atactic | 34/66 | 402 | 0 | not yet |
-| all4 | BG22 | PMA | atactic | 31/49 | 300 | 0 | not yet |
-| all4 | BG30 | PMMA, meso 0.2 asked | 0.2 | 9/38 | 234 | 0 | not yet |
+| all4 | BG06 | PMMA | atactic | 18/38 | 234 | 0 | 0 |
+| all4 | BG07 | PEMA | atactic | 16/31 | 192 | 0 | 0 |
+| all4 | BG08 | PnBA | atactic | 11/28 | 174 | 0 | 0 |
+| all4 | BG10 | PVAc | atactic | 22/49 | 300 | 0 | 0 |
+| all4 | BG14 | PLA (PDLLA) | atactic | 34/66 | 402 | 0 | 0 |
+| all4 | BG22 | PMA | atactic | 31/49 | 300 | 0 | 0 |
+| all4 | BG30 | PMMA, meso 0.2 asked | 0.2 | 9/38 | 234 | 0 | 0 |
 
 ## Amides, esters, carbonates: built, after eq1, after eq2
 
@@ -273,15 +275,15 @@
 | all3 (fix restrain, superseded) | BG17 | PA6 | all (192) | secondary amide 0/192 not trans | not yet | not yet |
 | all3 (fix restrain, superseded) | BG22 | PMA | all (300) | ester 0/300 not Z | not yet | not yet |
 | all3 (fix restrain, superseded) | BG30 | PMMA, meso 0.2 asked | all (240) | ester 0/240 not Z | not yet | not yet |
-| all4 | BG06 | PMMA | all (240) | ester 0/240 not Z | ester 0/240 not Z | not yet |
-| all4 | BG07 | PEMA | all (198) | ester 0/198 not Z | ester 0/198 not Z | not yet |
-| all4 | BG08 | PnBA | all (174) | ester 0/174 not Z | ester 0/174 not Z | not yet |
-| all4 | BG10 | PVAc | all (300) | ester 0/300 not Z | ester 0/300 not Z | not yet |
-| all4 | BG14 | PLA (PDLLA) | all (396) | ester 0/396 not Z | ester 0/396 not Z | not yet |
-| all4 | BG15 | PET | all (318) | ester 0/318 not Z | ester 0/318 not Z | not yet |
-| all4 | BG17 | PA6 | all (192) | secondary amide 0/192 not trans | secondary amide 0/192 not trans | not yet |
-| all4 | BG22 | PMA | all (300) | ester 0/300 not Z | ester 0/300 not Z | not yet |
-| all4 | BG30 | PMMA, meso 0.2 asked | all (240) | ester 0/240 not Z | ester 0/240 not Z | not yet |
+| all4 | BG06 | PMMA | all (240) | ester 0/240 not Z | ester 0/240 not Z | ester 0/240 not Z |
+| all4 | BG07 | PEMA | all (198) | ester 0/198 not Z | ester 0/198 not Z | ester 0/198 not Z |
+| all4 | BG08 | PnBA | all (174) | ester 0/174 not Z | ester 0/174 not Z | ester 0/174 not Z |
+| all4 | BG10 | PVAc | all (300) | ester 0/300 not Z | ester 0/300 not Z | ester 0/300 not Z |
+| all4 | BG14 | PLA (PDLLA) | all (396) | ester 0/396 not Z | ester 0/396 not Z | ester 0/396 not Z |
+| all4 | BG15 | PET | all (318) | ester 0/318 not Z | ester 0/318 not Z | ester 0/318 not Z |
+| all4 | BG17 | PA6 | all (192) | secondary amide 0/192 not trans | secondary amide 0/192 not trans | secondary amide 0/192 not trans |
+| all4 | BG22 | PMA | all (300) | ester 0/300 not Z | ester 0/300 not Z | ester 0/300 not Z |
+| all4 | BG30 | PMMA, meso 0.2 asked | all (240) | ester 0/240 not Z | ester 0/240 not Z | ester 0/240 not Z |
 
 ## Rings, bonds and contacts after equilibration
 
@@ -311,11 +313,13 @@
 | defq3 (fix restrain, superseded) | eq2 | 2 | 0 | 0 | 0.124 | 0 |
 | def4 | build | 7 | 1 | 0 | 0.067 | 0 |
 | def4 | eq1 | 7 | 1 | 0 | 0.318 | 0 |
-| def4 | eq2 | 2 | 1 | 0 | 0.173 | 0 |
+| def4 | eq2 | 7 | 1 | 0 | 0.173 | 0 |
 | all4 | build | 14 | 1 | 0 | 0.084 | 0 |
 | all4 | eq1 | 14 | 1 | 0 | 0.299 | 0 |
+| all4 | eq2 | 14 | 1 | 0 | 0.178 | 0 |
 | defq4 | build | 2 | 0 | 0 | 0.031 | 0 |
 | defq4 | eq1 | 2 | 0 | 0 | 0.22 | 0 |
+| defq4 | eq2 | 1 | 0 | 0 | 0.134 | 0 |
 
 ## Every failed stage
 

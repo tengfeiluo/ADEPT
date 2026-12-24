@@ -4,32 +4,34 @@ unrestrained  eq1   cells  57 pass  56 fail 1
 unrestrained  eq2   cells  55 pass  53 fail 2
 restrained    build cells  21 pass  21 fail 0
 restrained    eq1   cells  21 pass  21 fail 0
-restrained    eq2   cells   0 pass   0 fail 0
+restrained    eq2   cells  20 pass  20 fail 0
 
 ## double bonds with a target: changed since the build / total
 unrestrained  eq1: cells 5, changed 1 of 1632
 unrestrained  eq2: cells 5, changed 1 of 1632
 restrained    eq1: cells 12, changed 0 of 3900
-restrained    eq2: cells 0, changed 0 of 0
+restrained    eq2: cells 11, changed 0 of 3540
 
 ## stereocenters inverted since the build / total (all cells that have stereocenters)
 eq1: cells 37, inverted 0 of 11382
-eq2: cells 30, inverted 0 of 9546
+eq2: cells 37, inverted 0 of 11382
 
 ## rings: cells with rings, bonds through a ring; largest bond deviation
 build: cells 80, with rings 19, speared 0, largest bond deviation 0.084 A, cells with contacts 0
 eq1: cells 78, with rings 19, speared 0, largest bond deviation 0.318 A, cells with contacts 0
-eq2: cells 55, with rings 17, speared 0, largest bond deviation 0.201 A, cells with contacts 0
+eq2: cells 75, with rings 18, speared 0, largest bond deviation 0.201 A, cells with contacts 0
 
 ## esters not Z
 unrestrained  eq1: cells 17, 89 of 4728; PMMA [def] 1/240, PEMA [def] 0/198, PnBA [def] 2/174, PVAc [def] 13/300, PLA (PDLLA) [def] 1/396, PET [def] 8/318, PMA [def] 6/300, PMMA, meso 0.2 asked [def] 0/240, PLA (PDLLA) [defq] 6/396, PMMA [off] 2/240, PEMA [off] 0/198, PnBA [off] 5/174, PVAc [off] 21/300, PLA (PDLLA) [off] 12/396, PET [off] 4/318, PMA [off] 8/300, PMMA, meso 0.2 asked [off] 0/240
 unrestrained  eq2: cells 17, 0 of 4728; PMMA [def] 0/240, PEMA [def] 0/198, PnBA [def] 0/174, PVAc [def] 0/300, PLA (PDLLA) [def] 0/396, PET [def] 0/318, PMA [def] 0/300, PMMA, meso 0.2 asked [def] 0/240, PLA (PDLLA) [defq] 0/396, PMMA [off] 0/240, PEMA [off] 0/198, PnBA [off] 0/174, PVAc [off] 0/300, PLA (PDLLA) [off] 0/396, PET [off] 0/318, PMA [off] 0/300, PMMA, meso 0.2 asked [off] 0/240
 restrained    eq1: cells 8, 0 of 2166; PMMA [all4] 0/240, PEMA [all4] 0/198, PnBA [all4] 0/174, PVAc [all4] 0/300, PLA (PDLLA) [all4] 0/396, PET [all4] 0/318, PMA [all4] 0/300, PMMA, meso 0.2 asked [all4] 0/240
+restrained    eq2: cells 8, 0 of 2166; PMMA [all4] 0/240, PEMA [all4] 0/198, PnBA [all4] 0/174, PVAc [all4] 0/300, PLA (PDLLA) [all4] 0/396, PET [all4] 0/318, PMA [all4] 0/300, PMMA, meso 0.2 asked [all4] 0/240
 
 ## amides not trans
 unrestrained  eq1: cells 3, 5 of 576; PA6 [def] 1/192, PA6 [defq] 3/192, PA6 [off] 1/192
 unrestrained  eq2: cells 3, 8 of 576; PA6 [def] 0/192, PA6 [defq] 7/192, PA6 [off] 1/192
 restrained    eq1: cells 1, 0 of 192; PA6 [all4] 0/192
+restrained    eq2: cells 1, 0 of 192; PA6 [all4] 0/192
 
 ## carbonate torsions not Z
 unrestrained  eq1: cells 3, 163 of 612; PC [def] 52/204, PC [def2] 48/204, PC [off] 63/204
@@ -63,31 +65,31 @@ def    BG28 PS, syndiotactic asked   build=PASS eq1=PASS eq2=PASS
 def    BG30 PMMA, meso 0.2 asked     build=PASS eq1=PASS eq2=PASS
 def2   BG16 PC                       build=PASS eq1=PASS eq2=PASS
 def4   BG01 PIB                      build=PASS eq1=PASS eq2=PASS
-def4   BG03 cis-PI                   build=PASS eq1=PASS eq2=-     restrained
-def4   BG04 cis-PBD                  build=PASS eq1=PASS eq2=-     restrained
+def4   BG03 cis-PI                   build=PASS eq1=PASS eq2=PASS  restrained
+def4   BG04 cis-PBD                  build=PASS eq1=PASS eq2=PASS  restrained
 def4   BG05 PS                       build=PASS eq1=PASS eq2=PASS
-def4   BG25 cisPI_alt                build=PASS eq1=PASS eq2=-     restrained
-def4   BG26 cisPBD_alt               build=PASS eq1=PASS eq2=-     restrained
-def4   BG29 trans-PBD                build=PASS eq1=PASS eq2=-     restrained
+def4   BG25 cisPI_alt                build=PASS eq1=PASS eq2=PASS  restrained
+def4   BG26 cisPBD_alt               build=PASS eq1=PASS eq2=PASS  restrained
+def4   BG29 trans-PBD                build=PASS eq1=PASS eq2=PASS  restrained
 defq   BQ05 PS                       build=PASS eq1=PASS eq2=PASS
 defq   BQ14 PLA (PDLLA)              build=PASS eq1=PASS eq2=PASS
 defq   BQ17 PA6                      build=PASS eq1=PASS eq2=FAIL
-defq4  BQ03 cis-PI                   build=PASS eq1=PASS eq2=-     restrained
+defq4  BQ03 cis-PI                   build=PASS eq1=PASS eq2=PASS  restrained
 defq4  BQ04 cis-PBD                  build=PASS eq1=PASS eq2=-     restrained
-all4   BG03 cis-PI                   build=PASS eq1=PASS eq2=-     restrained
-all4   BG04 cis-PBD                  build=PASS eq1=PASS eq2=-     restrained
-all4   BG06 PMMA                     build=PASS eq1=PASS eq2=-     restrained
-all4   BG07 PEMA                     build=PASS eq1=PASS eq2=-     restrained
-all4   BG08 PnBA                     build=PASS eq1=PASS eq2=-     restrained
-all4   BG10 PVAc                     build=PASS eq1=PASS eq2=-     restrained
-all4   BG14 PLA (PDLLA)              build=PASS eq1=PASS eq2=-     restrained
-all4   BG15 PET                      build=PASS eq1=PASS eq2=-     restrained
-all4   BG17 PA6                      build=PASS eq1=PASS eq2=-     restrained
-all4   BG22 PMA                      build=PASS eq1=PASS eq2=-     restrained
-all4   BG25 cisPI_alt                build=PASS eq1=PASS eq2=-     restrained
-all4   BG26 cisPBD_alt               build=PASS eq1=PASS eq2=-     restrained
-all4   BG29 trans-PBD                build=PASS eq1=PASS eq2=-     restrained
-all4   BG30 PMMA, meso 0.2 asked     build=PASS eq1=PASS eq2=-     restrained
+all4   BG03 cis-PI                   build=PASS eq1=PASS eq2=PASS  restrained
+all4   BG04 cis-PBD                  build=PASS eq1=PASS eq2=PASS  restrained
+all4   BG06 PMMA                     build=PASS eq1=PASS eq2=PASS  restrained
+all4   BG07 PEMA                     build=PASS eq1=PASS eq2=PASS  restrained
+all4   BG08 PnBA                     build=PASS eq1=PASS eq2=PASS  restrained
+all4   BG10 PVAc                     build=PASS eq1=PASS eq2=PASS  restrained
+all4   BG14 PLA (PDLLA)              build=PASS eq1=PASS eq2=PASS  restrained
+all4   BG15 PET                      build=PASS eq1=PASS eq2=PASS  restrained
+all4   BG17 PA6                      build=PASS eq1=PASS eq2=PASS  restrained
+all4   BG22 PMA                      build=PASS eq1=PASS eq2=PASS  restrained
+all4   BG25 cisPI_alt                build=PASS eq1=PASS eq2=PASS  restrained
+all4   BG26 cisPBD_alt               build=PASS eq1=PASS eq2=PASS  restrained
+all4   BG29 trans-PBD                build=PASS eq1=PASS eq2=PASS  restrained
+all4   BG30 PMMA, meso 0.2 asked     build=PASS eq1=PASS eq2=PASS  restrained
 off    BG01 PIB                      build=PASS eq1=PASS eq2=PASS
 off    BG02 aPP                      build=PASS eq1=PASS eq2=PASS
 off    BG03 cis-PI                   build=PASS eq1=FAIL eq2=FAIL
