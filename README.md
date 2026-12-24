@@ -466,6 +466,14 @@ which costs some extra steps; the RESP step after the optimization has no checkp
 (it takes minutes); a different coordinate system can end in a different nearby minimum of a
 floppy molecule, exactly as a different starting conformer can.
 
+Cost and sensitivity, from the real runs of December 23, 2026 (`docs/verification/00_common_statistics.md`):
+polysulfone and polyetherimide converged in 174 and 79 steps (19 and 17 hours on 16 cores). RESP
+charges fitted at earlier geometries of the same runs, with forces already near the limit, differ
+from the converged ones by up to 0.16 e (polysulfone) and 0.04 e (polyetherimide), so the
+criteria are not loosened. With a checkpoint exit every hour the same fits had not converged
+after 26 hours; keep `ADEPT_FIT_CKPT_SEC` at hours, or run large repeat units where a job can
+run for a day.
+
 ### Run settings and the frozen run identity
 
 `adept2.conf` holds one `KEY=VALUE` per line (`ADEPT_ENGINE`, `ADEPT_FORCE_FIELD`, `CHARGE_METHOD`,

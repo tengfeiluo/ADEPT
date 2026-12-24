@@ -893,3 +893,58 @@ What the real ensemble shows:
 
 Not judged here: agreement with experiment (Gasteiger charges give low densities; that belongs to the
 density record).
+
+## Charge-fit checkpoint and restart: real runs (December 23 to 24, 2026)
+
+Code at commit 7ec381a (the rule "three steps that leave the geometry unchanged" of c032554 came
+later and has not run in a real fit). ωB97M-D3BJ/6-31G(d,p), RESP, build stage only.
+
+- **Tests in the container.** OSPool (cluster 16279161): every suite exits 0 except one tolerance
+  in `tests/test_fit_psi4.py` that was too tight for a restart in other coordinates (loosened in
+  d494d6e). Anvil (job 22917478, same container image): `tests/test_fit_checkpoint.py` and
+  `tests/test_fit_psi4.py` pass.
+- **Fits that never got stuck are unchanged.** Polyethylene and poly(vinyl chloride) converge in
+  8 and 9 steps on OSPool and give the charges of December 6 (largest difference 5.6e-8 e and
+  4.4e-7 e).
+- **The two fits that failed on December 6 now converge** (Anvil, 16 cores, one job each, no
+  restart of the job):
+
+  | Polymer | Stuck in internals | Converged | Wall time | Build |
+  |---|---|---|---|---|
+  | Polysulfone (56 atoms) | steps 6 to 13, then `both` | step 174 | 19.4 h | finished |
+  | Polyetherimide (71 atoms) | up to step 17, then `both` | step 79 | 16.8 h | finished |
+
+  The stall rule fired in both, and the geometry moved again at once. Most of the steps after
+  that are slow settling on a flat torsional surface: the forces are near the limit while the
+  energy still falls by 1e-5 to 4e-5 hartree per step.
+- **How much the charges depend on where the optimization stops.** RESP charges were fitted at
+  geometries taken along the two Anvil runs (checkpoint marked `optimized`, so the build goes
+  straight to the charge fit) and compared atom by atom with the charges at the converged
+  geometry:
+
+  | Polymer | Step | Energy above the final (kcal/mol) | Largest force (limit 3e-4) | Largest charge difference (e) | RMS (e) | Atoms above 0.05 e |
+  |---|---|---|---|---|---|---|
+  | Polysulfone | 20 | 3.79 | 4.7e-4 | 0.141 | 0.032 | 6 of 56 |
+  | Polysulfone | 41 | 2.78 | 4.9e-4 | 0.162 | 0.040 | 8 |
+  | Polysulfone | 78 | 1.34 | 6.3e-4 | 0.080 | 0.024 | 5 |
+  | Polysulfone | 128 | 0.40 | 9.8e-4 | 0.048 | 0.019 | 0 |
+  | Polyetherimide | 22 | 0.49 | 4.2e-4 | 0.043 | 0.015 | 0 of 71 |
+  | Polyetherimide | 40 | 0.24 | 1.8e-4 | 0.042 | 0.011 | 0 |
+  | Polyetherimide | 67 | 0.09 | 1.9e-4 | 0.017 | 0.006 | 0 |
+
+  For polysulfone the largest difference is on one carbon (0.15 e at step 20 against 0.29 e at
+  the end). A geometry with forces near the limit can therefore still carry charges 0.1 e away
+  from the converged ones, so the convergence criteria were left as they are.
+- **The converged geometry is a local minimum, not the lowest conformer.** A copy of the
+  polyetherimide fit on OSPool that never left internal coordinates is 1.1 kcal/mol below the
+  Anvil minimum at step 68 and still moving. The fitted charges are those of one conformer of the
+  capped repeat unit. This was so before the change as well. Within a campaign all replicas of a
+  polymer use the same fitted charges (shared charges, above).
+- **Frequent restarts are costly.** Four copies on OSPool ran with a checkpoint exit every hour
+  (a test setting; the default is 4 hours). Each restart rebuilds the model Hessian. After about
+  26 hours none had converged: polysulfone at steps 155 and 123 (1.8 and 2.8 kcal/mol above the
+  Anvil minimum), polyetherimide at step 109 (0.04 kcal/mol above it) and at step 68 (still in
+  internals). The exit and the resume themselves work on every machine the jobs landed on.
+
+Not done: saving the optimizer's Hessian in the checkpoint; a fit of this size through the whole
+chain with evictions at the default checkpoint interval.
